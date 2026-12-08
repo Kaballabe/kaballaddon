@@ -24,7 +24,7 @@ Más detalles (instalar a mano, desinstalar, órdenes del chat) en [`instalador/
 Lo mejoramos entre varios de la hermandad, cada uno con su Claude. Empieza por **[COLABORAR.md](COLABORAR.md)**.
 
 - ¿Algo falla o tienes una idea? Abre una **[incidencia](../../issues/new/choose)**.
-- Cada cambio va en su rama y entra con una **pull request** que aprueba otra persona.
+- Cada cambio va en su rama y entra con una **pull request** que GitHub comprueba antes de juntarla.
 - GitHub comprueba cada propuesta y deja un zip de prueba; al publicar una versión hace el zip y la Release solo.
 
 ## Estructura

@@ -14,7 +14,7 @@ Cierra #<!-- número de la incidencia, si hay -->
 - [ ] `python3 tools/comprobar.py` dice "Todo bien" (GitHub lo vuelve a comprobar solo)
 - [ ] He subido la versión del módulo en sus 3 sitios (.toc, constante del código y novedades)
 - [ ] Los textos nuevos están en español e inglés
-- [ ] Probado en el juego (di cómo abajo) — o lo prueba quien revise, con el zip de prueba
+- [ ] Probado en el juego (di cómo abajo) — o que alguien lo pruebe con el zip de prueba antes de juntarla
 
 ## Cómo probarlo
 

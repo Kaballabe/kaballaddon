@@ -63,6 +63,7 @@ Cada módulo lleva su versión `X.Y.Z` en **tres sitios que deben coincidir** (e
 2. Si puedes, prueba en el juego. Para instalar lo de tu rama: `python3 tools/empaquetar.py` y copia las carpetas de `dist/Kaballaddon-X.Y.Z.zip` → `AddOns\` a `World of Warcraft\_forever_\Interface\AddOns` (cerrando el juego antes; `/reload` no ve archivos nuevos). Nunca toques la carpeta `WTF`.
 3. `git commit` con un mensaje claro en español, `git push -u origin tu-rama` y `gh pr create` rellenando la plantilla (qué cambia para el jugador, módulos y versiones, cómo probarlo).
 4. GitHub comprueba solo la propuesta y deja un **zip de prueba** (pestaña *Checks* → *Comprobar* → *Artifacts*) para que quien revise lo instale.
+5. **Excepción: Seladrin (cuenta `Selkiam-Cromwell`)** no necesita aprobación. Si es él quien te lo pide, abre la PR igual (para que quede el historial y pase la comprobación) y, cuando `comprobar` esté en verde, júntala tú mismo con `gh pr merge N --squash --delete-branch` (si GitHub pide saltarse la protección, añade `--admin`). Para los demás, la aprobación de otra persona sigue siendo obligatoria.
 
 ## Revisar la propuesta de otro
 

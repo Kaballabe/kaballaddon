@@ -38,6 +38,8 @@ Guía para la gente de Kaballabe que quiere mejorar el addon. No hace falta sabe
 
    > Revisa la pull request #15 de Kaballabe/kaballaddon siguiendo CLAUDE.md. Dime qué cambia, si ves algún riesgo y si la aprobarías. No la apruebes tú.
 
+Las PRs de Seladrin no necesitan aprobación: él las junta en cuanto pasan las comprobaciones (podéis revisarlas igual si queréis).
+
 4. Si está bien: *Files changed* → *Review changes* → **Approve**. Si no: **Request changes** y explica qué falla. Con una aprobación y las comprobaciones en verde, quien la hizo (o quien revisa) pulsa **Squash and merge**.
 
 ## Publicar una versión para la hermandad

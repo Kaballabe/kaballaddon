@@ -6,7 +6,7 @@ Guía para la gente de Kaballabe que quiere mejorar el addon. No hace falta sabe
 
 - **`main`** es la versión buena. Nadie la cambia directamente.
 - Cada mejora se hace en una **rama** (una copia aparte) y se propone con una **pull request** (PR).
-- **Otra persona revisa la PR**, la prueba en el juego si quiere (GitHub deja un zip de prueba) y la **aprueba**. Entonces entra en `main`.
+- GitHub **comprueba la PR** solo y deja un zip de prueba. Cuando está en verde, quien la hizo la **junta** con `main` (no hace falta que nadie la apruebe). Si es un cambio grande, mejor que otro la pruebe antes.
 - De vez en cuando alguien **publica una versión**: GitHub hace solo el zip con el instalador y lo deja en **Releases** para toda la hermandad.
 
 ## Primera vez (una sola vez)
@@ -25,12 +25,12 @@ Guía para la gente de Kaballabe que quiere mejorar el addon. No hace falta sabe
 
    > Quiero hacer la incidencia #12 de Kaballabe/kaballaddon: [explica lo que quieres]. Sigue CLAUDE.md: rama nueva, sube la versión del módulo con sus novedades en español e inglés, pasa tools/comprobar.py y abre la pull request. Explícame qué vas a cambiar antes de hacerlo.
 
-3. Claude abre la PR y te da el enlace. **Avisa en la hermandad** de que hay una PR para revisar.
-4. Si quien revisa pide cambios, pásale sus comentarios a tu Claude:
+3. Claude abre la PR y te da el enlace. Cuando la comprobación sale en verde, dile que la junte. Avisa en la hermandad de lo que has cambiado (y, si es algo grande, pide que alguien lo pruebe antes con el zip de prueba).
+4. Si alguien deja comentarios o pide cambios, pásaselos a tu Claude:
 
    > Revisa los comentarios de la PR #15 de Kaballabe/kaballaddon y arréglalos en la misma rama.
 
-## Revisar la PR de otro
+## Revisar la PR de otro (opcional)
 
 1. Abre la PR en GitHub. En la parte de abajo verás si las comprobaciones han pasado (✔ verde).
 2. **Para probarla en el juego**: pestaña *Checks* → *Comprobar* → abajo, en *Artifacts*, descarga `Kaballaddon-prueba-PRxx`. Descomprímelo dos veces (GitHub lo mete en otro zip), cierra el juego y ejecuta `Instalar.bat`. Al acabar, vuelve a instalar la versión normal de Releases si no se aprueba.
@@ -38,9 +38,7 @@ Guía para la gente de Kaballabe que quiere mejorar el addon. No hace falta sabe
 
    > Revisa la pull request #15 de Kaballabe/kaballaddon siguiendo CLAUDE.md. Dime qué cambia, si ves algún riesgo y si la aprobarías. No la apruebes tú.
 
-Las PRs de Seladrin no necesitan aprobación: él las junta en cuanto pasan las comprobaciones (podéis revisarlas igual si queréis).
-
-4. Si está bien: *Files changed* → *Review changes* → **Approve**. Si no: **Request changes** y explica qué falla. Con una aprobación y las comprobaciones en verde, quien la hizo (o quien revisa) pulsa **Squash and merge**.
+4. Si está bien: *Files changed* → *Review changes* → **Approve**. Si no: **Request changes** y explica qué falla. Con las comprobaciones en verde, quien la hizo pulsa **Squash and merge** (no hace falta aprobación, pero si alguien pide cambios, mejor esperar a arreglarlos).
 
 ## Publicar una versión para la hermandad
 
@@ -56,7 +54,7 @@ Claude sube la versión del núcleo con sus novedades y abre una PR. Cuando se a
 - **PRs pequeñas**: una mejora por PR. Son más fáciles de revisar y chocan menos.
 - **Nunca** subas cosas de tu carpeta `WTF` (son tus datos y los de tu cuenta), ni contraseñas.
 - Si dos PRs tocan lo mismo y GitHub dice que hay **conflicto**, pídele a tu Claude: *"Actualiza mi rama de la PR #N con main y resuelve los conflictos, explicándome qué has decidido."*
-- Lo que publicamos lo instala toda la hermandad: ante la duda, que alguien lo pruebe en el juego antes de aprobar.
+- Lo que publicamos lo instala toda la hermandad: ante la duda, que alguien lo pruebe en el juego antes de juntarlo.
 
 ## Palabras que vas a ver
 

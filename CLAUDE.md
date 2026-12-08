@@ -5,7 +5,7 @@ Este repositorio es **Kaballaddon**, el addon de la hermandad **Kaballabe** en *
 ## Antes de tocar nada
 
 1. `git pull` en `main` y crea una rama nueva: `nombre/lo-que-haces` (ej. `tinkie/encargos-filtro-profesion`). **Nunca trabajes ni empujes directamente a `main`**: está protegida y todo entra por *pull request* con la aprobación de otra persona.
-2. Mira las incidencias abiertas (`gh issue list`) y las propuestas abiertas (`gh pr list`) por si alguien ya está con lo mismo o toca los mismos archivos. Si lo que vas a hacer tiene incidencia, asígnatela a quien te lo pide.
+2. Mira las incidencias abiertas (`gh api repos/Kaballabe/kaballaddon/issues --jq '.[] | {number,title}'`) y las propuestas abiertas (`gh api repos/Kaballabe/kaballaddon/pulls --jq '.[] | {number,title}'`) por si alguien ya está con lo mismo o toca los mismos archivos. Si lo que vas a hacer tiene incidencia, asígnatela a quien te lo pide.
 3. Lee `docs/arquitectura.md` (cómo se conectan el núcleo y los módulos) y el código del módulo que vas a cambiar.
 
 ## Cómo está organizado
@@ -61,14 +61,25 @@ Cada módulo lleva su versión `X.Y.Z` en **tres sitios que deben coincidir** (e
 
 1. `python3 tools/comprobar.py` → tiene que decir **Todo bien** (los AVISOS no bloquean, pero léelos).
 2. Si puedes, prueba en el juego. Para instalar lo de tu rama: `python3 tools/empaquetar.py` y copia las carpetas de `dist/Kaballaddon-X.Y.Z.zip` → `AddOns\` a `World of Warcraft\_forever_\Interface\AddOns` (cerrando el juego antes; `/reload` no ve archivos nuevos). Nunca toques la carpeta `WTF`.
-3. `git commit` con un mensaje claro en español, `git push -u origin tu-rama` y `gh pr create` rellenando la plantilla (qué cambia para el jugador, módulos y versiones, cómo probarlo).
+3. `git commit` con un mensaje claro en español, `git push -u origin tu-rama` y abre la PR (comando abajo) rellenando la plantilla de `.github/pull_request_template.md` (qué cambia para el jugador, módulos y versiones, cómo probarlo).
 4. GitHub comprueba solo la propuesta y deja un **zip de prueba** (pestaña *Checks* → *Comprobar* → *Artifacts*) para que quien revise lo instale.
-5. **Excepción: Seladrin (cuenta `Selkiam-Cromwell`)** no necesita aprobación. Si es él quien te lo pide, abre la PR igual (para que quede el historial y pase la comprobación) y, cuando `comprobar` esté en verde, júntala tú mismo con `gh pr merge N --squash --delete-branch` (si GitHub pide saltarse la protección, añade `--admin`). Para los demás, la aprobación de otra persona sigue siendo obligatoria.
+5. **Excepción: Seladrin (cuenta `Selkiam-Cromwell`)** no necesita aprobación. Si es él quien te lo pide, abre la PR igual (para que quede el historial y pase la comprobación) y, cuando `comprobar` esté en verde, júntala tú mismo (ver abajo). Para los demás, la aprobación de otra persona sigue siendo obligatoria.
+
+**En las sesiones de Claude en la nube, `gh pr create`, `gh pr merge`, `gh pr view` y `gh release` no funcionan** (usan GraphQL, que está bloqueado). Usa la API REST:
+
+```
+gh api repos/Kaballabe/kaballaddon/pulls -f title='…' -f head='tu-rama' -f base=main -f body='…'   # abrir PR
+gh api repos/Kaballabe/kaballaddon/pulls/N                                                         # ver PR
+gh api repos/Kaballabe/kaballaddon/pulls/N/files --jq '.[].filename'                               # archivos
+gh api repos/Kaballabe/kaballaddon/commits/RAMA/check-runs --jq '.check_runs[] | {name,status,conclusion}'
+gh api -X PUT repos/Kaballabe/kaballaddon/pulls/N/merge -f merge_method=squash                     # juntar
+gh api -X DELETE repos/Kaballabe/kaballaddon/git/refs/heads/tu-rama                                # borrar la rama
+```
 
 ## Revisar la propuesta de otro
 
-Si te piden revisar una PR (`gh pr view N`, `gh pr diff N`): comprueba que hace lo que dice, que no rompe datos guardados ni a compañeros con versiones viejas, que respeta las reglas de arriba y que el comprobador pasa. Explica al jugador lo que has visto y si recomiendas aprobarla; la aprobación la da él (`gh pr review N --approve` solo si te lo pide).
+Si te piden revisar una PR (`gh api repos/Kaballabe/kaballaddon/pulls/N` y `git fetch origin pull/N/head:pr-N && git diff main...pr-N`): comprueba que hace lo que dice, que no rompe datos guardados ni a compañeros con versiones viejas, que respeta las reglas de arriba y que el comprobador pasa. Explica al jugador lo que has visto y si recomiendas aprobarla; la aprobación la da él (`gh api repos/Kaballabe/kaballaddon/pulls/N/reviews -f event=APPROVE` solo si te lo pide).
 
 ## Publicar una versión
 
-Solo cuando lo pida alguien con permiso de mantenimiento. Pasos en `docs/publicar-version.md`. Resumen: rama `publicar/X.Y.Z` → subir `K.VERSION` + novedad "Viene con…" + LEEME → PR aprobada → `gh release create vX.Y.Z --target main` (no subas etiquetas con `git push`) → GitHub adjunta el zip y las novedades a la *Release* solo.
+Solo cuando lo pida alguien con permiso de mantenimiento. Pasos en `docs/publicar-version.md`. Resumen: rama `publicar/X.Y.Z` → subir `K.VERSION` + novedad "Viene con…" + LEEME → PR aprobada → una persona crea la Release `vX.Y.Z` sobre `main` en la web (*Releases* → *Draft a new release*; desde las sesiones de Claude en la nube no se pueden crear Releases ni subir etiquetas) → GitHub adjunta el zip y las novedades a la *Release* solo.

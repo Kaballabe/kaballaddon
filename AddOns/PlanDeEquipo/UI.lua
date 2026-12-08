@@ -413,6 +413,7 @@ local function CreateWindow()
     F = CreateFrame("Frame", "PlanDeEquipoFrame", UIParent, "BasicFrameTemplateWithInset")
     E.UI = F
     F:SetSize(W, H)
+    ns.Skin(F)
     F:SetFrameStrata("HIGH")
     F:SetToplevel(true)
     F:SetClampedToScreen(true)
@@ -432,6 +433,38 @@ local function CreateWindow()
         title:SetPoint("TOP", 0, -5)
     end
     TX(function() title:SetText("|T" .. ns.EQUIPO_ICON .. ":14|t |cffffd100" .. T("Plan de Equipo", "Gear Plan") .. "|r") end)
+
+    -- Role of the build (shared with Plan de Misiones): title bar, top left. Click = choose it.
+    local role = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
+    F.role = role
+    role:SetSize(190, 18)
+    role:SetPoint("TOPLEFT", 8, -3)
+    local function RoleText()
+        local me = select(2, UnitClass("player"))
+        role:SetText(T("Rol: ", "Role: ") .. ns.RoleName(ns.ChosenRole(me), me))
+    end
+    F.RoleText = RoleText
+    TX(RoleText)
+    role:SetScript("OnClick", function(self)
+        local me = select(2, UnitClass("player"))
+        local items = {}
+        for _, r in ipairs(ns.RolesFor(me)) do
+            items[#items + 1] = { text = ns.RoleName(r, me), value = r, selected = ns.ChosenRole(me) == r }
+        end
+        if Kit().OpenMenu then
+            Kit().OpenMenu(self, items, function(v)
+                ns.SetRole(me, v)
+                ns.Print(ns.L.ROLE_SET:format(ns.ClassName(me), ns.RoleName(v, me)))
+            end)
+        end
+    end)
+    role:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(ns.L.ROLE, 1, 0.82, 0)
+        GameTooltip:AddLine(ns.L.ROLE_TT, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    role:SetScript("OnLeave", GameTooltip_Hide)
 
     -- Mode and dots
     local modeLabel = F:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -884,4 +917,13 @@ SlashCmdList.PLANDEEQUIPO = function(msg)
     else
         E.Toggle()
     end
+end
+
+-- Role changed (here or in Plan de Misiones): pieces and upgrades are judged again for the new role
+if ns.Listen then
+    ns.Listen("role", function()
+        if F and F.RoleText then F.RoleText() end
+        if E.Settings().dots or (F and F:IsShown()) then E.RefreshDots() end
+        if F and F:IsShown() and F.selected and F.LoadUpgrades then F:LoadUpgrades() end
+    end)
 end

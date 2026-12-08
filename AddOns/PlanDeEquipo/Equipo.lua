@@ -3,7 +3,7 @@ local ADDON = ...
 local ns = PlanDeMisiones
 local D = ns.Data
 
-ns.EQUIPO_VERSION = "1.1.0"
+ns.EQUIPO_VERSION = "1.2.0"
 ns.EQUIPO_ICON = "Interface\\Icons\\INV_Chest_Plate06"
 
 local E = {}
@@ -53,10 +53,18 @@ E.SLOTS = {
 E.BY_INV = {}
 for _, s in ipairs(E.SLOTS) do E.BY_INV[s.inv] = s end
 
+local function ClientIsSpanish()
+    local loc = GetLocale and GetLocale() or "enUS"
+    return loc == "esES" or loc == "esMX"
+end
+
 function E.SlotName(s)
-    local g = rawget(_G, s.g)
-    -- the game's own name, unless it is the generic one shared by both rings / trinkets
-    if type(g) == "string" and g ~= "" and s.inv ~= 11 and s.inv ~= 12 and s.inv ~= 13 and s.inv ~= 14 then return g end
+    -- the game's own name (in the game's language: only if it is the one chosen in Kaballaddon),
+    -- unless it is the generic one shared by both rings / trinkets
+    if E.Es() == ClientIsSpanish() then
+        local g = rawget(_G, s.g)
+        if type(g) == "string" and g ~= "" and s.inv ~= 11 and s.inv ~= 12 and s.inv ~= 13 and s.inv ~= 14 then return g end
+    end
     return T(s.es, s.en)
 end
 
@@ -69,13 +77,13 @@ local RELIC_CLASSES = { PALADIN = true, SHAMAN = true, DRUID = true }
 
 local function PlayerClass() return select(2, UnitClass("player")) end
 
--- Stats used for your class: the ones ticked in Plan de Misiones, or the class defaults.
+-- Stats used for your class: the ones ticked in Plan de Misiones, or those of your role (Tank, Healer, DPS).
 function E.Stats(classFile)
     classFile = classFile or PlayerClass()
     local sel = ns.char and ns.char.statsByClass and ns.char.statsByClass[classFile]
     if sel and next(sel) then return sel end
     local out = {}
-    for k in pairs(D.WEIGHTS[classFile] or {}) do out[k] = true end
+    for k in pairs((ns.RoleWeights and ns.RoleWeights(classFile)) or D.WEIGHTS[classFile] or {}) do out[k] = true end
     return out
 end
 
@@ -265,8 +273,12 @@ end
 -- Dungeons worth doing for gear around your level (not announced ones)
 function E.DungeonsNear(level)
     local out = {}
+    local loreOn = ns.LoreOn and ns.LoreOn()
     for _, d in ipairs(ns.Dungeons or {}) do
-        if not d.soon and level + 3 >= d.min and level <= d.max + 2 then out[#out + 1] = d end
+        -- con Lore Accurate, no las de la otra facción
+        if not d.soon and level + 3 >= d.min and level <= d.max + 2 and not (loreOn and ns.DungeonLore(d) == 0) then
+            out[#out + 1] = d
+        end
     end
     return out
 end

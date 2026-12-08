@@ -1,5 +1,6 @@
 local ADDON = ...
 local ns = PlanDeMisiones
+local L = ns.L
 
 -- Plan de Mazmorra as its own Kaballaddon module (the Kaballabe guild hub). Only with Kaballaddon installed.
 local K = rawget(_G, "Kaballaddon")
@@ -53,7 +54,10 @@ K.RegisterModule({
         local level = UnitLevel("player") or 1
         local d = DungeonsForLevel(level)
         local names = {}
-        for _, x in ipairs(d) do names[#names + 1] = ns.DungeonName(x) end
+        local loreOn = ns.LoreOn and ns.LoreOn()
+        for _, x in ipairs(d) do
+            if not (loreOn and ns.DungeonLore(x) == 0) then names[#names + 1] = ns.DungeonName(x) end
+        end
         local h = Helper()
         return {
             (T("Para tu nivel (%d): %s", "For your level (%d): %s")):format(level, #names > 0 and table.concat(names, ", ") or T("ninguna", "none")),
@@ -67,6 +71,8 @@ K.RegisterModule({
             { text = T("Abrir Plan de Mazmorra", "Open Dungeon Plan"), func = function() OpenDungeons() end },
             { text = T("Tutorial de Plan de Mazmorra", "Dungeon Plan tutorial"), func = function() ns.ShowDungeonTutorial(1) end },
         }
+        list[#list + 1] = { text = "Lore Accurate: " .. YesNo(ns.LoreOn()), keepOpen = true,
+            func = function() ns.SetLore(not ns.LoreOn()) end, tip = L.LORE_TT }
         list[#list + 1] = { text = T("Consejo en tiradas: ", "Roll advice: ") .. YesNo(h.enabled), keepOpen = true,
             func = function()
                 Helper().enabled = not Helper().enabled
@@ -89,6 +95,20 @@ K.RegisterModule({
         return { { text = T("Plan de Mazmorra", "Dungeon Plan"), func = function() OpenDungeons() end } }
     end,
     changelog = {
+        {
+            v = "1.8.0", d = "2026-12-08",
+            items = {
+                { "N", "Botón «Lore Accurate» (arriba a la izquierda): oculta las mazmorras de la otra facción (Sima Ígnea, Las Mazmorras) y marca con una estrella las ligadas a la historia de tu raza o tu clase. Lo comparte con Plan de Misiones.",
+                    "«Lore Accurate» button (top left): hides the other faction's dungeons (Ragefire Chasm, the Stockade) and stars the ones tied to your race's or class's story. Shared with Quest Plan." },
+                { "N", "«Pedir grupo a la hermandad»: abre un encargo de grupo en Plan de Encargos con la mazmorra, el nivel mínimo y los roles (1 tanque, 1 sanador, 3 de daño, menos el tuyo).",
+                    "«Ask the guild for a group»: opens a group request in Request Plan with the dungeon, minimum level and roles (1 tank, 1 healer, 3 damage, minus yours)." },
+                { "M", "El botín y el consejero de tiradas usan el rol de tu build (Plan de Misiones): un sacerdote de Sombras ya no pide objetos de sanador.",
+                    "Loot and the roll advisor use your build's role (Quest Plan): a Shadow priest no longer asks for healer items." },
+                { "M", "Mismo fondo y borde que el resto de ventanas de Kaballaddon.", "Same background and border as the other Kaballaddon windows." },
+                { "A", "Los nombres de las mazmorras salen en el idioma elegido en Kaballaddon aunque el juego esté en otro.",
+                    "Dungeon names follow the language chosen in Kaballaddon even if the game is in another one." },
+            },
+        },
         {
             v = "1.7.5", d = "2026-12-08",
             items = {

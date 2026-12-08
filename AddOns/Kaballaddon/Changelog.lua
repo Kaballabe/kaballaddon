@@ -4,6 +4,21 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.8.0", d = "2026-12-08",
+        items = {
+            { "N", "Enlace de descarga en la pestaña Versiones: te dice si estás al día y, con «Copiar enlace», lo dejas seleccionado para copiarlo con Ctrl+C y pegarlo en el navegador. Siempre lleva a la última versión publicada.",
+                "Download link on the Versions tab: it tells you whether you're up to date and «Copy link» selects it so you can copy it with Ctrl+C and paste it in your browser. It always points to the latest published version." },
+            { "M", "Cuando alguien de la hermandad tiene una versión más nueva, el aviso del chat te manda a /kb versiones para descargarla.",
+                "When a guildmate has a newer version, the chat notice sends you to /kb versiones to download it." },
+            { "M", "Todas las ventanas de los módulos (Misiones, Mazmorra, Equipo, Oficios, Encargos) llevan el mismo fondo de piedra oscura y el mismo borde dorado.",
+                "Every module window (Quests, Dungeon, Gear, Professions, Requests) has the same dark stone background and gold border." },
+            { "A", "Cambiar el idioma en Kaballaddon ya cambia también Plan de Oficios (su botón del minimapa, el recuadro y el diario se quedaban en el idioma anterior).",
+                "Changing the language in Kaballaddon now changes Profession Plan too (its minimap button, tracker and journal stayed in the old language)." },
+            { "M", "Menos trabajo en segundo plano: las ventanas ya registradas no se vuelven a buscar cada medio segundo.",
+                "Less background work: windows already registered are no longer looked up every half second." },
+        },
+    },
+    {
         v = "1.7.1", d = "2026-12-08",
         items = {
             { "M", "Viene con Plan de Mazmorra 1.7.5: las cadenas de misiones ya no llevan línea de título; se ven por la sangría.",

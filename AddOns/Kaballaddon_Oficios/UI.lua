@@ -20,13 +20,20 @@ local BACKDROP = {
 local function Panel(name, w, h, parent)
     local f = CreateFrame("Frame", name, parent or UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f:SetSize(w, h)
+    local big = w >= 300
     if f.SetBackdrop then
         f:SetBackdrop(BACKDROP)
-        f:SetBackdropColor(0.04, 0.04, 0.06, 0.85)
-        f:SetBackdropBorderColor(0.75, 0.6, 0.2, 0.9)
+        -- las ventanas grandes, con los mismos colores que las de Kaballaddon (K.Panel); el recuadro, más ligero
+        if big then
+            f:SetBackdropColor(0.04, 0.04, 0.06, 0.92)
+            f:SetBackdropBorderColor(0.83, 0.63, 0.09, 0.95)
+        else
+            f:SetBackdropColor(0.04, 0.04, 0.06, 0.85)
+            f:SetBackdropBorderColor(0.75, 0.6, 0.2, 0.9)
+        end
     end
     -- fondo casi opaco en las ventanas grandes, para que se lea bien (el recuadro sigue siendo translúcido)
-    if w >= 300 then
+    if big then
         local K = rawget(_G, "Kaballaddon")
         if K and K.PanelBackground then
             K.PanelBackground(f)
@@ -1397,6 +1404,7 @@ local function BuildJournal()
     title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
     title:SetJustifyV("MIDDLE")
     title:SetText(ns.L("Plan de Oficios"))
+    journal.titleText = title
     local close = CreateFrame("Button", nil, journal, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -2, -2)
     journal.tabs = {}
@@ -1487,6 +1495,7 @@ local function BuildVentas()
     local title = Text(ventas, 14, 1, 0.82, 0)
     title:SetPoint("TOPLEFT", 12, -10)
     title:SetText(ns.L("¿Vendo o espero?"))
+    ventas.titleText = title
     local close = CreateFrame("Button", nil, ventas, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -2, -2)
     ventas.sub = Text(ventas, 11, 0.75, 0.75, 0.75)
@@ -2000,7 +2009,8 @@ SlashCmdList.KBOFICIOS = function(msg)
             or ((arg == "en" or arg == "inglés" or arg == "english") and "en") or "auto"
         ns.SetLanguage(choice)
         ns.Print((ns.L("idioma: %s.")):format(choice == "auto" and (ns.lang .. " (auto)") or choice))
-        ReloadUI()
+        -- con Kaballaddon cambia en todos los módulos sin recargar; sin él, hay que recargar
+        if not (Kaballaddon and Kaballaddon.SetLanguage) then ReloadUI() end
         return
     end
     if cmd == "modo" then
@@ -2037,7 +2047,15 @@ end
 ---------------------------------------------------------------------------
 -- Repintar y arrancar
 ---------------------------------------------------------------------------
+-- Al cambiar el idioma en Kaballaddon: los títulos que solo se ponen al crear las ventanas
+function ns.OnLanguageChanged()
+    if journal and journal.titleText then journal.titleText:SetText(ns.L("Plan de Oficios")) end
+    if ventas and ventas.titleText then ventas.titleText:SetText(ns.L("¿Vendo o espero?")) end
+    if ns.RefreshVentas then ns.RefreshVentas() end
+end
+
 function ns.Refresh()
+    ns.planAt = GetTime()
     ns.BuildPlan()
     ns.Safe("recuadro", PaintTracker)
     ns.Safe("diario", PaintJournal)
@@ -2062,7 +2080,15 @@ ns.On("PLAYER_LOGIN", function()
         ns.Safe("sustituir", OfferReplace)
     end)
     if C_Timer and C_Timer.NewTicker then
-        C_Timer.NewTicker(3, function() ns.Safe("refresco", ns.Refresh) end)
+        -- El plan entero (zonas, nodos, cientos de recetas) se rehacía cada 3 s, también en combate y con
+        -- todo cerrado. Ahora solo si se ve el recuadro o el diario, fuera de combate y como mucho cada
+        -- 9 s: lo que cambia de verdad (bolsas, dinero, zona, botín, profesiones) ya lo rehace al momento.
+        C_Timer.NewTicker(3, function()
+            if InCombatLockdown() then return end
+            if not ((tracker and tracker:IsShown()) or (journal and journal:IsShown())) then return end
+            if GetTime() - (ns.planAt or 0) < 9 then return end
+            ns.Safe("refresco", ns.Refresh)
+        end)
     end
 end)
 

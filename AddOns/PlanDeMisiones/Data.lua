@@ -69,6 +69,124 @@ D.WEIGHTS = {
 }
 D.DEFAULT_WEIGHT = { ARMOR = 0.02, DPS = 2 }
 
+-- Role of the build (DPS / healer / tank). The weights above are the generic leveling ones ("AUTO" with
+-- no talents yet); these are per role, so a Shadow priest no longer gets Spirit and Healing gear.
+-- MELEE / RANGED / CASTER are the three kinds of DPS; for the group (Plan de Encargos) they all count as damage.
+D.ROLE_ORDER = { "AUTO", "TANK", "HEAL", "MELEE", "RANGED", "CASTER" }
+D.ROLE_GROUP = { TANK = "t", HEAL = "s", MELEE = "d", RANGED = "d", CASTER = "d" }
+D.CLASS_ROLES = {
+    WARRIOR = { "MELEE", "TANK" },
+    PALADIN = { "HEAL", "TANK", "MELEE" },
+    HUNTER  = { "RANGED" },
+    ROGUE   = { "MELEE" },
+    PRIEST  = { "HEAL", "CASTER" },
+    SHAMAN  = { "CASTER", "MELEE", "HEAL" },
+    MAGE    = { "CASTER" },
+    WARLOCK = { "CASTER" },
+    DRUID   = { "CASTER", "MELEE", "TANK", "HEAL" },
+}
+-- Talent tree (1-3) -> role, for "AUTO" once there are talents.
+D.TALENT_ROLES = {
+    WARRIOR = { "MELEE", "MELEE", "TANK" },
+    PALADIN = { "HEAL", "TANK", "MELEE" },
+    HUNTER  = { "RANGED", "RANGED", "RANGED" },
+    ROGUE   = { "MELEE", "MELEE", "MELEE" },
+    PRIEST  = { "HEAL", "HEAL", "CASTER" },
+    SHAMAN  = { "CASTER", "MELEE", "HEAL" },
+    MAGE    = { "CASTER", "CASTER", "CASTER" },
+    WARLOCK = { "CASTER", "CASTER", "CASTER" },
+    DRUID   = { "CASTER", "MELEE", "HEAL" },
+}
+D.ROLE_WEIGHTS = {
+    WARRIOR = {
+        MELEE = { STR = 2, AGI = 1.2, STA = 0.6, AP = 0.5, CRIT = 10, HIT = 10, DEF = 0.1, ARMOR = 0.01, DPS = 3.5 },
+        TANK  = { STA = 2, DEF = 2.5, ARMOR = 0.08, STR = 1, AGI = 1.2, HIT = 5, CRIT = 2, AP = 0.2, DPS = 1 },
+    },
+    PALADIN = {
+        HEAL  = { INT = 2, HEAL = 1.2, SP = 0.6, MP5 = 2.5, SPI = 0.4, CRIT = 6, STA = 0.6, ARMOR = 0.005 },
+        TANK  = { STA = 2, DEF = 2.5, ARMOR = 0.06, STR = 1, INT = 0.6, SP = 1.2, AGI = 0.8, HIT = 4, MP5 = 0.8, DPS = 1 },
+        MELEE = { STR = 2, AGI = 1, STA = 0.6, INT = 0.4, AP = 0.5, SP = 0.3, CRIT = 10, HIT = 10, ARMOR = 0.01, DPS = 3.5 },
+    },
+    HUNTER = {
+        RANGED = { AGI = 2, INT = 0.5, STA = 0.6, SPI = 0.1, AP = 0.5, CRIT = 10, HIT = 10, MP5 = 0.8, ARMOR = 0.01, DPS = 2.5 },
+    },
+    ROGUE = {
+        MELEE = { AGI = 2, STR = 1, STA = 0.6, AP = 0.5, CRIT = 10, HIT = 12, ARMOR = 0.01, DPS = 3.5 },
+    },
+    PRIEST = {
+        HEAL   = { INT = 1.5, SPI = 1.2, HEAL = 1.2, SP = 0.4, MP5 = 2.5, STA = 0.6, CRIT = 5, ARMOR = 0.005 },
+        CASTER = { INT = 1, SP = 1.6, STA = 0.9, SPI = 0.2, HEAL = 0.05, HIT = 9, CRIT = 4, MP5 = 0.8, ARMOR = 0.005 },
+    },
+    SHAMAN = {
+        CASTER = { INT = 1.2, SP = 1.5, STA = 0.7, SPI = 0.2, HEAL = 0.1, CRIT = 9, HIT = 9, MP5 = 1.5, ARMOR = 0.01 },
+        MELEE  = { STR = 2, AGI = 1.4, STA = 0.7, INT = 0.4, AP = 0.5, CRIT = 10, HIT = 10, MP5 = 0.3, ARMOR = 0.01, DPS = 3.5 },
+        HEAL   = { INT = 1.6, HEAL = 1.2, SP = 0.4, MP5 = 2.5, SPI = 0.3, CRIT = 6, STA = 0.6, ARMOR = 0.005 },
+    },
+    MAGE = {
+        CASTER = { INT = 1.3, SP = 1.5, STA = 0.8, SPI = 0.5, CRIT = 8, HIT = 10, MP5 = 1, ARMOR = 0.005 },
+    },
+    WARLOCK = {
+        CASTER = { INT = 0.9, STA = 1.4, SP = 1.6, SPI = 0.5, HIT = 10, CRIT = 5, MP5 = 0.6, ARMOR = 0.005 },
+    },
+    DRUID = {
+        CASTER = { INT = 1.2, SP = 1.5, SPI = 0.5, STA = 0.7, HEAL = 0.1, CRIT = 8, HIT = 9, MP5 = 1.2, ARMOR = 0.005 },
+        MELEE  = { STR = 2, AGI = 1.8, STA = 0.6, INT = 0.2, AP = 0.5, CRIT = 10, HIT = 10, ARMOR = 0.02 },
+        TANK   = { STA = 2, ARMOR = 0.1, AGI = 1.4, DEF = 2, STR = 1.2, HIT = 4, CRIT = 2, AP = 0.2 },
+        HEAL   = { INT = 1.5, SPI = 1.2, HEAL = 1.2, SP = 0.4, MP5 = 2.5, STA = 0.6, CRIT = 4, ARMOR = 0.005 },
+    },
+}
+
+---------------------------------------------------------------------------
+-- Lore Accurate: quests and dungeons that fit your race, faction and class.
+-- Zone ids are Questie's (AreaTable), the same as a quest's zoneOrSort.
+---------------------------------------------------------------------------
+D.RACE_FACTION = { Human = "A", Dwarf = "A", NightElf = "A", Gnome = "A", Orc = "H", Scourge = "H", Tauren = "H", Troll = "H" }
+-- Where each race's story goes while levelling (home, capital and the zones where its people are).
+D.LORE_RACE_ZONES = {
+    Human    = { 12, 40, 44, 10, 1519 },                    -- Elwynn, Westfall, Redridge, Duskwood, Stormwind
+    Dwarf    = { 1, 38, 11, 1537, 3, 47, 51 },              -- Dun Morogh, Loch Modan, Wetlands, Ironforge, Badlands, Hinterlands, Searing Gorge
+    Gnome    = { 1, 38, 1537 },                             -- Dun Morogh (Gnomeregan), Loch Modan, Ironforge
+    NightElf = { 141, 148, 331, 1657, 357, 361, 16 },       -- Teldrassil, Darkshore, Ashenvale, Darnassus, Feralas, Felwood, Azshara
+    Orc      = { 14, 17, 1637, 331 },                       -- Durotar, Barrens, Orgrimmar, Ashenvale (Warsong)
+    Troll    = { 14, 17, 1637, 33, 47 },                    -- Durotar, Barrens, Orgrimmar, Stranglethorn, Hinterlands (Revantusk)
+    Tauren   = { 215, 17, 1638, 406, 400, 405, 357 },       -- Mulgore, Barrens, Thunder Bluff, Stonetalon, Thousand Needles, Desolace, Feralas
+    Scourge  = { 85, 130, 1497, 267, 36, 28, 139 },         -- Tirisfal, Silverpine, Undercity, Hillsbrad, Alterac, Plaguelands
+}
+-- Starting zones: Lore Accurate hides the quests of another race's starting zone.
+D.LORE_START = { [12] = { Human = true }, [1] = { Dwarf = true, Gnome = true }, [141] = { NightElf = true },
+    [14] = { Orc = true, Troll = true }, [215] = { Tauren = true }, [85] = { Scourge = true } }
+-- Reputation of each race's capital
+D.LORE_RACE_REP = { Human = 72, Dwarf = 47, Gnome = 54, NightElf = 69, Orc = 76, Tauren = 81, Scourge = 68, Troll = 530 }
+D.LORE_FACTION_REP = { A = { 72, 47, 54, 69 }, H = { 76, 81, 68, 530 } }
+-- Classes with their own story: druids and Moonglade / the Cenarion Circle, paladins and priests with the Argent Dawn.
+D.LORE_CLASS_ZONES = { DRUID = { 493 }, PALADIN = { 28, 139 } }
+D.LORE_CLASS_REP = { DRUID = { 609 }, PALADIN = { 529 }, PRIEST = { 529 } }
+
+-- Dungeons: whose story they are (faction "A"/"H" = only that side's; races and classes with a special link).
+D.DUNGEON_LORE = {
+    RFC   = { faction = "H", races = { Orc = true, Troll = true } },
+    WC    = { races = { Tauren = true, NightElf = true }, classes = { DRUID = true } },
+    DM    = { races = { Human = true } },
+    SFK   = { races = { Scourge = true } },
+    BFD   = { races = { NightElf = true } },
+    STOCK = { faction = "A", races = { Human = true } },
+    RFK   = { races = { Tauren = true } },
+    GNOME = { races = { Gnome = true } },
+    SMGY  = { races = { Scourge = true } }, SMLIB = { races = { Scourge = true } },
+    SMARM = { races = { Scourge = true } }, SMCAT = { races = { Scourge = true } },
+    RFD   = { races = { Tauren = true } },
+    ULDA  = { races = { Dwarf = true } },
+    ZF    = { races = { Troll = true } },
+    MARA  = { races = { Tauren = true, NightElf = true }, classes = { DRUID = true } },
+    ST    = { races = { Troll = true }, classes = { DRUID = true } },
+    BRD   = { races = { Dwarf = true } },
+    DME   = { races = { NightElf = true } }, DMW = { races = { NightElf = true } },
+    DMN   = { classes = { WARLOCK = true } },
+    LBRS  = { races = { Orc = true } }, UBRS = { races = { Orc = true } },
+    SCHOLO = { races = { Human = true, Scourge = true }, classes = { PALADIN = true } },
+    STRATM = { classes = { PALADIN = true, PRIEST = true } }, STRATS = { classes = { PALADIN = true, PRIEST = true } },
+}
+
 -- Equipment slot filter: dropdown order and which equip locations match.
 D.SLOT_ORDER = { "ANY", "WEAPON", "WEAPON1H", "WEAPON2H", "RANGED", "OFFHAND", "HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "WAIST", "LEGS", "FEET", "FINGER", "TRINKET", "BAG" }
 D.SLOT_LOCS = {

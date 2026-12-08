@@ -197,14 +197,21 @@ function ns.DungeonMobLevels(d)
 end
 
 local nameCache = {}
+-- The game gives the name in its own language: if you chose the other one (/kb idioma), the
+-- dungeon's own es/en name is used instead.
+local function ClientIsSpanish()
+    local loc = GetLocale and GetLocale() or "enUS"
+    return loc == "esES" or loc == "esMX"
+end
 function ns.DungeonName(d)
     local base = nameCache[d.area]
     if not base then
-        if C_Map and C_Map.GetAreaInfo then
+        local wantEs = ns.GetLang() == "esES"
+        if wantEs == ClientIsSpanish() and C_Map and C_Map.GetAreaInfo then
             local ok, n = pcall(C_Map.GetAreaInfo, d.area)
             if ok and type(n) == "string" and n ~= "" then base = n end
         end
-        base = base or d.en
+        if not base then base = (wantEs and d.es) or d.en end
         nameCache[d.area] = base
     end
     if d.wing then return base .. ": " .. (L[d.wing] or d.wing) end
@@ -430,11 +437,11 @@ local function DungeonLoot(d, level, quests, over)
             if ok and ctx.slot ~= "BAG" then ok = ns.CanUse(ctx.class, info, math.max(level, d.min), ctx.armorMode) end
             if ok and info.quality and info.quality < 2 then ok = false end
             if ok then
-                local score = ns.Score(info.stats, ctx.class, ctx.stats)
+                local score = ns.Score(info.stats, ctx.class, ctx.stats, ctx.role)
                 if not (ctx.hasStats and score == 0) then
                     local equipped, upgrade
                     if score and ctx.isPlayerClass and D.INV_SLOTS[info.equipLoc] then
-                        equipped = ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats)
+                        equipped = ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats, ctx.role)
                         upgrade = score > (equipped or 0)
                     end
                     if not (ctx.onlyUpgrades and score and not upgrade) then
@@ -568,6 +575,7 @@ local function CreateChartRow(parent, index)
         local zone = ns.DungeonEntrance(d)
         if zone then GameTooltip:AddLine(L.DP_ENTRANCE:format(ns.ZoneName(zone) or "?"), 0.8, 0.8, 0.8) end
         if d.soon then GameTooltip:AddLine(L.DP_ANNOUNCED, 1, 0.5, 0.2) end
+        if ns.LoreOn() and ns.DungeonLore(d) == 2 then GameTooltip:AddLine(L.LORE_DUNGEON, 0.9, 0.8, 0.5) end
         if ns.char.dpParty then
             local problems = ns.PartyStatus(d, GroupMembers())
             GameTooltip:AddLine(" ")
@@ -699,6 +707,7 @@ local function CreateWindow()
     F = CreateFrame("Frame", "PlanDeMisionesDungeonFrame", UIParent, "BasicFrameTemplateWithInset")
     ns.DungeonUI = F
     F:SetSize(W, H)
+    ns.Skin(F)
     F:SetFrameStrata("HIGH")
     F:SetToplevel(true)
     F:SetClampedToScreen(true)
@@ -728,6 +737,26 @@ local function CreateWindow()
     help:SetPoint("TOPRIGHT", -30, -3)
     T(function() help:SetText("? " .. L.TUTORIAL) end)
     help:SetScript("OnClick", function() if ns.ShowDungeonTutorial then ns.ShowDungeonTutorial() end end)
+
+    -- Lore Accurate (shared with Plan de Misiones): in the title bar, top left
+    local lore = CreateFrame("CheckButton", nil, F, "UICheckButtonTemplate")
+    F.lore = lore
+    lore:SetSize(20, 20)
+    lore:SetPoint("TOPLEFT", 8, -2)
+    if type(lore.Text) == "table" then lore.Text:SetText("") end
+    if type(lore.text) == "table" then lore.text:SetText("") end
+    local loreText = lore:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    loreText:SetPoint("LEFT", lore, "RIGHT", 1, 1)
+    T(function() loreText:SetText("|cffe6cc80" .. L.LORE .. "|r") end)
+    lore:SetChecked(ns.LoreOn())
+    lore:SetScript("OnClick", function(self) ns.SetLore(self:GetChecked() and true or false) end)
+    lore:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(L.LORE, 1, 0.82, 0)
+        GameTooltip:AddLine(L.LORE_TT, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    lore:SetScript("OnLeave", GameTooltip_Hide)
 
     -- Level slider
     F.levelText = F:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -789,11 +818,12 @@ local function CreateWindow()
     pick:SetPoint("TOPLEFT", 16, -30)
     pick:SetScript("OnClick", function(self)
         local items = {}
+        local loreOn = ns.LoreOn()
         for _, d in ipairs(ns.Dungeons) do
-            items[#items + 1] = {
+            if not (loreOn and ns.DungeonLore(d) == 0) then items[#items + 1] = {
                 text = ("%s  |cff9d9d9d%d-%d|r"):format(ns.DungeonName(d), d.min, d.max),
                 value = d.key, selected = (ns.char.dpSelected == d.key),
-            }
+            } end
         end
         if Kit().OpenMenu then
             Kit().OpenMenu(self, items, function(key)
@@ -869,6 +899,21 @@ local function CreateWindow()
     go:SetPoint("TOPRIGHT", -8, -6)
     T(function() go:SetText(L.DP_GO_ENTRANCE) end)
     go:SetScript("OnClick", function() if F.selected then ns.GoToDungeon(F.selected) end end)
+
+    -- Ask the guild for a group: a group request in Plan de Encargos, filled in
+    local ask = CreateFrame("Button", nil, detail, "UIPanelButtonTemplate")
+    F.askButton = ask
+    ask:SetSize(150, 20)
+    ask:SetPoint("TOP", go, "BOTTOM", 0, -4)
+    T(function() ask:SetText(L.DP_ASK_GROUP) end)
+    ask:SetScript("OnClick", function() if F.selected then ns.AskDungeonGroup(F.selected) end end)
+    ask:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine(L.DP_ASK_GROUP, 1, 0.82, 0)
+        GameTooltip:AddLine(L.DP_ASK_GROUP_TT, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    ask:SetScript("OnLeave", GameTooltip_Hide)
 
 
     local scroll = CreateFrame("ScrollFrame", "PlanDeMisionesDungeonScroll", detail, "UIPanelScrollFrameTemplate")
@@ -964,6 +1009,7 @@ local function CreateWindow()
         end
 
         local selected = self:Selected()
+        local loreOn = ns.LoreOn()
         local index = 0
         for _, group in ipairs(ns.DUNGEON_GROUPS) do
             index = index + 1
@@ -979,7 +1025,8 @@ local function CreateWindow()
             row.sel:Hide()
             row:Show()
             for _, d in ipairs(ns.Dungeons) do
-                if d.group == group then
+                -- Lore Accurate: the other faction's dungeons (Ragefire, the Stockade) are not shown
+                if d.group == group and not (loreOn and ns.DungeonLore(d) == 0) then
                     index = index + 1
                     row = self.chartRows[index] or CreateChartRow(self.rowsHolder, index)
                     self.chartRows[index] = row
@@ -987,7 +1034,8 @@ local function CreateWindow()
                     row.header:Hide()
                     local inRange = self.level >= d.min and self.level <= d.max
                     local nameColor = inRange and "|cffffffff" or "|cff808080"
-                    row.name:SetText(nameColor .. ns.DungeonName(d) .. "|r")
+                    local star = (loreOn and ns.DungeonLore(d) == 2) and "|cffe6cc80*|r " or ""
+                    row.name:SetText(star .. nameColor .. ns.DungeonName(d) .. "|r")
                     local x1, x2 = LevelToX(d.min), LevelToX(d.max)
                     row.bar:ClearAllPoints()
                     row.bar:SetPoint("LEFT", row, "LEFT", x1, 0)
@@ -1024,9 +1072,11 @@ local function CreateWindow()
             self.dTitle:SetText("")
             self.dInfo:SetText("")
             self.goButton:Hide()
+            self.askButton:Hide()
             self.empty:SetText(L.DP_PICK)
         else
             self.goButton:Show()
+            self.askButton:SetShown(not d.soon)
             self.empty:SetText("")
             self.dTitle:SetText(ns.DungeonName(d))
             local lines = { L.DP_RANGE:format(d.min, d.max) }
@@ -1201,4 +1251,31 @@ end
 function ns.ToggleDungeonPlan()
     if not F then CreateWindow() end
     F:SetShown(not F:IsShown())
+end
+
+-- Ask the guild for a group for a dungeon (Plan de Encargos): type dungeon, its name, the minimum level
+-- and the usual 1 tank, 1 healer, 3 damage minus your own role.
+function ns.AskDungeonGroup(d)
+    local K = rawget(_G, "Kaballaddon")
+    local enc = K and K.Module and K.Module("encargos")
+    if not (enc and enc.request) then
+        ns.Print(L.DP_ASK_GROUP_NEED)
+        return
+    end
+    local slots = { t = 1, s = 1, d = 3 }
+    local mine = ns.PlayerGroupRole and ns.PlayerGroupRole()
+    if mine and slots[mine] and slots[mine] > 0 then slots[mine] = slots[mine] - 1 end
+    if F and F:IsShown() then F:Hide() end
+    enc.request({ type = "maz", label = ns.DungeonName(d), lv = d.min, slots = slots })
+end
+
+-- Role or Lore Accurate changed: redraw if open (loot scores and which dungeons show)
+local function Changed()
+    if not F then return end
+    if F.lore then F.lore:SetChecked(ns.LoreOn()) end
+    if F:IsShown() then F:RenderChart(); F:RenderDetail() end
+end
+if ns.Listen then
+    ns.Listen("role", Changed)
+    ns.Listen("lore", Changed)
 end

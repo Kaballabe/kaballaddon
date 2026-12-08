@@ -10,7 +10,7 @@ do
     ns.oldRunning = ok and isLoaded and not rawget(_G, "PlanDeOficios_Migracion") and rawget(_G, "SLASH_PLANDEOFICIOS1") ~= nil
 end
 
-ns.VERSION = "4.4.0"
+ns.VERSION = "4.5.0"
 ns.G = 10000 -- cobre por moneda de oro
 ns.DAY = 86400
 
@@ -176,7 +176,8 @@ function ns.InitDB()
     c.layerSwaps = c.layerSwaps or {}
     c.alt = c.alt or {}             -- recomendación alternativa elegida con la rueda, por profesión
     ns.db, ns.char = db, c
-    if db.lang then ns.SetLanguage(db.lang) end
+    -- con Kaballaddon, su idioma; sin él, el que se eligiera con /oficios idioma
+    if not ns.FollowHubLanguage() and db.lang then ns.SetLanguage(db.lang) end
 end
 
 ---------------------------------------------------------------------------

@@ -54,7 +54,7 @@ local function Check(sender, p)
             local tag = key .. "=" .. ver
             if not told[tag] then
                 told[tag] = true
-                K.Print((K.L("Hay una versión nueva de %s: %s (tú tienes %s). La tiene %s: pídesela a quien reparte el addon."))
+                K.Print((K.L("Hay una versión nueva de %s: %s (tú tienes %s). La tiene %s. Descárgala en /kb versiones (enlace para copiar)."))
                     :format(m.title, ver, m.version, K.Short(sender)))
             end
         elseif not m then

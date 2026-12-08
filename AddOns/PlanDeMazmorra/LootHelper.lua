@@ -20,15 +20,17 @@ end
 local PRIMARY = { STR = true, AGI = true, INT = true, SPI = true, STA = true }
 
 -- How well an item suits a class, comparable between classes (score / weight of its main stat).
-local function ClassFit(stats, classFile)
-    local w = D.WEIGHTS[classFile]
+-- role: yours for you (a Shadow priest is not a healer), false (generic) for party members.
+local function ClassFit(stats, classFile, role)
+    local w
+    if role == false or role == nil then w = D.WEIGHTS[classFile] else w = ns.RoleWeights(classFile, role) end
     if not w then return 0 end
     local all, maxW = {}, 0
     for k, v in pairs(w) do
         all[k] = true
         if PRIMARY[k] and v > maxW then maxW = v end
     end
-    local score = ns.Score(stats, classFile, all) or 0
+    local score = ns.Score(stats, classFile, all, role or false) or 0
     return score / ((maxW > 0) and maxW or 1)
 end
 
@@ -74,13 +76,16 @@ function ns.LootAdvice(itemId, link, canNeed)
     local mainArmor = ns.CanUse(myClass, info, level, "AUTO")
 
     local selected = ns.char and ns.char.statsByClass and ns.char.statsByClass[myClass]
-    if type(selected) ~= "table" or not next(selected) then selected = D.WEIGHTS[myClass] or {} end
-    local score = ns.Score(stats, myClass, selected) or 0
+    local myRole = ns.RoleFor(myClass) or false
+    if type(selected) ~= "table" or not next(selected) then
+        selected = (myRole and ns.RoleWeights(myClass, myRole)) or D.WEIGHTS[myClass] or {}
+    end
+    local score = ns.Score(stats, myClass, selected, myRole) or 0
     if score <= 0 then return "GREED", L.HELPER_NO_STATS end
 
     local advice, reason
     if h.upgrade then
-        local equipped = ns.EquippedScore(info.equipLoc, myClass, selected) or 0
+        local equipped = ns.EquippedScore(info.equipLoc, myClass, selected, myRole) or 0
         if equipped <= 0 then
             advice, reason = "NEED", L.HELPER_EMPTY_SLOT
         else
@@ -105,11 +110,11 @@ function ns.LootAdvice(itemId, link, canNeed)
 
     -- Respect the group: someone whose class it clearly suits better gets it.
     if advice == "NEED" and h.party then
-        local mine = ClassFit(stats, myClass)
+        local mine = ClassFit(stats, myClass, myRole)
         local best, bestFit
         for _, m in ipairs(GroupClasses()) do
             if m.class ~= myClass and ns.CanUse(m.class, info, m.level, "AUTO") then
-                local fit = ClassFit(stats, m.class)
+                local fit = ClassFit(stats, m.class, false)
                 if fit > mine * 1.3 and (not bestFit or fit > bestFit) then best, bestFit = m, fit end
             end
         end
@@ -271,6 +276,7 @@ function ns.ToggleHelperPanel(anchor)
     if not P then
         P = CreateFrame("Frame", "PlanDeMisionesHelperFrame", UIParent, "BasicFrameTemplateWithInset")
         P:SetSize(300, 218)
+        ns.Skin(P)
         P:SetFrameStrata("HIGH")
         P:SetToplevel(true)
         P:SetClampedToScreen(true)

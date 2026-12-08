@@ -12,7 +12,7 @@ local ADDON, ns = ...
 local K = Kaballaddon
 ns.K = K
 
-ns.VERSION = "1.0.1"
+ns.VERSION = "1.1.0"
 ns.DAY = 86400
 ns.TITLE_MAX = 31     -- lo que cabe en el título de un evento
 ns.DESC_MAX = 250     -- y en la descripción (bytes)
@@ -352,6 +352,28 @@ end
 
 function ns.IsMine(r) return ns.Same(r.creator, ns.Me()) end
 
+-- Mi rol de grupo ("t" tanque, "s" sanador, "d" daño), del rol de la build en Plan de Misiones. nil si no se sabe.
+function ns.MyRole()
+    local m = K.Module and K.Module("misiones")
+    if m and m.role then
+        local ok, letter = pcall(m.role)
+        if ok and (letter == "t" or letter == "s" or letter == "d") then return letter end
+    end
+    return nil
+end
+
+-- ¿Queda plaza para ese rol? (encargos de grupo con plazas por rol)
+function ns.RoleFree(r, role)
+    local slots = ns.ParseSlots(r.slots)
+    if not slots.t or not role then return true end
+    local need = slots[role] or 0
+    if need <= 0 then return false end
+    local got = ns.Takers(r)
+    local have = 0
+    for _, v in ipairs(got) do if v.role == role then have = have + 1 end end
+    return have < need
+end
+
 -- ¿Me sale a mí? (para la ventana emergente)
 function ns.ForMe(r)
     if ns.IsMine(r) or r.state ~= "ab" then return false end
@@ -369,6 +391,9 @@ function ns.ForMe(r)
     elseif r.type == "con" then
         if not r.prof then return true end
         return ns.MyProfs()[r.prof] ~= nil
+    elseif ns.TYPE[r.type] and ns.TYPE[r.type].group then
+        -- grupo con plazas por rol: solo si queda sitio para el tuyo (si se sabe tu rol)
+        return ns.RoleFree(r, ns.MyRole())
     end
     return true
 end

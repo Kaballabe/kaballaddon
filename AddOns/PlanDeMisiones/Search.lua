@@ -19,6 +19,8 @@ function ns.BuildContext(over)
     for k, v in pairs(over or {}) do ctx[k] = v end
     if over and over.stats then ctx.hasStats = next(over.stats) ~= nil end
     if over and over.level then ctx.maxLevel = over.level + (ctx.ahead or 0) end
+    -- another class (Plan de Equipo): its own role
+    if over and over.class and over.role == nil then ctx.role = ns.RoleFor(over.class) or false end
     return ctx
 end
 
@@ -44,6 +46,9 @@ function ns.BuildBaseContext()
         hideGray = c.hideGray,
         onlyReady = c.onlyReady,
         class = classFile,
+        role = ns.RoleFor(classFile) or false,
+        lore = ns.LoreOn(),
+        loreCtx = ns.LoreOn() and ns.LoreContext() or nil,
         classFlag = classId and 2 ^ (classId - 1) or nil,
         isPlayerClass = (classFile == playerClass),
         raceFlag = ns.PlayerRaceFlag(),
@@ -147,10 +152,10 @@ local function EvalGear(res, ctx)
         if ok and ctx.slot ~= "BAG" then ok = ns.CanUse(ctx.class, info, targetLevel, ctx.armorMode) end
         if ok and info.reqLevel and info.reqLevel > ctx.maxLevel then ok = false end
         if ok then
-            local score = ns.Score(info.stats, ctx.class, ctx.stats)
+            local score = ns.Score(info.stats, ctx.class, ctx.stats, ctx.role)
             local equipped, upgrade
             if score and ctx.isPlayerClass and D.INV_SLOTS[info.equipLoc] then
-                equipped = ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats)
+                equipped = ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats, ctx.role)
                 upgrade = score > (equipped or 0)
             end
             if ctx.slot ~= "BAG" and ctx.hasStats and score == 0 then ok = false end
@@ -228,6 +233,22 @@ local function EvalRep(res, ctx, factionsSeen)
     return true
 end
 
+-- Lore Accurate: drops quests out of place for your race (another race's starting zone) and
+-- notes how well the rest fit (3 your story, 2 your faction, 1 neutral). Run after the tab's own
+-- check, because it may look up the reputation rewards.
+local function LoreOK(res, ctx)
+    if not ctx.lore then return true end
+    local tier, why = ns.LoreTier(res.rec, ctx.loreCtx)
+    if tier == 0 then return false end
+    res.lore, res.loreWhy = tier, why
+    return true
+end
+ns.LoreOK = LoreOK
+
+local function LoreSort(a, b)
+    return (a.lore or 1) > (b.lore or 1)
+end
+
 -- Runs the search for the current tab in the background, then hands the results to the UI.
 -- Quests whose rewards fit one equipment slot (Plan de Equipo): runs as a job, then done(results).
 -- over: context overrides (slot, stats, onlyUpgrades...). Same filters as the Gear tab otherwise.
@@ -246,13 +267,14 @@ function ns.FindQuestRewards(over, done)
         local n = 0
         for qid in pairs(ctx.idx.rewardsByQuest) do
             local res = BaseFilter(qid, ctx)
-            if res and EvalGear(res, ctx) then results[#results + 1] = res end
+            if res and EvalGear(res, ctx) and LoreOK(res, ctx) then results[#results + 1] = res end
             n = n + 1
             if n % 150 == 0 then coroutine.yield() end
         end
     end, function()
         table.sort(results, function(a, b)
             if a.group ~= b.group then return a.group < b.group end
+            if ctx.lore and (a.lore or 1) ~= (b.lore or 1) then return LoreSort(a, b) end
             return (a.sortValue or 0) > (b.sortValue or 0)
         end)
         done(results)
@@ -290,20 +312,21 @@ function ns.Refresh()
         if ctx.tab == "REP" then
             for _, qid in ipairs(ctx.idx.repQuests) do
                 local res = BaseFilter(qid, ctx)
-                if res and EvalRep(res, ctx, factionsSeen) then results[#results + 1] = res end
+                if res and EvalRep(res, ctx, factionsSeen) and LoreOK(res, ctx) then results[#results + 1] = res end
                 step()
             end
         else
             local eval = (ctx.tab == "RARE") and EvalRare or EvalGear
             for qid in pairs(ctx.idx.rewardsByQuest) do
                 local res = BaseFilter(qid, ctx)
-                if res and eval(res, ctx) then results[#results + 1] = res end
+                if res and eval(res, ctx) and LoreOK(res, ctx) then results[#results + 1] = res end
                 step()
             end
         end
     end, function()
         table.sort(results, function(a, b)
             if a.group ~= b.group then return a.group < b.group end
+            if ctx.lore and (a.lore or 1) ~= (b.lore or 1) then return LoreSort(a, b) end
             if (a.sortValue or 0) ~= (b.sortValue or 0) then return (a.sortValue or 0) > (b.sortValue or 0) end
             if a.questLevel ~= b.questLevel then return a.questLevel > b.questLevel end
             return a.qid < b.qid

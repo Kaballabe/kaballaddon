@@ -182,6 +182,49 @@ ns.ZONES = {
     Z(1423, 53, 60, "C", "8836=2 8838=2 13464=2 13463=3 13465=2 13466=3 13468=1 10620=3 3858=1 7911=1"), -- Tierras de la Peste del Este
 }
 
+---------------------------------------------------------------------------
+-- Pesca (aproximado, de las guías clásicas)
+---------------------------------------------------------------------------
+-- Dónde subirla: zona (mapa), tramo de habilidad en el que conviene pescar allí (desde, hasta) y bando.
+-- Por debajo de «desde» se escapan muchos peces; por encima de «hasta» la zona ya se queda corta.
+local function FZ(map, from, to, side) return { map = map, from = from, to = to, side = side } end
+ns.FISH_ZONES = {
+    -- 1-75: zonas de inicio y capitales
+    FZ(1429, 1, 75, "A"), FZ(1426, 1, 75, "A"), FZ(1438, 1, 75, "A"), FZ(1453, 1, 75, "A"), FZ(1457, 1, 75, "A"),
+    FZ(1411, 1, 75, "H"), FZ(1412, 1, 75, "H"), FZ(1420, 1, 75, "H"), FZ(1454, 1, 75, "H"), FZ(1458, 1, 75, "H"),
+    -- 50-150: zonas de nivel 10-20
+    FZ(1436, 50, 150, "A"), FZ(1432, 50, 150, "A"), FZ(1439, 50, 150, "A"), FZ(1433, 50, 150, "A"),
+    FZ(1413, 50, 150, "C"), FZ(1421, 50, 150, "H"),
+    -- 125-225: zonas de nivel 20-30
+    FZ(1431, 125, 225, "A"), FZ(1437, 125, 225, "A"), FZ(1424, 125, 225, "C"), FZ(1440, 125, 225, "C"),
+    FZ(1442, 125, 225, "C"), FZ(1441, 125, 225, "C"),
+    -- 200-300: Vega de Tuercespina (Bahía del Botín: el libro de Experto), Desolace, Arathi, Pantano de las Penas,
+    -- Marjal Revolcafango (Nat Pagle: Artesano), Alterac
+    FZ(1434, 200, 300, "C"), FZ(1443, 200, 300, "C"), FZ(1417, 200, 300, "C"), FZ(1435, 200, 300, "C"),
+    FZ(1445, 200, 300, "C"), FZ(1416, 200, 300, "C"),
+    -- 250-300: costas y zonas altas
+    FZ(1444, 250, 300, "C"), FZ(1446, 250, 300, "C"), FZ(1425, 250, 300, "C"), FZ(1449, 250, 300, "C"),
+    FZ(1448, 250, 300, "C"), FZ(1422, 250, 300, "C"),
+    FZ(1447, 275, 300, "C"), FZ(1452, 275, 300, "C"), FZ(1423, 275, 300, "C"), FZ(1451, 275, 300, "C"),
+}
+-- Lo que más se vende (para el objetivo oro): objeto, habilidad a partir de la que se pesca bien y zonas.
+local function FC(id, skill, maps, en, note) return { id = id, skill = skill, maps = maps, en = en, note = note } end
+ns.FISH_CATCH = {
+    FC(6522, 50, { 1413 }, "Deviate Fish", "oasis"),
+    FC(6358, 50, { 1436, 1439, 1413, 1437, 1434 }, "Oily Blackmouth", "bancos"),
+    FC(6359, 50, { 1436, 1439, 1413, 1437, 1424 }, "Firefin Snapper", "bancos"),
+    FC(21071, 50, { 1433, 1440, 1424, 1442 }, "Raw Sagefish", "bancos"),
+    FC(21153, 175, { 1417, 1416, 1425, 1443, 1444 }, "Raw Greater Sagefish", "bancos"),
+    FC(8365, 175, { 1417, 1425, 1416 }, "Raw Mithril Head Trout"),
+    FC(13754, 225, { 1444, 1446, 1434, 1447 }, "Raw Glossy Mightfish"),
+    FC(13422, 250, { 1444, 1446, 1447, 1434, 1425 }, "Stonescale Eel", "bancos"),
+    FC(13759, 250, { 1444, 1449, 1448, 1452, 1425, 1422, 1423 }, "Raw Nightfin Snapper", "noche"),
+    FC(13760, 250, { 1444, 1449, 1448, 1452, 1425, 1422, 1423 }, "Raw Sunscale Salmon", "día"),
+    FC(13889, 275, { 1452, 1423, 1422 }, "Raw Whitescale Salmon"),
+    FC(13757, 275, { 1447, 1448, 1444 }, "Lightning Eel"),
+}
+ns.FISH_LURE = 6529   -- Baratija brillante: +25 a la Pesca durante 10 min
+
 -- Casas de subastas (aproximado; el addon apunta la posición real la primera vez que abres una)
 ns.AUCTION = {
     { map = 1453, x = 61.0, y = 70.8, name = "Casa de subastas (Ventormenta)", en = "Auction House (Stormwind)", side = "A" },

@@ -363,6 +363,105 @@ local function SkinPlan(e, line, mode)
 end
 
 ---------------------------------------------------------------------------
+-- Pesca
+---------------------------------------------------------------------------
+local FISH_NOTE = { oasis = "en los oasis", bancos = "en los bancos de peces", noche = "de noche", ["día"] = "de día" }
+
+local function FishZoneInfo(map)
+    for _, z in ipairs(ns.FISH_ZONES) do if z.map == map then return z end end
+end
+
+-- ¿Te viene bien ir allí? (nivel de la zona, como en recolección; las capitales siempre)
+local function FishLevelFit(map, level, mode)
+    for _, z in ipairs(ns.ZONES) do
+        if z.map == map then return LevelFit(z, level, mode) end
+    end
+    return true
+end
+
+-- De varias zonas, la mejor: la tuya si vale, si no la más cercana que te venga bien por nivel
+local function PickFishZone(maps, level, mode)
+    local here = ns.PlayerZone()
+    local best, bestD, bestFit
+    for _, map in ipairs(maps) do
+        local fz = FishZoneInfo(map)
+        if not fz or ns.SideOK(fz.side) then
+            if map == here then return map end
+            local fit = FishLevelFit(map, level, mode)
+            local d = ns.Distance({ map = map, x = 50, y = 50 }) or 1e9
+            if not best or (fit and not bestFit) or (fit == bestFit and d < bestD) then
+                best, bestD, bestFit = map, d, fit
+            end
+        end
+    end
+    return best
+end
+
+local function FishPlan(e, line, mode)
+    local s, level = e.rank or 1, Level()
+    e.lines = {}
+    e.action = "zone"
+    -- objetivo oro: lo que más vale de lo que ya pescas bien
+    if mode == "oro" then
+        local best
+        for _, c in ipairs(ns.FISH_CATCH) do
+            if s >= c.skill then
+                local v = ns.SellValue(c.id) or 0
+                local map = v > 0 and PickFishZone(c.maps, level, mode)
+                if map and (not best or v > best.v) then best = { c = c, v = v, map = map } end
+            end
+        end
+        if best then
+            local name = ns.ItemName(best.c.id, best.c.en)
+            e.zone = best.map
+            e.short = ns.MapName(best.map) .. " · " .. name
+            e.lines[#e.lines + 1] = (ns.L("|cffffd100Pesca:|r %s (%s cada uno)")):format(name, ns.Money(best.v, true))
+            local where = best.c.note and FISH_NOTE[best.c.note]
+            e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.MapName(best.map), where and (", " .. ns.L(where)) or "")
+            local others = {}
+            for _, c in ipairs(ns.FISH_CATCH) do
+                if c ~= best.c and s >= c.skill and (ns.SellValue(c.id) or 0) > 0 and #others < 3 then
+                    others[#others + 1] = ("%s %s"):format(ns.ItemName(c.id, c.en), ns.Money(ns.SellValue(c.id), true))
+                end
+            end
+            if #others > 0 then e.lines[#e.lines + 1] = ns.L("También se vende bien: ") .. table.concat(others, ", ") end
+            e.target = ZonePoint({ map = best.map })
+            return
+        end
+        e.lines[#e.lines + 1] = ns.L("Aún no sé lo que vale el pescado en tu subasta: escanéala. Mientras, te digo dónde subir la Pesca.")
+    end
+    -- subir: la zona de tu tramo de habilidad
+    local maps = {}
+    for _, z in ipairs(ns.FISH_ZONES) do
+        if s >= z.from and s < z.to then maps[#maps + 1] = z.map end
+    end
+    if #maps == 0 then
+        for _, z in ipairs(ns.FISH_ZONES) do if s >= z.from then maps[#maps + 1] = z.map end end
+    end
+    local map = PickFishZone(maps, level, "subir")
+    if not map then
+        e.short = ns.L("pesca en cualquier agua")
+        e.lines[#e.lines + 1] = ns.L("Pesca en cualquier agua: cada pez da un punto al principio.")
+        return
+    end
+    local z = FishZoneInfo(map)
+    e.zone = map
+    e.short = ns.MapName(map)
+    e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s (para Pesca %d-%d)")):format(ns.MapName(map), z.from, z.to)
+    local danger
+    for _, zz in ipairs(ns.ZONES) do if zz.map == map then danger = DangerLine(zz, level) end end
+    if danger then e.lines[#e.lines + 1] = danger end
+    if s < 75 then
+        e.lines[#e.lines + 1] = ns.L("Al principio cada pez da un punto: pesca en la primera agua que veas.")
+    else
+        e.lines[#e.lines + 1] = ns.L("Si se te escapan peces, la zona es de más nivel que tu Pesca: usa un cebo o baja de zona.")
+    end
+    e.lines[#e.lines + 1] = (ns.L("Cebo: %s (+25 durante 10 min, en los vendedores de pesca).")):format(ns.ItemName(ns.FISH_LURE, "Shiny Bauble"))
+    e.lines[#e.lines + 1] = ns.L("|cff999999Lo que pescas se cocina: también sube Cocina.|r")
+    e.target = ZonePoint({ map = map })
+end
+
+---------------------------------------------------------------------------
 -- Profesiones de fabricar
 ---------------------------------------------------------------------------
 -- Coste, lo que falta y cuántas puedes hacer con unos materiales { {id, n} }
@@ -688,6 +787,7 @@ function ns.BuildPlan()
             if meta.kind == "gather" then ns.Safe("plan recolección", GatherPlan, e, line, mode)
             elseif meta.kind == "skin" then ns.Safe("plan desuello", SkinPlan, e, line, mode)
             elseif meta.kind == "craft" then ns.Safe("plan fabricar", CraftPlan, e, line, mode)
+            elseif meta.kind == "fish" then ns.Safe("plan pesca", FishPlan, e, line, mode)
             else e.short, e.lines = "", {} end
             local hint, capped, where = ns.RankHint(line)
             if hint then
@@ -710,8 +810,7 @@ function ns.BuildPlan()
                 e.alert = true
             end
             for id in pairs(e.keep or {}) do keep[id] = true end
-            -- la pesca y las secundarias sin nada que decir no ocupan sitio
-            if not (meta.kind == "fish" and not hint) then list[#list + 1] = e end
+            list[#list + 1] = e
         end
     end
     table.sort(list, function(a, b)

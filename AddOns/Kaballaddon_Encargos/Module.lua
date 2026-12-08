@@ -67,7 +67,7 @@ K.RegisterModule({
     tutorial = function() return ns.ShowTutorial() end,
     open = function() ns.ShowBoard() end,
     -- para otros módulos (Plan de Equipo): abre «Nuevo encargo» ya rellenado
-    -- { type = "fab", item = id, label, prof = línea, target = nombre, note }
+    -- { type = "fab", item = id, label, prof = línea, target = nombre, note, slots = {t=, s=, d=}, lv = nivel }
     request = function(pre)
         pre = pre or {}
         ns.ShowForm(pre.type or "fab", pre)
@@ -81,6 +81,15 @@ K.RegisterModule({
         }
     end,
     changelog = {
+        {
+            v = "1.1.0", d = "2026-12-08",
+            items = {
+                { "N", "Los encargos de grupo usan el rol de tu build (Plan de Misiones): la ventana emergente solo sale si queda plaza para tu rol, y al cogerlo tu rol va marcado en verde y los roles llenos salen apagados.",
+                    "Group requests use your build's role (Quest Plan): the popup only shows if there's a free slot for your role, and when taking it your role is marked green and full roles are greyed out." },
+                { "N", "Plan de Mazmorra puede abrir «Nuevo encargo» de grupo ya rellenado: mazmorra, nivel mínimo y plazas por rol.",
+                    "Dungeon Plan can open a filled-in group «New request»: dungeon, minimum level and slots per role." },
+            },
+        },
         {
             v = "1.0.1", d = "2026-12-08",
             items = {

@@ -79,6 +79,16 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.2.0", d = "2026-12-08",
+            items = {
+                { "N", "Botón «Rol» arriba a la izquierda (Tanque, Sanador o DPS; el mismo que en Plan de Misiones): qué pieza conviene mejorar y las mejoras que propone se miran para ese rol. Antes, a un sacerdote de Sombras le proponía objetos de Espíritu y Sanación.",
+                    "«Role» button at the top left (Tank, Healer or DPS; the same as in Quest Plan): which piece to improve and the upgrades it suggests follow that role. Before, a Shadow priest got Spirit and Healing items." },
+                { "M", "Mismo fondo y borde que el resto de ventanas de Kaballaddon.", "Same background and border as the other Kaballaddon windows." },
+                { "A", "Los nombres de las ranuras salen en el idioma elegido en Kaballaddon aunque el juego esté en otro.",
+                    "Slot names follow the language chosen in Kaballaddon even if the game is in another one." },
+            },
+        },
+        {
             v = "1.1.0", d = "2026-12-08",
             items = {
                 { "N", "Nuevo apartado «Fabricado» en las mejoras de cada pieza: lo que puedes fabricar tú con tus profesiones (Plan de Oficios). Primero lo que ya sabes hacer (con lo que te falta), después lo que puedes aprender (instructor, vendedor, misión o subasta, y la habilidad que pide).",

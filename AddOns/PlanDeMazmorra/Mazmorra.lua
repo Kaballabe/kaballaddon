@@ -3,7 +3,7 @@ local ns = PlanDeMisiones
 local L = ns.L
 
 -- Plan de Mazmorra as its own addon (since 1.7.0): its minimap button (the skull) and its slash command.
-ns.DUNGEON_VERSION = "1.7.5"
+ns.DUNGEON_VERSION = "1.8.0"
 
 function ns.CreateDungeonMinimapButton()
     if ns.dungeonMinimapButton or not Minimap or not ns.MakeMinimapButton then return end

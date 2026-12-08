@@ -69,13 +69,31 @@ K.RegisterModule({
         "Quests whose rewards suit you (gear for your class, reputation, rare items) and the steps of quest chains. Uses Questie.",
     },
     status = function()
-        return { QuestieLine(), IndexLine() }
+        local me = select(2, UnitClass("player"))
+        return { QuestieLine(), IndexLine(),
+            (T("Rol: %s · Lore Accurate: %s", "Role: %s · Lore Accurate: %s")):format(ns.RoleName(ns.ChosenRole(me), me), YesNo(ns.LoreOn())) }
     end,
+    -- for other modules (Plan de Encargos): your role, as a group letter ("t" | "s" | "d") and as a key
+    role = function() return ns.PlayerGroupRole(), ns.PlayerRole() end,
     actions = function()
+        local me = select(2, UnitClass("player"))
         return {
             { text = T("Abrir Plan de Misiones", "Open Quest Plan"), func = function() OpenTab(ns.char.tab or "GEAR") end,
                 tip = T("Las misiones que te convienen: equipo, reputación y recompensas raras.", "Quests that suit you: gear, reputation and rare rewards.") },
             { text = T("Tutorial de Plan de Misiones", "Quest Plan tutorial"), func = function() ns.ShowTutorial(1) end },
+            { text = T("Rol: ", "Role: ") .. ns.RoleName(ns.ChosenRole(me), me), keepOpen = true,
+                func = function()
+                    -- next role of your class (Auto, then each one)
+                    local list, cur = ns.RolesFor(me), ns.ChosenRole(me)
+                    local nextRole = list[1]
+                    for i, r in ipairs(list) do if r == cur then nextRole = list[i % #list + 1] end end
+                    ns.SetRole(me, nextRole)
+                    ns.Print(L.ROLE_SET:format(ns.ClassName(me), ns.RoleName(nextRole, me)))
+                end,
+                tip = L.ROLE_TT },
+            { text = "Lore Accurate: " .. YesNo(ns.LoreOn()), keepOpen = true,
+                func = function() ns.SetLore(not ns.LoreOn()) end,
+                tip = L.LORE_TT },
             { text = T("Puntos en las bolsas: ", "Bag dots: ") .. YesNo(PlanDeMisionesDB.bagDots), keepOpen = true,
                 func = function()
                     PlanDeMisionesDB.bagDots = not PlanDeMisionesDB.bagDots
@@ -115,6 +133,21 @@ K.RegisterModule({
         }
     end,
     changelog = {
+        {
+            v = "1.9.0", d = "2026-12-08",
+            items = {
+                { "N", "Rol de tu build (al lado de la clase y en su página de Kaballaddon): Tanque, Sanador o DPS (cuerpo a cuerpo, a distancia o hechizos). El mejor equipo se busca para ese rol: un sacerdote de Sombras ya no recibe objetos de Espíritu y Sanación. En «Auto» lo deduce de tus talentos.",
+                    "Your build's role (next to the class and on its Kaballaddon page): Tank, Healer or DPS (melee, ranged or spells). The best gear is chosen for that role: a Shadow priest no longer gets Spirit and Healing items. «Auto» works it out from your talents." },
+                { "N", "Botón «Lore Accurate»: solo misiones que tienen sentido para tu raza, facción y clase (fuera las de la zona de inicio de otra raza) y primero las de tu propia historia, marcadas con una estrella. Lo comparte con Plan de Mazmorra.",
+                    "«Lore Accurate» button: only quests that make sense for your race, faction and class (no quests from another race's starting zone), your own story first, marked with a star. Shared with Dungeon Plan." },
+                { "M", "Las estadísticas marcadas se ajustan una vez al rol de cada clase. Puedes volver a marcarlas a mano cuando quieras.",
+                    "The ticked stats are adjusted once to each class's role. You can tick them by hand again whenever you like." },
+                { "M", "Las ventanas usan el mismo fondo de piedra oscura y el borde dorado que el resto de Kaballaddon.",
+                    "The windows use the same dark stone background and gold border as the rest of Kaballaddon." },
+                { "A", "Textos que salían en inglés con el juego en español: el consejero de botín, «Clásicas» y «Entrada (flecha)».",
+                    "Texts that showed in English with the game in Spanish: the loot advisor, «Classic» and «Entrance (waypoint)»." },
+            },
+        },
         {
             v = "1.8.3", d = "2026-12-08",
             items = {

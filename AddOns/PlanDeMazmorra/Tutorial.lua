@@ -19,7 +19,7 @@ local PAGES = {
         "Pick one to see its quests with level and where to get them (click = arrow; on a chain, hover it to see every step and how many are left), the entrance and the loot that suits you.\n\nEach item says where it comes from: |cffff8000boss|r, mob or |cffffd100quest|r reward, with its % when known. Loot uses the class, armor and stats you pick in Quest Plan.",
       } },
     { key = "helper",
-      title = { "Interesting Drop Helper", "Interesting Drop Helper" },
+      title = { "Consejero de botín (Interesting Drop Helper)", "Interesting Drop Helper" },
       text = {
         "Cuando sale una tirada de botín en grupo, pone encima |cff40ff40NECESIDAD|r, |cffffd100CODICIA|r o |cffff6060PASAR|r con el motivo y resalta ese botón. Solo aconseja: pulsas tú siempre.\n\nEn «Configurar» (encima del botín de la ficha) eliges: Necesidad solo si mejora lo que llevas al menos un X %, y respetar al grupo (si a otro le va mejor, Codicia; si tú no puedes usarlo y otro sí, Pasar).",
         "On a group loot roll it labels the roll window |cff40ff40NEED|r, |cffffd100GREED|r or |cffff6060PASS|r with the reason and highlights that button. Advice only: you always click.\n\nIn «Settings» (above the sheet's loot) you choose: Need only if it beats what you wear by at least X %, and respect the group (better for someone else = Greed; you can't use it but they can = Pass).",

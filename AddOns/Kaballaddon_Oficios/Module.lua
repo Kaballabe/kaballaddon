@@ -105,6 +105,18 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.5.0", d = "2026-12-08",
+            items = {
+                { "N", "Pesca en el plan: en Subir te dice en qué zona pescar para tu nivel de Pesca (la más cercana que te venga bien), con el cebo y la flecha; en Oro, el pescado que más vale en tu subasta de lo que ya pescas bien (Pez Desviado, Bocanegra aceitosa, Anguila escamapiedra, Pargo aleta de noche...) y dónde sale. Antes la Pesca no salía en el plan.",
+                    "Fishing in the plan: in Level it tells you which zone to fish in for your Fishing skill (the closest one that suits you), with the lure and the arrow; in Gold, the most valuable fish at your auction house among those you already catch well (Deviate Fish, Oily Blackmouth, Stonescale Eel, Nightfin Snapper...) and where it is. Before, Fishing didn't show in the plan." },
+                { "A", "El idioma sigue al de Kaballaddon (/kb idioma): el botón del minimapa, el recuadro y el diario ya no se quedan en el idioma anterior. /oficios idioma lo cambia para todos los módulos.",
+                    "The language follows Kaballaddon's (/kb idioma): the minimap button, tracker and journal no longer stay in the old language. /oficios idioma changes it for every module." },
+                { "M", "Menos trabajo para el ordenador: el plan ya no se rehace cada 3 segundos en combate ni con el recuadro y el diario cerrados (como mucho cada 9 s; lo importante, como cambios en bolsas o de zona, sigue siendo al momento).",
+                    "Less work for your computer: the plan is no longer rebuilt every 3 seconds in combat or with the tracker and journal closed (at most every 9 s; what matters, like bag or zone changes, is still instant)." },
+                { "M", "Las ventanas grandes llevan el mismo borde dorado que las de Kaballaddon.", "Big windows have the same gold border as Kaballaddon's." },
+            },
+        },
+        {
             v = "4.4.0", d = "2026-12-08",
             items = {
                 { "N", "Encantadores: ¿desencanto o vendo? Para cada arma o armadura verde, azul o morada de tus bolsas compara lo que suele salir al desencantarla (polvo, esencia o fragmento × su precio en la subasta) con lo que te dan al venderla. Lo ves al pasar el ratón por la pieza, en la tarjeta de Encantamiento y en «¿Vendo o espero?» (DESENCANTA).",

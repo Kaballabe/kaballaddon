@@ -126,8 +126,13 @@ function ns.AskRole(r)
         tinsert(UISpecialFrames, "KbEncargosRole")
     end
     roleFrame.text:SetText((L("¿Con qué rol vas a %s?")):format(ns.Label(r)))
+    -- el rol de tu build (Plan de Misiones) va marcado; los que ya están llenos, apagados
+    local mine = ns.MyRole()
     for k, b in pairs(roleFrame.btn) do
         b:SetScript("OnClick", function() roleFrame:Hide(); ns.Take(r, k) end)
+        local name = ns.Pick(ns.ROLES[k])
+        b:SetText(k == mine and ("|cff40ff40" .. name .. "|r") or name)
+        b:SetEnabled(ns.RoleFree(r, k))
     end
     roleFrame:Show()
 end
@@ -535,6 +540,13 @@ function ns.ShowForm(typeKey, pre)
         form.s.item = pre.item -- después del texto: cambiarlo a mano lo borra
         if pre.target then form.target:SetText(pre.target) end
         if pre.note then form.note:SetText(pre.note) end
+        -- grupos (Plan de Mazmorra): plazas por rol y nivel mínimo
+        if type(pre.slots) == "table" then
+            form.tank:SetText(tostring(pre.slots.t or 0))
+            form.heal:SetText(tostring(pre.slots.s or 0))
+            form.dps:SetText(tostring(pre.slots.d or 0))
+        end
+        if pre.lv then form.lv:SetText(tostring(pre.lv)) end
     end
     form.Layout()
     form:Show()

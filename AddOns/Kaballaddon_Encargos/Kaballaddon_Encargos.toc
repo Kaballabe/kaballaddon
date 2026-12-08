@@ -4,7 +4,7 @@
 ## Notes-esMX: Módulo de Kaballaddon. Tablón de encargos de la hermandad guardado en el calendario: pide que te fabriquen algo, materiales o ayuda; le sale a quien puede hacerlo, el primero se lo queda, y al recibirlo puedes dar propina.
 ## Notes: Kaballaddon module. Guild request board stored in the calendar: ask for crafts, materials or help; it pops up for whoever can do it, the first to take it gets it, and you can tip on delivery.
 ## Author: Seladrin & Claude
-## Version: 1.0.1
+## Version: 1.1.0
 ## Dependencies: Kaballaddon
 ## OptionalDeps: Kaballaddon_Oficios
 ## SavedVariables: KbEncargosDB

@@ -9,10 +9,42 @@ local function FromClient()
 end
 ns.lang = FromClient()
 
+-- Con Kaballaddon el idioma es el suyo (/kb idioma o su página de Opciones), el mismo para todos los
+-- módulos. Antes Plan de Oficios tenía el suyo aparte y, al cambiarlo en Kaballaddon, sus textos (el
+-- recuadro, el diario, el botón del minimapa) se quedaban en el idioma de antes.
+local function Hub()
+    local K = rawget(_G, "Kaballaddon")
+    if type(K) == "table" and type(K.SetLanguage) == "function" then return K end
+end
+
+function ns.FollowHubLanguage()
+    local K = Hub()
+    if K and (K.lang == "es" or K.lang == "en") then ns.lang = K.lang; return true end
+    return false
+end
+
 -- Elegir idioma: "es", "en" o "auto" (el del juego)
 function ns.SetLanguage(choice)
+    local K = Hub()
+    if K then
+        K.SetLanguage(choice)          -- el gancho de abajo pone ns.lang y repinta
+        if K.RefreshMain then K.RefreshMain() end
+        return
+    end
     if choice == "es" or choice == "en" then ns.lang = choice else ns.lang = FromClient(); choice = nil end
     if ns.db then ns.db.lang = choice end
+end
+
+do
+    local K = Hub()
+    if K then
+        ns.FollowHubLanguage()
+        hooksecurefunc(K, "SetLanguage", function()
+            ns.FollowHubLanguage()
+            if ns.Refresh and ns.char then pcall(ns.Refresh) end
+            if ns.OnLanguageChanged then pcall(ns.OnLanguageChanged) end
+        end)
+    end
 end
 
 local EN = {
@@ -582,6 +614,24 @@ for es, en in pairs({
     ["|cffc080ffDESENCANTA|r: «Ahora» es lo que suele valer al desencantarlo y «Normal», al venderlo."] =
         "|cffc080ffDISENCHANT|r: «Now» is what it usually yields when disenchanted and «Normal», when sold.",
     ["Recetas de equipo de la hermandad: de %d compañeros"] = "Guild gear recipes: from %d guildmates",
+}) do EN[es] = EN[es] or en end
+
+-- Pesca (4.5.0)
+for es, en in pairs({
+    ["|cffffd100Pesca:|r %s (%s cada uno)"] = "|cffffd100Fish:|r %s (%s each)",
+    ["También se vende bien: "] = "Also sells well: ",
+    ["Aún no sé lo que vale el pescado en tu subasta: escanéala. Mientras, te digo dónde subir la Pesca."] = "I don't know fish prices at your auction house yet: scan it. Meanwhile, here's where to level Fishing.",
+    ["pesca en cualquier agua"] = "fish in any water",
+    ["Pesca en cualquier agua: cada pez da un punto al principio."] = "Fish in any water: each fish gives a point at first.",
+    ["|cffffd100Zona:|r %s (para Pesca %d-%d)"] = "|cffffd100Zone:|r %s (for Fishing %d-%d)",
+    ["Al principio cada pez da un punto: pesca en la primera agua que veas."] = "At first every fish gives a point: fish in the first water you see.",
+    ["Si se te escapan peces, la zona es de más nivel que tu Pesca: usa un cebo o baja de zona."] = "If fish get away, the zone is above your Fishing: use a lure or go to a lower zone.",
+    ["Cebo: %s (+25 durante 10 min, en los vendedores de pesca)."] = "Lure: %s (+25 for 10 min, from fishing vendors).",
+    ["|cff999999Lo que pescas se cocina: también sube Cocina.|r"] = "|cff999999What you catch can be cooked: it levels Cooking too.|r",
+    ["en los oasis"] = "in the oases",
+    ["en los bancos de peces"] = "in fish schools",
+    ["de noche"] = "at night",
+    ["de día"] = "by day",
 }) do EN[es] = EN[es] or en end
 
 -- El texto en el idioma elegido (si falta la traducción, sale en español)

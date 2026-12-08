@@ -6,7 +6,7 @@
 local ADDON, K = ...
 
 Kaballaddon = K
-K.VERSION = "1.7.1"
+K.VERSION = "1.8.0"
 K.DAY = 86400
 K.modules = {}   -- [clave] = info
 K.order = {}     -- claves en orden de registro (el núcleo primero)
@@ -81,6 +81,9 @@ local function Blocked(kind)
 end
 K.On("ADDON_ACTION_FORBIDDEN", Blocked("acción prohibida"))
 K.On("ADDON_ACTION_BLOCKED", Blocked("acción bloqueada"))
+
+-- Dónde descargar siempre la última versión publicada (la Release de GitHub lleva el zip con Instalar.bat)
+K.DOWNLOAD_URL = "https://github.com/Kaballabe/kaballaddon/releases/latest"
 
 ---------------------------------------------------------------------------
 -- Base de datos (cuenta)
@@ -368,6 +371,8 @@ function SweepNames(noHide)
             K.RegisterWindow(f)
             if f:IsShown() then fresh = f end
         end
+        -- ya registrada: no hace falta volver a buscarla cada medio segundo
+        if f and windows[f] then windowNames[name] = nil end
     end
     if fresh and not noHide then
         for g in pairs(windows) do if g ~= fresh and g:IsShown() then g:Hide() end end
@@ -425,6 +430,47 @@ function K.PanelBackground(f, inset)
     stone:SetAlpha(0.95)
     f.kbBackground = stone
     return stone
+end
+
+-- Ventanas hechas con plantillas del juego (BasicFrameTemplateWithInset, en Plan de Misiones, Mazmorra y
+-- Equipo): se les quita el fondo y el marco grises del juego y llevan los mismos que K.Panel, para que
+-- todas las ventanas de Kaballaddon se vean iguales. El título y la X de cerrar del juego se quedan.
+local SKIN_EDGE = {
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    edgeSize = 12,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+}
+function K.SkinFrame(f)
+    if not f or f.kbSkinned then return end
+    f.kbSkinned = true
+    -- fondo, barra del título y marco de la plantilla (texturas de las capas de fondo y borde)
+    for _, region in ipairs({ f:GetRegions() }) do
+        if region.GetObjectType and region:GetObjectType() == "Texture" then
+            local layer = region:GetDrawLayer()
+            if layer == "BACKGROUND" or layer == "BORDER" then region:Hide() end
+        end
+    end
+    for _, key in ipairs({ "NineSlice", "Inset", "TopTileStreaks" }) do
+        local part = f[key]
+        if type(part) == "table" and part.Hide then part:Hide() end
+    end
+    K.PanelBackground(f)
+    local edge = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    edge:SetAllPoints()
+    if edge.SetBackdrop then
+        edge:SetBackdrop(SKIN_EDGE)
+        edge:SetBackdropBorderColor(0.83, 0.63, 0.09, 0.95)
+    end
+    -- el borde no tapa los botones de la ventana
+    edge:SetFrameLevel(math.max(0, f:GetFrameLevel()))
+    if edge.EnableMouse then edge:EnableMouse(false) end
+    f.kbEdge = edge
+    -- la X de cerrar del juego, arriba a la derecha como en las demás
+    local close = f.CloseButton
+    if type(close) == "table" and close.ClearAllPoints then
+        close:ClearAllPoints()
+        close:SetPoint("TOPRIGHT", -2, -2)
+    end
 end
 
 function K.Panel(name, w, h, parent)

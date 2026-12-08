@@ -290,10 +290,49 @@ end
 ---------------------------------------------------------------------------
 -- Versiones
 ---------------------------------------------------------------------------
+-- ¿Hay algo más nuevo que lo mío? (de alguien de la hermandad)
+local function Outdated()
+    for _, m in ipairs(K.Modules()) do
+        local latest = K.Versions.Latest(m.key)
+        if m.version and latest and K.CompareVersions(m.version, latest) < 0 then return true end
+    end
+    return next(K.newer) ~= nil
+end
+
 local function BuildVersions(page)
     page.scroll = ScrollText(page, CONTENT_W - 26)
     page.scroll:SetPoint("TOPLEFT", 4, -4)
-    page.scroll:SetPoint("BOTTOMRIGHT", -26, 34)
+    page.scroll:SetPoint("BOTTOMRIGHT", -26, 92)
+    -- Descarga de la última versión: el juego no abre páginas web, así que el enlace va en una caja
+    -- de texto ya seleccionada para copiarlo con Ctrl+C y pegarlo en el navegador.
+    page.dlText = K.Text(page, 12)
+    page.dlText:SetPoint("BOTTOMLEFT", 4, 70)
+    page.dlText:SetWidth(CONTENT_W - 8)
+    page.link = CreateFrame("EditBox", nil, page, "InputBoxTemplate")
+    page.link:SetSize(CONTENT_W - 150, 20)
+    page.link:SetPoint("BOTTOMLEFT", 10, 40)
+    page.link:SetAutoFocus(false)
+    page.link:SetText(K.DOWNLOAD_URL)
+    page.link:SetCursorPosition(0)
+    page.link:SetScript("OnTextChanged", function(self, userInput)
+        -- no se puede cambiar: si se escribe algo, vuelve el enlace
+        if userInput and self:GetText() ~= K.DOWNLOAD_URL then
+            self:SetText(K.DOWNLOAD_URL)
+            self:HighlightText()
+        end
+    end)
+    page.link:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    page.link:SetScript("OnEditFocusLost", function(self) self:HighlightText(0, 0) end)
+    page.link:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    page.link:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    page.copy = K.Button(page, L("Copiar enlace"), 120)
+    page.copy:SetPoint("LEFT", page.link, "RIGHT", 8, 0)
+    page.copy:SetScript("OnClick", function()
+        page.link:SetFocus()
+        page.link:HighlightText()
+        K.Print(L("Enlace seleccionado: pulsa Ctrl+C para copiarlo y pégalo en el navegador."))
+    end)
+    Tip(page.copy, function() return L("Selecciona el enlace de descarga para copiarlo con Ctrl+C.") end)
     page.ask = K.Button(page, L("Preguntar ahora"), 140)
     page.ask:SetPoint("BOTTOMLEFT", 4, 4)
     page.ask:SetScript("OnClick", function() K.Versions.Ask(true) end)
@@ -341,6 +380,14 @@ local function PaintVersions(page)
     end
     page.scroll:SetContent(table.concat(lines, "\n"))
     page.ask:SetText(L("Preguntar ahora"))
+    page.copy:SetText(L("Copiar enlace"))
+    if Outdated() then
+        page.dlText:SetText(K.Color("ff5555", L("Hay una versión más nueva que la tuya.")) .. " "
+            .. L("Descárgala de aquí (el zip trae Instalar.bat):"))
+    else
+        page.dlText:SetText(K.Color("33ff99", L("Estás actualizado.")) .. " "
+            .. L("La última versión publicada siempre está aquí:"))
+    end
 end
 
 ---------------------------------------------------------------------------

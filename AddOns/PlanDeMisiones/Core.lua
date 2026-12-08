@@ -1,11 +1,17 @@
 local ADDON, ns = ...
 _G.PlanDeMisiones = ns
-ns.VERSION = "1.8.3"
+ns.VERSION = "1.9.0"
 
 local L = ns.L
 local D = ns.Data
 
 local ITEM_CACHE_VERSION = 1
+
+-- With Kaballaddon, the windows look like the rest of the hub (same stone background and gold border).
+function ns.Skin(f)
+    local K = rawget(_G, "Kaballaddon")
+    if f and K and K.SkinFrame then K.SkinFrame(f) end
+end
 
 function ns.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ccff" .. ns.L.ADDON_NAME .. "|r: " .. tostring(msg))
@@ -58,14 +64,136 @@ function ns.EnsureClassSettings()
     local c = ns.char
     if not c.class then c.class = select(2, UnitClass("player")) end
     c.statsByClass = c.statsByClass or {}
+    c.roleByClass = c.roleByClass or {}
+    -- 1.9.0: the ticked stats follow the role (before, every priest had Spirit and Healing ticked)
+    if not c.roleV then
+        c.roleV = 1
+        c.statsByClass = {}
+    end
     if not c.statsByClass[c.class] then ns.ApplyStatPreset(c.class) end
 end
 
+-- Plan de Misiones, Mazmorra and Equipo listen for role and Lore Accurate changes.
+ns.listeners = { role = {}, lore = {} }
+function ns.Listen(kind, fn) table.insert(ns.listeners[kind], fn) end
+local function Notify(kind)
+    for _, fn in ipairs(ns.listeners[kind]) do
+        local ok, err = pcall(fn)
+        if not ok then geterrorhandler()(err) end
+    end
+    local K = rawget(_G, "Kaballaddon")
+    if K and K.RefreshMain then pcall(K.RefreshMain) end
+end
+function ns.OnRoleChanged() Notify("role") end
+function ns.OnLoreChanged() Notify("lore") end
+
+---------------------------------------------------------------------------
+-- Role of the build: DPS (melee / ranged / spells), healer or tank
+---------------------------------------------------------------------------
+local function PlayerClass() return select(2, UnitClass("player")) end
+
+-- Role from the talents (the tree with most points), nil with fewer than 5 points.
+-- Cached: scoring asks for it thousands of times per search; talent events clear it.
+local talentCache, talentAt = nil, 0
+function ns.ResetTalentRole() talentCache = nil end
+local function ReadTalentRole(classFile)
+    local map = D.TALENT_ROLES[classFile]
+    if not (map and GetTalentTabInfo) then return nil end
+    local best, bestPts, total = nil, 0, 0
+    for tab = 1, 3 do
+        local r = { pcall(GetTalentTabInfo, tab) }
+        local pts
+        if r[1] then
+            -- Classic: name, icon, pointsSpent ... · later clients: id, name, desc, icon, pointsSpent ...
+            if type(r[2]) == "string" and type(r[4]) == "number" then pts = r[4]
+            elseif type(r[2]) == "number" and type(r[6]) == "number" then pts = r[6] end
+        end
+        pts = pts or 0
+        total = total + pts
+        if pts > bestPts then best, bestPts = tab, pts end
+    end
+    if total < 5 or not best then return nil end
+    return map[best]
+end
+function ns.TalentRole(classFile)
+    classFile = classFile or PlayerClass()
+    if classFile ~= PlayerClass() then return ReadTalentRole(classFile) end
+    -- re-read now and then too: at login the talents may not be loaded yet
+    local now = GetTime and GetTime() or 0
+    if talentCache == nil or now - talentAt > 30 then
+        talentCache, talentAt = ReadTalentRole(classFile) or false, now
+    end
+    return talentCache or nil
+end
+
+-- The role chosen for a class ("AUTO" if none).
+function ns.ChosenRole(classFile)
+    local c = ns.char
+    local r = c and c.roleByClass and c.roleByClass[classFile or (c and c.class) or PlayerClass()]
+    return r or "AUTO"
+end
+
+-- The role in use: the chosen one, or (AUTO) the talents' for your own class. nil = generic levelling.
+function ns.RoleFor(classFile)
+    classFile = classFile or (ns.char and ns.char.class) or PlayerClass()
+    local r = ns.ChosenRole(classFile)
+    if r ~= "AUTO" then return r end
+    if classFile == PlayerClass() then return ns.TalentRole(classFile) end
+    return nil
+end
+
+-- Your own role (for other modules and the group): "TANK" | "HEAL" | "MELEE" | "RANGED" | "CASTER" | nil
+function ns.PlayerRole() return ns.RoleFor(PlayerClass()) end
+-- Group role letter for Plan de Encargos: "t" | "s" | "d" | nil
+function ns.PlayerGroupRole()
+    local r = ns.PlayerRole()
+    return r and D.ROLE_GROUP[r] or nil
+end
+
+function ns.RolesFor(classFile)
+    local out = { "AUTO" }
+    for _, r in ipairs(D.CLASS_ROLES[classFile] or {}) do out[#out + 1] = r end
+    return out
+end
+
+function ns.SetRole(classFile, role)
+    classFile = classFile or ns.char.class
+    ns.char.roleByClass = ns.char.roleByClass or {}
+    ns.char.roleByClass[classFile] = (role ~= "AUTO") and role or nil
+    ns.ApplyStatPreset(classFile)
+    ns.ResetEquippedCache()
+    if ns.OnRoleChanged then ns.OnRoleChanged() end
+end
+
+-- Text for a role ("DPS (spells)", "Healer"...). With AUTO, what it resolves to now.
+function ns.RoleName(role, classFile)
+    local names = L.ROLES
+    if role == "AUTO" then
+        local now = ns.RoleFor(classFile)
+        return now and L.ROLE_AUTO_IS:format(names[now] or now) or L.ROLE_AUTO_NONE
+    end
+    return names[role] or role
+end
+
+local function RoleWeights(classFile, role)
+    if role == nil then role = ns.RoleFor(classFile) end
+    local byRole = role and D.ROLE_WEIGHTS[classFile]
+    return (byRole and byRole[role]) or D.WEIGHTS[classFile]
+end
+ns.RoleWeights = RoleWeights
+
 function ns.ApplyStatPreset(classFile)
     local sel = {}
-    local w = D.WEIGHTS[classFile]
+    local w = RoleWeights(classFile)
     if w then
-        for k in pairs(w) do sel[k] = true end
+        -- tick what matters for the role; tiny weights (a bit of Spirit for a Shadow priest) stay unticked
+        for k, v in pairs(w) do
+            if k == "ARMOR" then
+                if v >= 0.01 then sel[k] = true end
+            elseif v >= 0.25 then
+                sel[k] = true
+            end
+        end
     else
         for _, s in ipairs(D.STATS) do sel[s.key] = true end
     end
@@ -445,17 +573,22 @@ end
 ---------------------------------------------------------------------------
 -- Scoring
 ---------------------------------------------------------------------------
-function ns.Weight(classFile, statKey)
-    local w = D.WEIGHTS[classFile]
+-- role: nil = the class's role now (ns.RoleFor), false = generic levelling weights, or a role key.
+function ns.Weight(classFile, statKey, role)
+    local w
+    if role == false then w = D.WEIGHTS[classFile] else w = RoleWeights(classFile, role) end
     if w and w[statKey] then return w[statKey] end
     return D.DEFAULT_WEIGHT[statKey] or 1
 end
 
-function ns.Score(stats, classFile, selected)
+function ns.Score(stats, classFile, selected, role)
     if not stats then return nil end
+    if role == nil then role = ns.RoleFor(classFile) or false end
+    local w = (role == false) and D.WEIGHTS[classFile] or RoleWeights(classFile, role)
+    local def = D.DEFAULT_WEIGHT
     local score = 0
     for key, value in pairs(stats) do
-        if selected[key] then score = score + value * ns.Weight(classFile, key) end
+        if selected[key] then score = score + value * ((w and w[key]) or def[key] or 1) end
     end
     return score
 end
@@ -464,7 +597,7 @@ local equippedScoreCache
 function ns.ResetEquippedCache() equippedScoreCache = nil end
 
 -- Lowest score among the character slots an item would replace.
-function ns.EquippedScore(equipLoc, classFile, selected)
+function ns.EquippedScore(equipLoc, classFile, selected, role)
     local slots = D.INV_SLOTS[equipLoc]
     if not slots then return nil end
     equippedScoreCache = equippedScoreCache or {}
@@ -473,7 +606,7 @@ function ns.EquippedScore(equipLoc, classFile, selected)
         local s = equippedScoreCache[slot]
         if s == nil then
             local link = GetInventoryItemLink("player", slot)
-            s = link and ns.Score(ns.ReadStats(link), classFile, selected) or 0
+            s = link and ns.Score(ns.ReadStats(link), classFile, selected, role) or 0
             equippedScoreCache[slot] = s
         end
         if best == nil or s < best then best = s end
@@ -516,6 +649,79 @@ function ns.ReputationRewards(qid)
     end
     local rec = ns.Quest(qid)
     return rec and rec.reputationReward or {}
+end
+
+---------------------------------------------------------------------------
+-- Lore Accurate (per character): quests and dungeons that make sense for your race, faction and class
+---------------------------------------------------------------------------
+function ns.LoreOn() return ns.char and ns.char.lore and true or false end
+
+function ns.SetLore(on)
+    if not ns.char then return end
+    ns.char.lore = on and true or nil
+    ns.Print(on and L.LORE_ON or L.LORE_OFF)
+    if ns.OnLoreChanged then ns.OnLoreChanged() end
+end
+
+local loreCtx
+function ns.LoreContext()
+    if loreCtx then return loreCtx end
+    local _, race = UnitRace("player")
+    local class = select(2, UnitClass("player"))
+    local fac = ns.FactionLetter()
+    local function set(list, into)
+        into = into or {}
+        for _, v in ipairs(list or {}) do into[v] = true end
+        return into
+    end
+    local lc = { race = race, class = class, faction = fac, known = D.RACE_FACTION[race] ~= nil }
+    lc.raceZones = set(D.LORE_RACE_ZONES[race])
+    lc.factionZones = {}
+    for r, f in pairs(D.RACE_FACTION) do
+        if f == fac then set(D.LORE_RACE_ZONES[r], lc.factionZones) end
+    end
+    lc.classZones = set(D.LORE_CLASS_ZONES[class])
+    lc.raceRep = {}
+    if D.LORE_RACE_REP[race] then lc.raceRep[D.LORE_RACE_REP[race]] = true end
+    set(D.LORE_CLASS_REP[class], lc.raceRep)
+    lc.factionRep = set(D.LORE_FACTION_REP[fac])
+    loreCtx = lc
+    return lc
+end
+
+-- How well a quest fits your character: 3 your story (class quest, your race's zones or capital,
+-- your class's places), 2 your faction, 1 neutral, 0 out of place (another race's starting zone).
+function ns.LoreTier(rec, lc)
+    lc = lc or ns.LoreContext()
+    if rec.requiredClasses and rec.requiredClasses > 0 then return 3, "CLASS" end
+    local z = rec.zoneOrSort
+    if z and z > 0 then
+        local start = D.LORE_START[z]
+        if start and lc.known and not start[lc.race] then return 0, "OTHER_START" end
+        if lc.raceZones[z] then return 3, "RACE" end
+        if lc.classZones[z] then return 3, "CLASS_ZONE" end
+    end
+    local best = 1
+    for _, pair in ipairs(ns.ReputationRewards(rec.id) or {}) do
+        local fid, value = pair[1], pair[2]
+        if fid and value and value > 0 then
+            if lc.raceRep[fid] then return 3, "REP" end
+            if lc.factionRep[fid] then best = 2 end
+        end
+    end
+    if best == 2 then return 2, "FACTION_REP" end
+    if z and z > 0 and lc.factionZones[z] then return 2, "FACTION" end
+    return 1, "NEUTRAL"
+end
+
+-- Dungeons: 0 = the other faction's (hidden with Lore Accurate), 2 = tied to your race or class, 1 = the rest.
+function ns.DungeonLore(d)
+    local info = D.DUNGEON_LORE[d.key]
+    if not info then return 1 end
+    local lc = ns.LoreContext()
+    if info.faction and info.faction ~= lc.faction then return 0 end
+    if (info.races and info.races[lc.race]) or (info.classes and info.classes[lc.class]) then return 2 end
+    return 1
 end
 
 function ns.FactionName(factionId)
@@ -731,6 +937,9 @@ events:RegisterEvent("QUEST_TURNED_IN")
 events:RegisterEvent("QUEST_ACCEPTED")
 events:RegisterEvent("UPDATE_FACTION")
 events:RegisterEvent("PLAYER_LOGOUT")
+for _, e in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED" }) do
+    pcall(events.RegisterEvent, events, e)
+end
 
 events:SetScript("OnEvent", function(_, event, arg1, arg2)
     if event == "ADDON_LOADED" and arg1 == ADDON then
@@ -788,10 +997,20 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
             ns.char.planLevel = nil
         end
         if ns.UI and ns.UI.UpdateLevel then ns.UI:UpdateLevel() end
+        if event == "PLAYER_LEVEL_UP" then ns.ResetTalentRole() end
         ns.RequestRefresh(0.5)
     elseif event == "PLAYER_EQUIPMENT_CHANGED" then
         ns.ResetEquippedCache()
         ns.RequestRefresh(0.5)
+    elseif event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
+        -- talents decide the role in "Auto": the ticked stats and the scores follow
+        local before = ns.TalentRole()
+        ns.ResetTalentRole()
+        if ns.char and ns.TalentRole() ~= before and ns.ChosenRole(select(2, UnitClass("player"))) == "AUTO" then
+            ns.ApplyStatPreset(select(2, UnitClass("player")))
+            ns.ResetEquippedCache()
+            if ns.OnRoleChanged then ns.OnRoleChanged() end
+        end
     end
 end)
 

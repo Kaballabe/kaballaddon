@@ -88,14 +88,25 @@ STR.enUS = {
     MINIMAP_TT_SOLO = "Click: quest plan\nDrag: move",
     TUTORIAL = "Tutorial", TUTORIAL_TT = "How it works, page by page.",
     NO_DUNGEON_ADDON = "Dungeon Plan is not loaded (PlanDeMazmorra folder missing or disabled).",
+    ROLE = "Role", ROLE_AUTO_IS = "Auto: %s", ROLE_AUTO_NONE = "Auto (levelling)",
+    ROLE_TT = "Your build's role: it decides which stats count when looking for the best gear (quests, dungeons, Gear Plan, loot rolls).\nAuto: from your talents (the tree with most points); with no talents yet, generic levelling stats.",
+    ROLE_SET = "role for %s: %s. Ticked stats adjusted.",
+    LORE = "Lore Accurate", LORE_ON = "Lore Accurate on: quests and dungeons that fit your race, faction and class.",
+    LORE_OFF = "Lore Accurate off: every quest and dungeon.",
+    LORE_TT = "Only what makes sense for your character: hides another race's starting zone quests and the other faction's dungeons, and puts your own story first (class quests, your race's lands and capital, your class's places).",
+    LORE_RACE = "Lore: your race's story", LORE_CLASS = "Lore: class quest", LORE_CLASS_ZONE = "Lore: your class's places",
+    LORE_REP = "Lore: for your people", LORE_FACTION = "Lore: your faction", LORE_FACTION_REP = "Lore: for your faction",
+    LORE_NEUTRAL = "Lore: neutral", LORE_DUNGEON = "Lore: tied to your race or class",
+    DP_ASK_GROUP = "Ask the guild for a group", DP_ASK_GROUP_TT = "Opens a new group request in Request Plan for this dungeon, with level and roles filled in (your role is already covered).",
+    DP_ASK_GROUP_NEED = "Asking the guild needs Request Plan (Kaballaddon).",
 }
 
 STR.esES = {
     CHAIN_STEPS = "Cadena: %d pasos (%d pendientes)", CHAIN_MORE = "... %d pasos anteriores",
     SRC_BOSS = "Jefe", SRC_MOB = "Bicho", SRC_QUEST = "Misión", SRC_CHANCE_UNKNOWN = "probabilidad desconocida",
     DP_TOGGLE_CHART_HIDE = "Ocultar gráfica", DP_TOGGLE_CHART_SHOW = "Mostrar gráfica", DP_CHOOSE = "Elige una mazmorra",
-    HELPER_TITLE = "Interesting Drop Helper", HELPER_BUTTON = "Interesting Drop Helper",
-    HELPER_ON = "ON", HELPER_OFF = "OFF", HELPER_CONFIG = "Configurar",
+    HELPER_TITLE = "Consejero de botín", HELPER_BUTTON = "Consejero de botín",
+    HELPER_ON = "SÍ", HELPER_OFF = "NO", HELPER_CONFIG = "Configurar",
     HELPER_SUMMARY_PCT = "mejora >= %d%%", HELPER_SUMMARY_PARTY = "respeta al grupo",
     QP_DUNGEON_TT = "Misión de mazmorra: %s", QP_DUNGEON_CLICK = "Clic: abre el Plan de Mazmorra con esta mazmorra.",
     HELPER_NEED = "NECESIDAD", HELPER_GREED = "CODICIA", HELPER_PASS = "PASAR",
@@ -110,9 +121,9 @@ STR.esES = {
     HELPER_NOTE = "Solo aconseja: tú eliges siempre. Usa los stats marcados para tu clase en la ventana principal. La etiqueta sale en la ventana de tirada y en los tooltips del botín de aquí.",
     ADDON_NAME = "Plan de Misiones", DUNGEON_PLAN = "Plan de Mazmorra", OPEN_DUNGEON_PLAN = "Plan de Mazmorra",
     DP_LEVEL = "Nivel: %d", DP_MY_LEVEL = "Mi nivel", DP_CHECK_PARTY = "Comprobar mi grupo (muy bajo / superleveleado)",
-    DP_NEW = "Nuevas en Forever", DP_CLASSIC = "Classic", DP_PICK = "Elige una mazmorra a la izquierda.",
+    DP_NEW = "Nuevas en Forever", DP_CLASSIC = "Clásicas", DP_PICK = "Elige una mazmorra a la izquierda.",
     DP_RANGE = "Recomendado: %d-%d", DP_MOBS = "Bichos: nivel %d-%d", DP_ENTRANCE = "Entrada: %s",
-    DP_GO_ENTRANCE = "Entrada (TomTom)", DP_QUESTS = "Misiones (%d)", DP_LOOT = "Botín interesante (%d)",
+    DP_GO_ENTRANCE = "Entrada (flecha)", DP_QUESTS = "Misiones (%d)", DP_LOOT = "Botín interesante (%d)",
     DP_NO_QUESTS = "No se conocen misiones para esta mazmorra.", DP_NO_LOOT = "Ningún botín de los datos encaja con tus filtros (clase, armadura, stats).",
     DP_LOADING = "Leyendo datos de mazmorras...", DP_REQ = "req. %d", DP_GIVER = "%s - %s",
     DP_SHARED = "Misiones de toda la instancia (compartidas entre sus alas).",
@@ -175,6 +186,17 @@ STR.esES = {
     MINIMAP_TT_SOLO = "Clic: plan de misiones\nArrastrar: mover",
     TUTORIAL = "Tutorial", TUTORIAL_TT = "Cómo funciona, página a página.",
     NO_DUNGEON_ADDON = "Plan de Mazmorra no está cargado (falta la carpeta PlanDeMazmorra o está desactivado).",
+    ROLE = "Rol", ROLE_AUTO_IS = "Auto: %s", ROLE_AUTO_NONE = "Auto (subir de nivel)",
+    ROLE_TT = "El rol de tu build: decide qué estadísticas cuentan al buscar el mejor equipo (misiones, mazmorras, Plan de Equipo, tiradas de botín).\nAuto: por tus talentos (la rama con más puntos); sin talentos aún, las de subir de nivel.",
+    ROLE_SET = "rol de %s: %s. Estadísticas marcadas ajustadas.",
+    LORE = "Lore Accurate", LORE_ON = "Lore Accurate activado: misiones y mazmorras que encajan con tu raza, facción y clase.",
+    LORE_OFF = "Lore Accurate desactivado: todas las misiones y mazmorras.",
+    LORE_TT = "Solo lo que tiene sentido para tu personaje: oculta las misiones de la zona de inicio de otra raza y las mazmorras de la otra facción, y pone primero tu propia historia (misiones de clase, las tierras y la capital de tu raza, los lugares de tu clase).",
+    LORE_RACE = "Lore: historia de tu raza", LORE_CLASS = "Lore: misión de clase", LORE_CLASS_ZONE = "Lore: lugares de tu clase",
+    LORE_REP = "Lore: para tu pueblo", LORE_FACTION = "Lore: tu facción", LORE_FACTION_REP = "Lore: para tu facción",
+    LORE_NEUTRAL = "Lore: neutral", LORE_DUNGEON = "Lore: ligada a tu raza o clase",
+    DP_ASK_GROUP = "Pedir grupo a la hermandad", DP_ASK_GROUP_TT = "Abre un encargo de grupo nuevo en Plan de Encargos para esta mazmorra, con el nivel y los roles ya puestos (tu rol ya está cubierto).",
+    DP_ASK_GROUP_NEED = "Para pedirlo a la hermandad hace falta Plan de Encargos (Kaballaddon).",
 }
 
 -- Names shown in dropdowns (independent of the client language).
@@ -191,6 +213,9 @@ STR.enUS.ARMORS = { AUTO = "Auto (my class)", [1] = "Cloth", [2] = "Leather", [3
 STR.esES.ARMORS = { AUTO = "Auto (mi clase)", [1] = "Tela", [2] = "Cuero", [3] = "Mallas", [4] = "Placas", ANY = "Cualquiera que pueda llevar" }
 
 STR.enUS.STANDINGS = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+STR.enUS.ROLES = { TANK = "Tank", HEAL = "Healer", MELEE = "DPS (melee)", RANGED = "DPS (ranged)", CASTER = "DPS (spells)" }
+STR.esES.ROLES = { TANK = "Tanque", HEAL = "Sanador", MELEE = "DPS (cuerpo a cuerpo)", RANGED = "DPS (a distancia)", CASTER = "DPS (hechizos)" }
+
 STR.esES.STANDINGS = { "Odiado", "Hostil", "Adverso", "Neutral", "Amistoso", "Honorable", "Reverenciado", "Exaltado" }
 
 ns.Strings = STR

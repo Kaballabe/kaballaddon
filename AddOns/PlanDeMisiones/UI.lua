@@ -191,6 +191,12 @@ local function ShowQuestTooltip(row)
     if r.onQuest then GameTooltip:AddLine(L.IN_LOG, 0.2, 1, 0.2) end
     if not r.ready then GameTooltip:AddLine(L.PREREQ_MISSING, 1, 0.55, 0) end
     if r.classQuest then GameTooltip:AddLine(L.CLASS_QUEST, 0.64, 0.21, 0.93) end
+    if r.lore and r.loreWhy then
+        local why = L["LORE_" .. r.loreWhy]
+        if r.lore >= 3 then GameTooltip:AddLine(why, 0.9, 0.8, 0.5)
+        elseif r.lore == 2 then GameTooltip:AddLine(why, 0.5, 0.7, 1)
+        else GameTooltip:AddLine(why, 0.6, 0.6, 0.6) end
+    end
     ns.AddChainLines(GameTooltip, r.qid)
 
     if type(rec.objectivesText) == "table" and #rec.objectivesText > 0 then
@@ -416,7 +422,9 @@ local function RenderRow(row, entry, index, tab)
     if r.onQuest then tags = tags .. " |cff33ff33(" .. L.TAG_LOG .. ")|r" end
     if not r.ready then tags = tags .. " |cffff8800(" .. L.TAG_CHAIN .. ")|r" end
     if r.classQuest then tags = tags .. " |cffa335ee(" .. L.TAG_CLASS .. ")|r" end
-    row.name:SetText(("|cff%s[%d]|r %s%s"):format(DifficultyHex(r.questLevel), r.questLevel, r.rec.name, tags))
+    -- Lore Accurate: a star on the quests of your own story
+    local star = (r.lore and r.lore >= 3 and not r.classQuest) and "|cffe6cc80*|r " or ""
+    row.name:SetText(("%s|cff%s[%d]|r %s%s"):format(star, DifficultyHex(r.questLevel), r.questLevel, r.rec.name, tags))
 
     if zoneCache[r.qid] == nil then zoneCache[r.qid] = ns.QuestZoneName(r.rec) or "" end
     row.zone:SetText(zoneCache[r.qid])
@@ -463,7 +471,7 @@ local function BuildLeftPanel()
 
     local classLabel = Label(left, "GameFontNormalSmall", function() return L.CLASS end)
     classLabel:SetPoint("TOPLEFT", 2, 0)
-    Selector(left, 200, function()
+    Selector(left, 126, function()
         local items = {}
         for _, cls in ipairs(D.GetClasses()) do
             items[#items + 1] = { value = cls.file, text = ClassColored(cls.file, ns.ClassName(cls.file)) }
@@ -475,6 +483,29 @@ local function BuildLeftPanel()
         UI:SyncWidgets()
         Refresh()
     end):SetPoint("TOPLEFT", 0, -14)
+
+    -- Role of the build (DPS / healer / tank): which stats count
+    Label(left, "GameFontNormalSmall", function() return L.ROLE end):SetPoint("TOPLEFT", 132, 0)
+    local roleSel = Selector(left, 130, function()
+        local items = {}
+        for _, r in ipairs(ns.RolesFor(c().class)) do
+            items[#items + 1] = { value = r, text = ns.RoleName(r, c().class) }
+        end
+        return items
+    end, function() return ns.ChosenRole(c().class) end, function(v)
+        ns.SetRole(c().class, v)
+        ns.Print(L.ROLE_SET:format(ns.ClassName(c().class), ns.RoleName(v, c().class)))
+        UI:SyncWidgets()
+        Refresh()
+    end)
+    roleSel:SetPoint("TOPLEFT", 130, -14)
+    roleSel:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L.ROLE, 1, 0.82, 0)
+        GameTooltip:AddLine(L.ROLE_TT, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    roleSel:HookScript("OnLeave", GameTooltip_Hide)
 
     -- Level to search for: yours by default, or pick another one with - / + (Shift: 5 at a time)
     local levelLabel = left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -658,6 +689,7 @@ function ns.CreateUI()
     UI = CreateFrame("Frame", "PlanDeMisionesFrame", UIParent, "BasicFrameTemplateWithInset")
     ns.UI = UI
     UI:SetSize(W, H)
+    ns.Skin(UI)
     UI:SetFrameStrata("HIGH")
     UI:SetToplevel(true)
     UI:SetClampedToScreen(true)
@@ -721,6 +753,17 @@ function ns.CreateUI()
     dungeonBtn:SetScript("OnClick", function() if ns.ToggleDungeonPlan then ns.ToggleDungeonPlan() end end)
     -- Plan de Mazmorra is its own addon (PlanDeMazmorra): without it, no button.
     dungeonBtn:SetShown(ns.ToggleDungeonPlan ~= nil)
+
+    -- Lore Accurate: quests that fit your race, faction and class (shared with Plan de Mazmorra)
+    local lore = Check(UI, 150, function() return "|cffe6cc80" .. L.LORE .. "|r" end, ns.LoreOn, function(v) ns.SetLore(v) end)
+    lore:SetPoint("TOPLEFT", 516, -31)
+    lore:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(L.LORE, 1, 0.82, 0)
+        GameTooltip:AddLine(L.LORE_TT, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    lore:HookScript("OnLeave", GameTooltip_Hide)
 
     BuildLeftPanel()
 
@@ -966,3 +1009,13 @@ function ns.SetMinimapShown(show)
     if ns.minimapButton then ns.minimapButton:SetShown(show) end
     ns.Print(show and L.MINIMAP_ON or L.MINIMAP_OFF)
 end
+
+-- Role or Lore Accurate changed (here, in Plan de Mazmorra, Plan de Equipo or the Kaballaddon page)
+local function Changed()
+    if UI then
+        UI:SyncWidgets()
+        if UI:IsShown() then ns.RequestRefresh(0.05) end
+    end
+end
+ns.Listen("role", Changed)
+ns.Listen("lore", Changed)

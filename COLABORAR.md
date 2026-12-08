@@ -46,7 +46,7 @@ Cuando se han juntado una o varias mejoras y queréis repartirlas. Lo hace algui
 
 > Prepara la publicación de una versión nueva de Kaballabe/kaballaddon siguiendo docs/publicar-version.md.
 
-Claude sube la versión del núcleo con sus novedades y abre una PR. Cuando se aprueba y entra, Claude crea la etiqueta `vX.Y.Z` y GitHub hace la Release con el zip. Avisad en la hermandad: Kaballaddon ya avisa en el juego cuando alguien tiene una versión más nueva.
+Claude sube la versión del núcleo con sus novedades y abre una PR. Cuando se aprueba y entra, Claude crea la Release `vX.Y.Z` (o la creas tú en la web: *Releases* → *Draft a new release*) y GitHub le adjunta el zip y las novedades solo. Avisad en la hermandad: Kaballaddon ya avisa en el juego cuando alguien tiene una versión más nueva.
 
 ## Normas de convivencia
 

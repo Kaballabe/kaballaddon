@@ -70,4 +70,4 @@ Si te piden revisar una PR (`gh pr view N`, `gh pr diff N`): comprueba que hace 
 
 ## Publicar una versión
 
-Solo cuando lo pida alguien con permiso de mantenimiento. Pasos en `docs/publicar-version.md`. Resumen: rama `publicar/X.Y.Z` → subir `K.VERSION` + novedad "Viene con…" + LEEME → PR aprobada → etiqueta `vX.Y.Z` en `main` → GitHub hace el zip y la *Release* solo.
+Solo cuando lo pida alguien con permiso de mantenimiento. Pasos en `docs/publicar-version.md`. Resumen: rama `publicar/X.Y.Z` → subir `K.VERSION` + novedad "Viene con…" + LEEME → PR aprobada → `gh release create vX.Y.Z --target main` (no subas etiquetas con `git push`) → GitHub adjunta el zip y las novedades a la *Release* solo.

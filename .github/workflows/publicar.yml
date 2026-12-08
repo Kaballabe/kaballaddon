@@ -1,10 +1,11 @@
 name: Publicar versión
 
-# Al subir una etiqueta vX.Y.Z (por ejemplo v1.8.0) se publica la versión:
-# se comprueba, se hace Kaballaddon-X.Y.Z.zip y se crea la "Release" con las novedades.
+# Al publicar una Release con la etiqueta vX.Y.Z (por ejemplo v1.8.0), desde la web de GitHub
+# o con `gh release create`: se comprueba el addon, se hace Kaballaddon-X.Y.Z.zip, se adjunta
+# a la Release y se le ponen las novedades del núcleo en español e inglés.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -12,8 +13,13 @@ permissions:
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
 
       - name: Instalar Lua 5.1 (la del juego)
         run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
@@ -24,8 +30,8 @@ jobs:
       - name: La etiqueta coincide con la versión del núcleo
         run: |
           V="$(python3 tools/comprobar.py --version)"
-          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::La etiqueta es $GITHUB_REF_NAME pero K.VERSION es $V. Borra la etiqueta y crea v$V."
+          if [ "v$V" != "$TAG" ]; then
+            echo "::error::La Release es $TAG pero K.VERSION es $V. Borra la Release y su etiqueta y crea v$V."
             exit 1
           fi
           echo "V=$V" >> "$GITHUB_ENV"
@@ -35,7 +41,7 @@ jobs:
           python3 tools/empaquetar.py dist
           python3 tools/empaquetar.py --notas > notas.md
 
-      - name: Crear la Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "dist/Kaballaddon-$V.zip" --title "Kaballaddon $V" --notes-file notas.md --latest
+      - name: Adjuntar el zip y las novedades a la Release
+        run: |
+          gh release upload "$TAG" "dist/Kaballaddon-$V.zip" --clobber
+          gh release edit "$TAG" --title "Kaballaddon $V" --notes-file notas.md

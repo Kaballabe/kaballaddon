@@ -18,15 +18,14 @@ La versión que reparte la hermandad es la del **núcleo** (`K.VERSION`): `Kabal
 4. Actualiza `instalador/LEEME.txt` (español e inglés): la versión del título y la de cada módulo en la lista, y lo que haga falta explicar.
 5. `python3 tools/comprobar.py` → **Todo bien** y sin AVISOS del LEEME.
 6. Commit `Publicar Kaballaddon X.Y.Z`, push y PR. Espera la aprobación y haz *Squash and merge*.
-7. Crea y sube la etiqueta sobre `main` actualizado:
+7. Crea la **Release** sobre `main` (esto crea también la etiqueta `vX.Y.Z`; no hace falta subir etiquetas con `git push`, que en algunas sesiones de Claude no está permitido):
    ```
-   git checkout main && git pull
-   git tag -a vX.Y.Z -m "Kaballaddon X.Y.Z"
-   git push origin vX.Y.Z
+   gh release create vX.Y.Z --target main --title "Kaballaddon X.Y.Z" --notes "Preparando el zip…"
    ```
-8. GitHub (*Actions* → *Publicar versión*) comprueba que la etiqueta coincide con `K.VERSION`, hace `Kaballaddon-X.Y.Z.zip` y crea la **Release** con las novedades del núcleo en español e inglés. Tarda un par de minutos.
+   O en la web: *Releases* → *Draft a new release* → *Choose a tag* → escribe `vX.Y.Z` → *Create new tag on publish* (rama `main`) → *Publish release*.
+8. GitHub (*Actions* → *Publicar versión*) comprueba que la etiqueta coincide con `K.VERSION`, hace `Kaballaddon-X.Y.Z.zip`, lo adjunta a la Release y le pone las novedades del núcleo en español e inglés. Tarda un par de minutos.
 
-Si la etiqueta estaba mal: `git push --delete origin vX.Y.Z`, `git tag -d vX.Y.Z`, arréglalo y vuelve al paso 7.
+Si la versión estaba mal: borra la Release y su etiqueta (`gh release delete vX.Y.Z --cleanup-tag --yes`), arréglalo y vuelve al paso 7.
 
 ## Hacer el zip a mano
 

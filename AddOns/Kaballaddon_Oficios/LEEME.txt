@@ -1,0 +1,165 @@
+KABALLADDON · PLAN DE OFICIOS 4.1.1 (WoW Forever)
+=================================================
+Un solo addon para cualquier profesión. Mira las que tiene tu personaje y te dice qué hacer
+con cada una: para subirla lo más rápido posible o para sacar el máximo oro, en zonas de tu
+nivel de personaje (seguro) o de tu nivel de profesión (maximizado). Sustituye a Plan de Oro, Plan de Forja y Plan de Oficios 2.0.
+
+INSTALAR
+Plan de Oficios va dentro de Kaballaddon, el addon de la hermandad. Las instrucciones están
+en Kaballaddon\LEEME.txt. Tus datos de Plan de Oficios 3.x pasan solos la primera vez que entras.
+
+AL ENTRAR
+- Sale un tutorial de 10 páginas, con dibujos que señalan cada cosa, que explica todo. Al final eliges:
+    Objetivo: "Subir la profesión" o "Ganar oro".
+    Zonas:    "Seguro" (lo mejor en zonas de tu nivel de personaje) o "Maximizado" (lo mejor
+              para tu nivel de profesión, aunque la zona sea de más nivel que tú; avisa del
+              peligro).
+  Y un objetivo de oro si quieres. Todo se cambia cuando quieras: clic en la cabecera del
+  recuadro (objetivo), Mayús+clic (zonas) o clic derecho > menú.
+  Marca "No volver a mostrar" para que no salga más; /oficios tutorial lo vuelve a abrir.
+- Si tenías Plan de Oro o Plan de Forja, se trae su historial de precios y te ofrece
+  desactivarlos.
+- Abre una vez la ventana de cada profesión que fabrica (Alquimia, Sastrería, Herrería...): lo
+  más fácil es hacer clic en su línea del recuadro ("clic aquí: leer recetas"). En el chat sale
+  "leídas N recetas de Alquimia". Vuelve a abrirla cuando aprendas recetas nuevas.
+
+CÓMO TE GUÍA EN LAS PROFESIONES QUE FABRICAN (Alquimia, Sastrería, Herrería...)
+  - La línea de la profesión dice qué receta hacer ahora: en "Subir", la que da puntos (naranja
+    o amarilla) por menos dinero; en "Oro", la que más beneficio deja con los precios de subasta.
+  - Ratón encima: el coste por unidad y por punto, qué te falta, de dónde sale cada cosa (qué
+    hierba y en qué zona, qué bichos sueltan esa tela, qué mena da esa barra...) y si toca ir
+    al instructor.
+  - Clic: abre la profesión con esa receta ya elegida, lista para fabricar.
+  - Mayús+clic: busca en el mapa lo que te falta y pone la flecha al sitio más cercano.
+  - Rueda: otra receta.
+  - Desde 4.1, en "Oro" el detalle dice LA MEJOR QUE TIENES y LA MEJOR QUE PUEDES TENER (entre
+    todas las recetas de la profesión para tu nivel), con dónde se aprende esta última
+    (instructor, vendedor, misión, subasta o botín). La línea marca "+ mejor por aprender": con la
+    rueda la eliges y el clic pone la flecha donde se aprende. En "Subir" también cuenta con las
+    recetas que aún no sabes.
+  - /oficios informe dice cuántas recetas ha leído de cada profesión.
+
+AL LLEGAR AL TOPE (75, 150, 225)
+  - Aviso en el centro de la pantalla y una ventana con el instructor más cercano de tu bando que
+    enseña el siguiente rango: nombre, zona, distancia y precio. "Marcar en el mapa" pone la flecha.
+  - La línea de esa profesión en el recuadro se pone en rojo; clic: flecha al instructor.
+
+FILTRO DE RECOLECCIÓN (botón de la caballa en el mapa grande y en el borde del minimapa)
+  - Para el mapa y para el minimapa por separado: todo, solo lo descubierto, solo lo que puedes
+    recoger, solo lo que te interesa ahora o nada. Además: hierbas, menas, tipo a tipo, ocultar
+    lo recogido hace poco, tamaño de los iconos y ruta. El botón del minimapa se arrastra por el borde.
+  - En el minimapa los nodos son aros con el centro vacío (la ruta se para en el borde): si dentro
+    ves el punto del rastreo del juego, la planta o la veta está ahí de verdad; si el aro está vacío,
+    ahora no hay nada. Los puntos posibles (sin descubrir) son un aro discontinuo y tenue.
+    Se puede volver a iconos enteros.
+
+EL RECUADRO (todo con el ratón, sin abrir el diario)
+Una línea por profesión y otra de oro. Arrástralo para moverlo; se ve tenue si no lo usas.
+  Clic                Recolección: flecha al siguiente nodo de la ruta.
+                      Fabricar: abre la profesión con la receta recomendada ya elegida.
+                      Oro: ventana "¿vendo o espero?".
+  Clic derecho        Menú: objetivo, zonas, nodos, ruta, cambiar de layer, escanear...
+  Rueda del ratón     Otra opción (otra zona u otra receta).
+  Ratón encima        Qué hacer, qué te falta, cuánto cuesta, qué desbloqueas después.
+Arriba a la derecha: botón de cambiar de layer (el destello), plegar y opciones.
+Si casi toda la ruta está recogida, sale un aviso para cambiar de layer.
+
+PRECIOS
+- Trae de partida los precios de la subasta de la Alianza (Normal, EU) del 2 de diciembre.
+- En la subasta sale el botón "Plan: escanear": lee toda la subasta en unos segundos. Si
+  escaneas con Auctionator, también vale.
+- Cada escaneo se comparte solo con tus amigos conectados y tu hermandad que tengan el addon
+  (mensajes invisibles, no salen en el chat). Cuando alguien escanea, a los demás os llega.
+- "¿Vendo o espero?" compara el precio de hoy con lo normal de la semana: VENDE, Puedes vender,
+  Vende poco (lleva días bajando) o ESPERA. Lo que usas para subir una profesión sale como
+  "Guárdalo".
+
+NODOS Y RUTA
+- Cada hierba o veta que recoge cualquiera de la hermandad (o de tus amigos) con el addon queda
+  apuntada y le llega a todos: al momento si estáis conectados, y si no, en cuanto coincidáis
+  (también los que recogió alguien que ya no está conectado: se van pasando de unos a otros).
+  Así se va formando una base de datos de nodos de toda la hermandad. Los nodos no se borran nunca.
+- En el mapa y el minimapa salen los nodos de todas las profesiones: en color los que puedes
+  recoger, apagados los que no (o los que recogiste hace menos de 10 minutos).
+- Clic derecho en el recuadro > "Qué nodos ver": hierbas, menas, solo de mis profesiones, o cada
+  tipo uno a uno. Lo básico también está en la lupa del minimapa.
+- /oficios informe dice cuántos nodos son tuyos y cuántos de compañeros.
+- Desde el primer día salen unos 15.000 puntos de hierbas y menas de todas las zonas de siempre,
+  sacados de la base de datos libre "Classic DB" de CMaNGOS (licencia GPL v3: ver
+  LICENSE-CMaNGOS-GPL3.txt y COPYRIGHT-CMaNGOS.txt). Son posiciones del WoW clásico: salen más
+  apagados ("posibles") hasta que alguien recoge allí; entonces pasan a ser nodos normales y se
+  comparten. En las cuatro zonas nuevas de Forever no hay: esos los ponéis vosotros. Se pueden
+  ocultar en "Qué nodos ver" > "Puntos posibles (base clásica)".
+- BUSCADOR EN EL MAPA: arriba a la derecha del mapa grande hay una caja para buscar. Escribe
+  una hierba, una mena, un cuero o escama (cuero medio, escama de escórpido...), una tela
+  (paño de lana), un material de encantamiento (polvo extraño), "verdes 25" o un bicho;
+  no hace falta poner acentos. Elige uno de la lista (o Enter para el primero) y:
+    - en el mapa y el minimapa se remarca con brillo dónde está, y lo demás se ve apagado
+      (sale aunque tengas ese tipo de nodo oculto o no tengas Desuello);
+    - te dice en qué zonas hay más (clic en una zona: la abre en el mapa);
+    - en el mapa del continente cada zona lleva un número con cuántos sitios tiene;
+    - "Flecha al más cercano" pone la flecha en el más cercano.
+  Sigue marcado hasta que lo quitas con la X de la caja. También: /oficios buscar flor de paz.
+  Para los cueros, de qué bichos salen es aproximado (por nivel y tipo de bicho).
+- PROFESIONES QUE FABRICAN: si a la receta recomendada le falta algo, te dice de dónde sale (la
+  mena de la que sale una barra, la hierba, qué bichos sueltan esa tela, de qué nivel son los
+  verdes que hay que desencantar...) y la mejor zona. Mayús+clic en la línea de esa profesión: lo
+  busca en el mapa y pone la flecha al sitio más cercano.
+- ENCANTAMIENTO: te dice qué polvo o esencia necesitas, de qué nivel son los verdes que lo dan al
+  desencantarlos, en qué zonas caen más verdes de ese nivel (con su %), y cuánto cuesta comprarlo
+  hecho en la subasta. Si esos bichos son de más nivel que tú, te propone comprar verdes.
+  Sale de la base clásica de CMaNGOS: botín real de cada bicho (tela, verdes y azules).
+- DESUELLO: si tienes Desuello, el plan te dice de qué nivel son los bichos que te convienen
+  y en qué zona hay más. En el mapa y el minimapa una huella marca los sitios donde salen en
+  grupo (más grande cuantos más hay); con el ratón encima ves el bicho, su nivel, cuántos hay
+  y el Desuello que pide. Clic en la línea de Desuello: flecha al mejor sitio. Se apagan en
+  la lupa del minimapa ("Plan: zonas de desuello"). Vienen de la misma base clásica de CMaNGOS
+  (solo bichos normales, sin élites ni raros).
+- Pasa el ratón por encima de un nodo (mapa grande o minimapa) y sale un cuadro con su nombre, el
+  nivel de oficio que pide (en verde si te llega, en rojo si no), si aún no está descubierto o
+  quién lo descubrió, y si lo recogiste hace poco. Si hay varios juntos, salen todos.
+- Con los nodos de tu zona calcula la vuelta más corta por los que te interesan y la dibuja en
+  el mapa y en el minimapa.
+- Se enciende y se apaga en el menú de rastreo del minimapa (la lupa: "Plan: nodos", "Plan: ruta
+  en el mapa", "Plan: ruta en el minimapa"), en el clic derecho del recuadro o con /oficios ruta.
+- Al principio hay pocos nodos: la ruta mejora sola cuanto más recogéis entre todos.
+
+CAMBIAR DE LAYER
+El juego no deja a ningún addon cambiarte de layer, ni invitar, aceptar o salir de un grupo por
+su cuenta: hace falta que alguien de otra copia de la zona te invite, y todo va con un clic.
+1. Pulsas el botón del destello: se avisa a tus amigos y a tu hermandad con el addon.
+2. A los que están en tu zona les sale en el recuadro "X pide cambiar de layer: clic para
+   invitarle". Ese clic es como escribir /invite X.
+3. Te llega la invitación: pulsa Aceptar.
+4. Ya en su layer, sale "Ya estás en el otro layer: clic para salir del grupo". Haz clic (o clic
+   derecho en tu retrato > Abandonar grupo). Te quedas en el layer nuevo.
+- Todos tenéis que tener la versión 3.2 o más nueva.
+- No funciona en combate (ni 6 segundos después), en grupo, en mazmorras ni volando.
+- El juego deja unos 10 cambios por hora en cada zona: el botón lleva la cuenta.
+- Si tienes Layer-Swap instalado, el botón lo usa a él: tiene muchos más anfitriones.
+
+IDIOMA
+Los textos salen en el idioma del juego: en español si tu cliente está en español (España o
+México) y en inglés si está en cualquier otro. Los nombres de objetos, recetas y zonas los pone
+el propio juego. Para elegirlo a mano: /oficios idioma es, /oficios idioma en o
+/oficios idioma auto (vuelve al del juego). Se recarga la interfaz.
+
+COMANDOS
+  /oficios              diario completo (también /po)
+  /oficios modo subir   /oficios modo oro
+  /oficios ruta         /oficios nodos        /oficios layer
+  /oficios escanear     /oficios precios      /oficios objetivo 250
+  /oficios seguidor     mostrar u ocultar el recuadro
+  /oficios compartir    dejar de compartir (o volver a compartir)
+  /oficios idioma en    idioma: es, en o auto
+  /oficios informe      resumen para quien te pasó el addon, si algo va mal
+
+A TENER EN CUENTA
+- Las recetas, sus colores y sus materiales salen de tu propia ventana de profesión. Si los
+  colores parecen viejos, ábrela otra vez.
+- Las zonas y lo que crece en cada una son aproximados; en cuanto hay nodos apuntados en una
+  zona, manda lo que se ha visto de verdad.
+- Las ganancias son estimaciones con el precio más bajo de la subasta. Haz 2 o 3 de cada cosa y
+  mira si se venden antes de hacer más.
+- Si algo falla, el addon sigue funcionando y lo apunta. Escribe /oficios informe y pásale lo
+  que salga en el chat a quien te dio el addon.

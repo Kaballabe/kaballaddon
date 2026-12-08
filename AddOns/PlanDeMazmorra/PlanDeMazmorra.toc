@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: |cffffd100Plan de Mazmorra|r
+## Title-enUS: |cffffd100Dungeon Plan|r
+## Title-enGB: |cffffd100Dungeon Plan|r
+## Notes: Dungeons by level, party check, each dungeon's quests, entrance and loot (boss, mob or quest), and advice on group loot rolls. Kaballaddon module; uses Plan de Misiones and Questie.
+## Notes-esES: Mazmorras por nivel, comprobar el grupo, las misiones, la entrada y el botín de cada mazmorra (jefe, bicho o misión) y consejo en las tiradas de botín. Módulo de Kaballaddon; usa Plan de Misiones y Questie.
+## Notes-esMX: Mazmorras por nivel, comprobar el grupo, las misiones, la entrada y el botín de cada mazmorra (jefe, bicho o misión) y consejo en las tiradas de botín. Módulo de Kaballaddon; usa Plan de Misiones y Questie.
+## Version: 1.7.5
+## Category: Dungeons
+## IconTexture: Interface\Icons\INV_Misc_Bone_HumanSkull_01
+## Dependencies: PlanDeMisiones
+## OptionalDeps: Kaballaddon, TomTom
+
+Dungeons.lua
+DungeonPlan.lua
+LootHelper.lua
+Mazmorra.lua
+Tutorial.lua
+Kaballaddon.lua

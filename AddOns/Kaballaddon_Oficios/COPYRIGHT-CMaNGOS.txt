@@ -1,0 +1,42 @@
+Datos de hierbas y menas (SeedClassic.lua), bichos para despellejar (SeedSkin.lua), botín (SeedFarm.lua) y recetas (SeedCraft.lua)
+==========================================================================================================
+
+Origen: base de datos "Classic DB" del proyecto CMaNGOS
+  https://github.com/cmangos/classic-db  (Full_DB/ClassicDB_1_12_1_z2815.sql.gz, enero de 2024)
+Licencia: GNU General Public License v3 (ver LICENSE-CMaNGOS-GPL3.txt).
+
+Cambios hechos por Plan de Oficios (diciembre de 2026): de las tablas gameobject,
+gameobject_template y gameobject_spawn_entry se han sacado solo las posiciones de los
+nodos de hierbas y menas, y se han pasado a un formato compacto. De las tablas creature,
+creature_template y creature_spawn_entry se han sacado las criaturas normales que se pueden
+despellejar (nivel, familia y nombre) y los sitios donde salen en grupo (2 o más juntas a
+menos de 90 yardas), también en formato compacto. De las tablas creature_template, creature_loot_template,
+reference_loot_template e item_template se ha calculado, para las criaturas normales y hostiles,
+la probabilidad de soltar tela y objetos verdes o azules (y su nivel), con los sitios donde salen
+en grupo (SeedFarm.lua). De npc_trainer, npc_trainer_template, spell_template, npc_vendor,
+npc_vendor_template, item_template, creature_loot_template, reference_loot_template,
+gameobject_loot_template, quest_template, creature_questrelation, creature y creature_template
+se han sacado los instructores de profesiones (posición, bando y rango que enseñan), lo que cuesta
+cada receta y cada rango, y de dónde sale cada objeto de receta (vendedor, botín, misión o cofre)
+(SeedCraft.lua; los niveles, colores y materiales de las recetas salen del propio cliente de
+WoW Forever). Al cargarse, el addon convierte todo a
+coordenadas de cada zona de WoW Forever.
+
+Aviso de copyright de CMaNGOS (COPYRIGHT.md, copiado tal cual):
+
+  World of Warcraft content and materials are trademarks and copyrights of Blizzard or its
+  licensors. All rights reserved.
+  All content and materials protected by copyright are here after called Copyrighted Material.
+  CMaNGOS project intends to make a Fair Use of the Copyrighted Material as:
+  - a non-commercial demo content for its source code
+  - a testimony of the Copyrighted Material as it previously was and that is no longer
+    available to public in its current state
+  All Copyrighted Material contained within the source code cannot be modified, altered,
+  sold, used for commercial purpose or in any way that would infringe copy rights without
+  the authorisation of Blizzard Inc.
+  Limitations and exceptions to copyright laws and the fair use doctrine can vary depending
+  on national laws.
+  CMaNGOS is an educational, non-commercial and nonprofit project.
+  CMaNGOS project is not affiliated with Blizzard or its licensors.
+
+Plan de Oficios es gratuito y no comercial. No está afiliado a Blizzard ni a CMaNGOS.

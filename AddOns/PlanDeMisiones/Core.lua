@@ -1,0 +1,863 @@
+local ADDON, ns = ...
+_G.PlanDeMisiones = ns
+ns.VERSION = "1.8.3"
+
+local L = ns.L
+local D = ns.Data
+
+local ITEM_CACHE_VERSION = 1
+
+function ns.Print(msg)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ccff" .. ns.L.ADDON_NAME .. "|r: " .. tostring(msg))
+end
+
+---------------------------------------------------------------------------
+-- Saved variables
+---------------------------------------------------------------------------
+local DEFAULTS = {
+    lang = "auto",
+    minimap = { angle = 200, hide = false },
+    minimapDungeon = { angle = 225, hide = false },
+    bagDots = true,
+    items = {},
+    itemsVersion = ITEM_CACHE_VERSION,
+}
+local CHAR_DEFAULTS = {
+    tab = "GEAR",
+    showAhead = true, ahead = 3,
+    hideGray = true, onlyReady = false,
+    slot = "ANY", armorType = "AUTO", onlyUpgrades = false,
+    faction = 0, onlyUsable = true,
+    rare = { BAG = true, TRINKET = true, PET = true, MOUNT = true, QUALITY = true, RECIPE = false },
+}
+
+local function ApplyDefaults(t, d)
+    for k, v in pairs(d) do
+        if t[k] == nil then
+            if type(v) == "table" then
+                t[k] = {}
+                ApplyDefaults(t[k], v)
+            else
+                t[k] = v
+            end
+        elseif type(v) == "table" and type(t[k]) == "table" then
+            ApplyDefaults(t[k], v)
+        end
+    end
+end
+
+function ns.ResetChar()
+    PlanDeMisionesCharDB = {}
+    ApplyDefaults(PlanDeMisionesCharDB, CHAR_DEFAULTS)
+    ns.char = PlanDeMisionesCharDB
+    ns.EnsureClassSettings()
+end
+
+-- Class shown in the filter (defaults to the player's) and the stats ticked for it.
+function ns.EnsureClassSettings()
+    local c = ns.char
+    if not c.class then c.class = select(2, UnitClass("player")) end
+    c.statsByClass = c.statsByClass or {}
+    if not c.statsByClass[c.class] then ns.ApplyStatPreset(c.class) end
+end
+
+function ns.ApplyStatPreset(classFile)
+    local sel = {}
+    local w = D.WEIGHTS[classFile]
+    if w then
+        for k in pairs(w) do sel[k] = true end
+    else
+        for _, s in ipairs(D.STATS) do sel[s.key] = true end
+    end
+    ns.char.statsByClass = ns.char.statsByClass or {}
+    ns.char.statsByClass[classFile] = sel
+end
+
+function ns.SelectedStats()
+    return ns.char.statsByClass[ns.char.class] or {}
+end
+
+function ns.ClassId(classFile)
+    for _, c in ipairs(D.GetClasses()) do
+        if c.file == classFile then return c.id end
+    end
+end
+
+function ns.ClassName(classFile)
+    local names = L.CLASSES
+    if type(names) == "table" and names[classFile] then return names[classFile] end
+    for _, c in ipairs(D.GetClasses()) do
+        if c.file == classFile then return c.name end
+    end
+    return classFile
+end
+
+---------------------------------------------------------------------------
+-- Background jobs: long loops run a few milliseconds per frame
+---------------------------------------------------------------------------
+local jobs = {}
+local runner = CreateFrame("Frame")
+runner:Hide()
+runner:SetScript("OnUpdate", function(self)
+    local job = jobs[1]
+    if not job then self:Hide() return end
+    local start = debugprofilestop()
+    while debugprofilestop() - start < 12 do
+        local ok, err = coroutine.resume(job.co)
+        if not ok then
+            table.remove(jobs, 1)
+            geterrorhandler()(err)
+            break
+        end
+        if coroutine.status(job.co) == "dead" then
+            table.remove(jobs, 1)
+            if job.done then job.done() end
+            break
+        end
+    end
+end)
+
+function ns.RunJob(name, fn, done)
+    for i = #jobs, 1, -1 do
+        if jobs[i].name == name then table.remove(jobs, i) end
+    end
+    jobs[#jobs + 1] = { name = name, co = coroutine.create(fn), done = done }
+    runner:Show()
+end
+
+---------------------------------------------------------------------------
+-- Questie access
+---------------------------------------------------------------------------
+function ns.HasQuestie()
+    local db = rawget(_G, "LibQuestieDB")
+    return type(db) == "table" and db.Quest and db.Item and db.Npc and true or false
+end
+
+function ns.Module(name)
+    local loader = rawget(_G, "QuestieLoader")
+    if loader and loader._modules and loader._modules[name] then
+        return loader._modules[name]
+    end
+    return nil
+end
+
+local function DB() return rawget(_G, "LibQuestieDB") end
+function ns.QGet(id, key) return DB().Quest.Get(id, key) end
+function ns.IGet(id, key) return DB().Item.Get(id, key) end
+function ns.NGet(id, key) return DB().Npc.Get(id, key) end
+function ns.OGet(id, key)
+    local o = DB().Object
+    return o and o.Get(id, key)
+end
+
+-- Static quest record, cached for the session.
+local QKEYS = { "name", "requiredLevel", "questLevel", "requiredRaces", "requiredClasses", "requiredMaxLevel",
+    "startedBy", "finishedBy", "zoneOrSort", "preQuestSingle", "preQuestGroup", "exclusiveTo",
+    "objectivesText", "reputationReward", "nextQuestInChain" }
+local questCache = {}
+function ns.Quest(qid)
+    local r = questCache[qid]
+    if r == nil then
+        local v = DB().Quest.GetAll(qid, QKEYS)
+        if not v then
+            questCache[qid] = false
+            return nil
+        end
+        r = { id = qid }
+        for i, k in ipairs(QKEYS) do r[k] = v[i] end
+        questCache[qid] = r
+    end
+    return r or nil
+end
+
+-- Steps of a quest chain up to this quest (prerequisites first, this quest last).
+function ns.QuestChain(qid)
+    local steps, seen = {}, {}
+    local function visit(id, depth)
+        if seen[id] or depth > 40 or #steps >= 40 then return end
+        seen[id] = true
+        local rec = ns.Quest(id)
+        if not rec then return end
+        if type(rec.preQuestGroup) == "table" then
+            for _, pre in ipairs(rec.preQuestGroup) do visit(pre, depth + 1) end
+        end
+        if type(rec.preQuestSingle) == "table" and #rec.preQuestSingle > 0 then
+            -- Any one of them is enough: follow the one already done, else the first.
+            local pick = rec.preQuestSingle[1]
+            for _, pre in ipairs(rec.preQuestSingle) do
+                if ns.IsCompleted(pre) then pick = pre break end
+            end
+            visit(pick, depth + 1)
+        end
+        steps[#steps + 1] = { qid = id, rec = rec, done = ns.IsCompleted(id), onQuest = ns.IsOnQuest(id) }
+    end
+    visit(qid, 0)
+    return steps
+end
+
+-- Drop chance (%) of an item from an NPC, when Questie knows it (mostly quest items).
+function ns.DropChance(itemId, npcId)
+    local drop = ns.Module("DropDB")
+    if not drop then return nil end
+    for _, key in ipairs({ "tableCorrections", "tableWowhead", "tablePserver" }) do
+        local t = drop[key]
+        local row = type(t) == "table" and t[itemId]
+        local v = type(row) == "table" and row[npcId]
+        if type(v) == "number" and v > 0 then return v end
+    end
+    return nil
+end
+
+---------------------------------------------------------------------------
+-- Player state helpers
+---------------------------------------------------------------------------
+local function HasFlag(mask, flag)
+    if not mask or mask == 0 or not flag then return true end
+    -- Arithmetic test: Forever race bits go past 32 bits.
+    return (mask % (2 * flag)) >= flag
+end
+ns.HasFlag = HasFlag
+
+function ns.PlayerRaceFlag()
+    if ns._raceFlag == nil then
+        local raceId = select(3, UnitRace("player"))
+        local enum = DB() and DB().Enum
+        ns._raceFlag = (enum and enum.raceMaskById and enum.raceMaskById[raceId]) or false
+    end
+    return ns._raceFlag or nil
+end
+
+function ns.FactionLetter()
+    return UnitFactionGroup("player") == "Horde" and "H" or "A"
+end
+
+function ns.IsCompleted(qid)
+    if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+        return C_QuestLog.IsQuestFlaggedCompleted(qid) and true or false
+    end
+    if IsQuestFlaggedCompleted then return IsQuestFlaggedCompleted(qid) and true or false end
+    local q = rawget(_G, "Questie")
+    local c = q and q.db and q.db.char and q.db.char.complete
+    return c and c[qid] and true or false
+end
+
+function ns.IsOnQuest(qid)
+    if C_QuestLog and C_QuestLog.IsOnQuest then
+        return C_QuestLog.IsOnQuest(qid) and true or false
+    end
+    if GetQuestLogIndexByID then return (GetQuestLogIndexByID(qid) or 0) > 0 end
+    return false
+end
+
+-- The level the quest plan searches for: yours, or the one you pick in the window (+/-)
+function ns.MaxPlayerLevel()
+    local m = GetMaxPlayerLevel and GetMaxPlayerLevel()
+    return (type(m) == "number" and m > 0) and m or 60
+end
+
+function ns.PlanLevel()
+    local o = ns.char and ns.char.planLevel
+    if type(o) == "number" and o >= 1 then return math.min(o, ns.MaxPlayerLevel()) end
+    return UnitLevel("player") or 1
+end
+
+function ns.SetPlanLevel(v)
+    v = math.max(1, math.min(ns.MaxPlayerLevel(), math.floor(v)))
+    ns.char.planLevel = (v ~= (UnitLevel("player") or 1)) and v or nil
+end
+
+function ns.GreenRange()
+    local compat = ns.Module("QuestieCompat")
+    if compat and compat.GetQuestGreenRange then
+        local ok, r = pcall(compat.GetQuestGreenRange)
+        if ok and r then return r end
+    end
+    if C_QuestLog and C_QuestLog.GetTrivialRange then return C_QuestLog.GetTrivialRange() end
+    if GetQuestGreenRange then return GetQuestGreenRange() end
+    return 8
+end
+
+---------------------------------------------------------------------------
+-- Index: quest -> reward items, item -> quests that need it, reputation quests
+---------------------------------------------------------------------------
+ns.index = { ready = false, progress = 0 }
+local indexCallbacks = {}
+
+function ns.OnIndexReady(fn)
+    if ns.index.ready then fn() else indexCallbacks[#indexCallbacks + 1] = fn end
+end
+
+function ns.BuildIndex()
+    if ns.index.ready or ns.index.building or not ns.HasQuestie() then return end
+    ns.index.building = true
+    local idx = { rewardsByQuest = {}, questsByItem = {}, startsByItem = {}, repQuests = {} }
+
+    local function addItemQuest(itemId, qid)
+        if type(itemId) ~= "number" or itemId <= 0 then return end
+        local t = idx.questsByItem[itemId]
+        if not t then
+            t = {}
+            idx.questsByItem[itemId] = t
+        end
+        for _, q in ipairs(t) do if q == qid then return end end
+        t[#t + 1] = qid
+    end
+
+    ns.RunJob("index", function()
+        local items = DB().Item.GetAllIds()
+        local quests = DB().Quest.GetAllIds()
+        local total = #items + #quests
+        local done = 0
+
+        for i = 1, #items do
+            local id = items[i]
+            local rewards = ns.IGet(id, "questRewards")
+            if rewards then
+                for _, qid in ipairs(rewards) do
+                    local t = idx.rewardsByQuest[qid]
+                    if not t then
+                        t = {}
+                        idx.rewardsByQuest[qid] = t
+                    end
+                    t[#t + 1] = id
+                end
+            end
+            local starts = ns.IGet(id, "startQuest")
+            if starts and starts > 0 then idx.startsByItem[id] = starts end
+            done = done + 1
+            if done % 300 == 0 then
+                ns.index.progress = done / total
+                coroutine.yield()
+            end
+        end
+
+        for i = 1, #quests do
+            local qid = quests[i]
+            local objectives = ns.QGet(qid, "objectives")
+            local itemObjectives = objectives and objectives[3]
+            if type(itemObjectives) == "table" then
+                for _, o in ipairs(itemObjectives) do
+                    if type(o) == "table" then addItemQuest(o[1], qid) end
+                end
+            end
+            addItemQuest(ns.QGet(qid, "sourceItemId"), qid)
+            local req = ns.QGet(qid, "requiredSourceItems")
+            if req then for _, itemId in ipairs(req) do addItemQuest(itemId, qid) end end
+            if ns.QGet(qid, "reputationReward") then idx.repQuests[#idx.repQuests + 1] = qid end
+            done = done + 1
+            if done % 200 == 0 then
+                ns.index.progress = done / total
+                coroutine.yield()
+            end
+        end
+    end, function()
+        idx.ready = true
+        idx.progress = 1
+        ns.index = idx
+        for _, fn in ipairs(indexCallbacks) do pcall(fn) end
+        indexCallbacks = {}
+    end)
+end
+
+---------------------------------------------------------------------------
+-- Item info (instant fields + server data cached between sessions)
+---------------------------------------------------------------------------
+local itemCache = {}
+local pendingItems = {}
+ns.pendingCount = 0
+
+local function GetItemInfoCompat(id)
+    if C_Item and C_Item.GetItemInfo then return C_Item.GetItemInfo(id) end
+    return GetItemInfo(id)
+end
+
+local function GetItemInfoInstantCompat(id)
+    if C_Item and C_Item.GetItemInfoInstant then return C_Item.GetItemInfoInstant(id) end
+    return GetItemInfoInstant(id)
+end
+
+function ns.ReadStats(link)
+    if not link then return nil end
+    local getter = (C_Item and C_Item.GetItemStats) or rawget(_G, "GetItemStats")
+    if not getter then return {} end
+    local ok, raw = pcall(getter, link)
+    if not ok or type(raw) ~= "table" then return {} end
+    local out = {}
+    for _, s in ipairs(D.STATS) do
+        local total = 0
+        for _, mod in ipairs(s.mods) do
+            local v = raw[mod]
+            if type(v) == "number" then total = total + v end
+        end
+        if total ~= 0 then out[s.key] = total end
+    end
+    return out
+end
+
+function ns.RequestItem(id)
+    if pendingItems[id] then return end
+    pendingItems[id] = true
+    ns.pendingCount = ns.pendingCount + 1
+    if C_Item and C_Item.RequestLoadItemDataByID then
+        pcall(C_Item.RequestLoadItemDataByID, id)
+    end
+end
+
+function ns.GetItem(id)
+    local c = itemCache[id]
+    if not c then
+        local _, _, _, equipLoc, icon, classID, subClassID = GetItemInfoInstantCompat(id)
+        c = {
+            id = id,
+            equipLoc = equipLoc or "",
+            icon = icon or 134400,
+            classID = classID or ns.IGet(id, "class"),
+            subClassID = subClassID or ns.IGet(id, "subClass"),
+            reqLevel = ns.IGet(id, "requiredLevel"),
+            name = ns.IGet(id, "name"),
+        }
+        local saved = PlanDeMisionesDB.items[id]
+        if saved then
+            c.quality, c.stats = saved.q, saved.s
+            if saved.l then c.reqLevel = saved.l end
+        end
+        itemCache[id] = c
+    end
+    if not c.link then
+        local name, link, quality, _, reqLevel = GetItemInfoCompat(id)
+        if name and link then
+            c.name, c.link, c.quality = name, link, quality
+            if reqLevel and reqLevel > 0 then c.reqLevel = reqLevel end
+            c.stats = ns.ReadStats(link) or c.stats
+            PlanDeMisionesDB.items[id] = { q = quality, l = c.reqLevel, s = c.stats }
+        elseif not c.stats then
+            ns.RequestItem(id)
+        end
+    end
+    return c
+end
+
+function ns.ItemLinkOrName(info)
+    if info.link then return info.link end
+    return "|cffffffff[" .. tostring(info.name or ("item:" .. info.id)) .. "]|r"
+end
+
+---------------------------------------------------------------------------
+-- Scoring
+---------------------------------------------------------------------------
+function ns.Weight(classFile, statKey)
+    local w = D.WEIGHTS[classFile]
+    if w and w[statKey] then return w[statKey] end
+    return D.DEFAULT_WEIGHT[statKey] or 1
+end
+
+function ns.Score(stats, classFile, selected)
+    if not stats then return nil end
+    local score = 0
+    for key, value in pairs(stats) do
+        if selected[key] then score = score + value * ns.Weight(classFile, key) end
+    end
+    return score
+end
+
+local equippedScoreCache
+function ns.ResetEquippedCache() equippedScoreCache = nil end
+
+-- Lowest score among the character slots an item would replace.
+function ns.EquippedScore(equipLoc, classFile, selected)
+    local slots = D.INV_SLOTS[equipLoc]
+    if not slots then return nil end
+    equippedScoreCache = equippedScoreCache or {}
+    local best
+    for _, slot in ipairs(slots) do
+        local s = equippedScoreCache[slot]
+        if s == nil then
+            local link = GetInventoryItemLink("player", slot)
+            s = link and ns.Score(ns.ReadStats(link), classFile, selected) or 0
+            equippedScoreCache[slot] = s
+        end
+        if best == nil or s < best then best = s end
+    end
+    return best
+end
+
+-- armorMode: "AUTO" = best armor your class wears at that level, "ANY" = any armor it can wear,
+-- 1-4 = only cloth / leather / mail / plate (your explicit choice, even outside class proficiency).
+function ns.CanUse(classFile, info, level, armorMode)
+    if info.classID == 2 then
+        local t = D.WEAPONS[classFile]
+        if not t then return true end
+        return t[info.subClassID] and true or false
+    elseif info.classID == 4 then
+        local sc = info.subClassID
+        if sc == 0 or info.equipLoc == "INVTYPE_CLOAK" then return true end
+        if type(armorMode) == "number" and sc and sc >= 1 and sc <= 4 then return sc == armorMode end
+        local armor = D.ARMOR[classFile]
+        if not armor then return true end
+        if sc == 6 then return D.SHIELD[classFile] and true or false end
+        if sc and sc >= 7 and sc <= 11 then return D.RELIC[classFile] == sc end
+        if sc and sc >= 1 and sc <= 4 then
+            local maxType = (level or 1) >= 40 and armor[2] or armor[1]
+            if armorMode == "AUTO" then return sc == maxType end
+            return sc <= maxType
+        end
+    end
+    return true
+end
+
+---------------------------------------------------------------------------
+-- Reputation helpers
+---------------------------------------------------------------------------
+function ns.ReputationRewards(qid)
+    local rep = ns.Module("QuestieReputation")
+    if rep and rep.GetReputationReward then
+        local ok, t = pcall(rep.GetReputationReward, qid)
+        if ok and type(t) == "table" and #t > 0 then return t end
+    end
+    local rec = ns.Quest(qid)
+    return rec and rec.reputationReward or {}
+end
+
+function ns.FactionName(factionId)
+    if C_Reputation and C_Reputation.GetFactionDataByID then
+        local ok, d = pcall(C_Reputation.GetFactionDataByID, factionId)
+        if ok and d and d.name and d.name ~= "" then return d.name end
+    end
+    if GetFactionInfoByID then
+        local name = GetFactionInfoByID(factionId)
+        if name and name ~= "" then return name end
+    end
+    local rep = ns.Module("QuestieReputation")
+    if rep and rep.GetFactionName then
+        local ok, name = pcall(rep.GetFactionName, factionId)
+        if ok and name then return name end
+    end
+    return L.FACTION_N:format(factionId)
+end
+
+-- standingId (1-8), value inside the current level, size of the level; nil if unknown.
+function ns.FactionStanding(factionId)
+    if C_Reputation and C_Reputation.GetFactionDataByID then
+        local ok, d = pcall(C_Reputation.GetFactionDataByID, factionId)
+        if ok and d and d.reaction and d.reaction > 0 then
+            local low, high = d.currentReactionThreshold or 0, d.nextReactionThreshold or 0
+            return d.reaction, (d.currentStanding or 0) - low, high - low
+        end
+    end
+    if GetFactionInfoByID then
+        local name, _, standing, low, high, value = GetFactionInfoByID(factionId)
+        if name and standing then return standing, (value or 0) - (low or 0), (high or 0) - (low or 0) end
+    end
+    return nil
+end
+
+---------------------------------------------------------------------------
+-- Quiet Questie: keep it only as a database (no map icons, tracker or minimap button)
+---------------------------------------------------------------------------
+local function QuestieProfile()
+    local q = rawget(_G, "Questie")
+    return q and q.db and q.db.profile
+end
+
+function ns.IsQuestieQuiet()
+    return PlanDeMisionesDB and PlanDeMisionesDB.quietQuestie and true or false
+end
+
+-- Returns false when Questie's settings are not available.
+local function GetCVarCompat(name)
+    if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(name) end
+    return GetCVar and GetCVar(name)
+end
+
+local function SetCVarCompat(name, value)
+    if C_CVar and C_CVar.SetCVar then return pcall(C_CVar.SetCVar, name, value) end
+    if SetCVar then return pcall(SetCVar, name, value) end
+end
+
+-- Blizzard's own quest markers (objective areas on the map and minimap).
+-- Questie turns them off (questPOI = 0) when its objective icons are chosen; with Questie quiet,
+-- that would leave no quest markers at all, so quiet mode keeps Blizzard's markers on.
+function ns.EnsureBlizzardQuestMarkers()
+    if GetCVarCompat("questPOI") == "0" then SetCVarCompat("questPOI", "1") end
+end
+
+function ns.SetQuietQuestie(on)
+    local p = QuestieProfile()
+    if not p then return false end
+    PlanDeMisionesDB.quietBackup = PlanDeMisionesDB.quietBackup or {}
+    local b = PlanDeMisionesDB.quietBackup
+    local q = rawget(_G, "Questie")
+    local g = q and q.db and q.db.global
+    if on then
+        if b.enabled == nil then
+            b.enabled = p.enabled and true or false
+            b.trackerEnabled = p.trackerEnabled and true or false
+            b.minimapHide = (type(p.minimap) == "table" and p.minimap.hide) and true or false
+            b.questPOI = GetCVarCompat("questPOI")
+        end
+        p.enabled = false
+        p.trackerEnabled = false
+        if type(p.minimap) == "table" then p.minimap.hide = true end
+        -- Skip Questie's first-run "choose objective icons" window: choosing Questie there turns Blizzard's markers off.
+        if type(g) == "table" and not g.tutorialObjectiveTypeChosen then
+            g.tutorialObjectiveTypeChosen = true
+            b.tutorialSkipped = true
+        end
+        ns.EnsureBlizzardQuestMarkers()
+    else
+        p.enabled = (b.enabled ~= false)
+        p.trackerEnabled = (b.trackerEnabled ~= false)
+        if type(p.minimap) == "table" then p.minimap.hide = b.minimapHide and true or false end
+        if b.questPOI ~= nil then SetCVarCompat("questPOI", b.questPOI) end
+        if b.tutorialSkipped and type(g) == "table" then g.tutorialObjectiveTypeChosen = nil end
+        PlanDeMisionesDB.quietBackup = {}
+    end
+    PlanDeMisionesDB.quietQuestie = on and true or false
+    return true
+end
+
+-- Ask before reloading the interface so the change takes effect.
+-- Only add a key: reassigning the StaticPopupDialogs global would taint every Blizzard popup.
+if type(StaticPopupDialogs) == "table" then
+    StaticPopupDialogs["PLANDEMISIONES_RELOAD"] = {
+        text = "%s",
+        button1 = OKAY or "OK",
+        button2 = CANCEL or "Cancel",
+        OnAccept = function() ReloadUI() end,
+        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    }
+end
+
+function ns.ToggleQuietQuestie(on)
+    if on == nil then on = not ns.IsQuestieQuiet() end
+    if not ns.SetQuietQuestie(on) then
+        ns.Print(L.NO_QUESTIE)
+        return
+    end
+    ns.Print(on and L.QUIET_ON or L.QUIET_OFF)
+    if StaticPopup_Show then StaticPopup_Show("PLANDEMISIONES_RELOAD", L.RELOAD_ASK) end
+end
+
+-- In-game uninstaller: restore Questie, forget our settings, disable the addon and reload.
+-- The addon's files stay on disk (the game cannot delete them): Desinstalar.bat removes them.
+local function DisableSelf()
+    local disable = (C_AddOns and C_AddOns.DisableAddOn) or rawget(_G, "DisableAddOn")
+    if not disable then return end
+    local me = UnitName and UnitName("player")
+    -- Plan de Mazmorra (its own addon since 1.7.0) depends on this one: it goes too.
+    for _, name in ipairs({ ADDON, "PlanDeMazmorra", "PlanDeEquipo" }) do
+        pcall(disable, name)
+        if me then pcall(disable, name, me) end
+    end
+end
+
+-- Before the addon is switched off: Questie gets its icons back (and Blizzard's markers if ours added Questie)
+function ns.PrepareRemoval()
+    if ns.IsQuestieQuiet() then ns.SetQuietQuestie(false) end
+    local install = rawget(_G, "PlanDeMisiones_Install")
+    if type(install) == "table" and (install.questie or install.questieOurs) then ns.EnsureBlizzardQuestMarkers() end
+end
+
+function ns.Uninstall()
+    ns.PrepareRemoval()
+    ns.uninstalling = true
+    if ns.UI then ns.UI:Hide() end
+    if ns.minimapButton then ns.minimapButton:Hide() end
+    if ns.dungeonMinimapButton then ns.dungeonMinimapButton:Hide() end
+    if ns.DungeonUI then ns.DungeonUI:Hide() end
+    DisableSelf()
+    ReloadUI()
+end
+
+if type(StaticPopupDialogs) == "table" then
+    StaticPopupDialogs["PLANDEMISIONES_UNINSTALL"] = {
+        text = "%s",
+        button1 = YES or "Yes",
+        button2 = NO or "No",
+        OnAccept = function() ns.Uninstall() end,
+        timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
+    }
+end
+
+function ns.AskUninstall()
+    if StaticPopup_Show then StaticPopup_Show("PLANDEMISIONES_UNINSTALL", L.UNINSTALL_ASK) end
+end
+
+-- First run after the installer added Questie: make it quiet before Questie draws anything.
+local function InitQuiet()
+    local install = rawget(_G, "PlanDeMisiones_Install")
+    if type(install) ~= "table" or PlanDeMisionesDB.quietInit then return end
+    -- Updated from QuestRadar (the old name): its quiet mode lives on in Questie, adopt it so it can be undone.
+    if install.fromQuestRadar and not install.questie then
+        local p = QuestieProfile()
+        if not p then return end
+        if p.enabled == false and p.trackerEnabled == false then
+            PlanDeMisionesDB.quietQuestie = true
+            PlanDeMisionesDB.quietBackup = { enabled = true, trackerEnabled = true, minimapHide = false }
+            ns.EnsureBlizzardQuestMarkers()
+        end
+        PlanDeMisionesDB.quietInit = true
+        return
+    end
+    if not install.questie then return end
+    if ns.SetQuietQuestie(true) then
+        PlanDeMisionesDB.quietInit = true
+    else
+        ns.quietPending = true
+    end
+end
+
+---------------------------------------------------------------------------
+-- Events
+---------------------------------------------------------------------------
+local events = CreateFrame("Frame")
+ns.events = events
+local refreshTimer
+
+function ns.RequestRefresh(delay)
+    if refreshTimer then refreshTimer:Cancel() end
+    refreshTimer = C_Timer.NewTimer(delay or 0.3, function()
+        refreshTimer = nil
+        if ns.UI and ns.UI:IsShown() then ns.Refresh() end
+    end)
+end
+
+events:RegisterEvent("ADDON_LOADED")
+events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+events:RegisterEvent("PLAYER_LEVEL_UP")
+events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+events:RegisterEvent("QUEST_TURNED_IN")
+events:RegisterEvent("QUEST_ACCEPTED")
+events:RegisterEvent("UPDATE_FACTION")
+events:RegisterEvent("PLAYER_LOGOUT")
+
+events:SetScript("OnEvent", function(_, event, arg1, arg2)
+    if event == "ADDON_LOADED" and arg1 == ADDON then
+        PlanDeMisionesDB = PlanDeMisionesDB or {}
+        ApplyDefaults(PlanDeMisionesDB, DEFAULTS)
+        if PlanDeMisionesDB.itemsVersion ~= ITEM_CACHE_VERSION then
+            PlanDeMisionesDB.items = {}
+            PlanDeMisionesDB.itemsVersion = ITEM_CACHE_VERSION
+        end
+        PlanDeMisionesCharDB = PlanDeMisionesCharDB or {}
+        ApplyDefaults(PlanDeMisionesCharDB, CHAR_DEFAULTS)
+        ns.char = PlanDeMisionesCharDB
+        -- 1.0.0 had an "only my armor type" checkbox
+        if ns.char.onlyMyArmor ~= nil then
+            ns.char.armorType = ns.char.onlyMyArmor and "AUTO" or "ANY"
+            ns.char.onlyMyArmor = nil
+        end
+        InitQuiet()
+    elseif event == "PLAYER_LOGOUT" then
+        -- Saved variables are written after this event: clearing them here erases the addon's data.
+        if ns.uninstalling then PlanDeMisionesDB = nil; PlanDeMisionesCharDB = nil end
+    elseif event == "PLAYER_LOGIN" then
+        if ns.quietPending then
+            ns.quietPending = nil
+            if ns.SetQuietQuestie(true) then
+                PlanDeMisionesDB.quietInit = true
+                ns.Print(L.QUIET_ON)
+                if StaticPopup_Show then StaticPopup_Show("PLANDEMISIONES_RELOAD", L.RELOAD_ASK) end
+            end
+        elseif ns.IsQuestieQuiet() then
+            -- Questie's settings were reset outside the game (Reiniciar-Questie.bat): it is no longer quiet.
+            local p = QuestieProfile()
+            if p and p.enabled and p.trackerEnabled then
+                PlanDeMisionesDB.quietQuestie = false
+                PlanDeMisionesDB.quietBackup = {}
+            end
+        end
+        if ns.IsQuestieQuiet() then ns.EnsureBlizzardQuestMarkers() end
+        ns.EnsureClassSettings()
+        if ns.CreateMinimapButton then ns.CreateMinimapButton() end
+        if ns.Bags then ns.Bags.Init() end
+        -- Give Questie time to finish its own login work first.
+        C_Timer.After(6, ns.BuildIndex)
+    elseif event == "GET_ITEM_INFO_RECEIVED" then
+        if pendingItems[arg1] then
+            pendingItems[arg1] = nil
+            ns.pendingCount = math.max(0, ns.pendingCount - 1)
+            local c = itemCache[arg1]
+            if c then c.link = nil end
+            ns.RequestRefresh(0.6)
+        end
+    elseif event == "PLAYER_LEVEL_UP" or event == "QUEST_TURNED_IN" or event == "QUEST_ACCEPTED" or event == "UPDATE_FACTION" then
+        -- a picked level you have now reached goes back to "my level"
+        if event == "PLAYER_LEVEL_UP" and ns.char and ns.char.planLevel and ns.char.planLevel <= (tonumber(arg1) or UnitLevel("player") or 1) then
+            ns.char.planLevel = nil
+        end
+        if ns.UI and ns.UI.UpdateLevel then ns.UI:UpdateLevel() end
+        ns.RequestRefresh(0.5)
+    elseif event == "PLAYER_EQUIPMENT_CHANGED" then
+        ns.ResetEquippedCache()
+        ns.RequestRefresh(0.5)
+    end
+end)
+
+---------------------------------------------------------------------------
+-- Slash commands
+---------------------------------------------------------------------------
+SLASH_PLANDEMISIONES1 = "/pdm"
+SLASH_PLANDEMISIONES2 = "/planmisiones"
+SLASH_PLANDEMISIONES3 = "/questplan"
+SLASH_PLANDEMISIONES4 = "/qr"
+SlashCmdList.PLANDEMISIONES = function(msg)
+    msg = strtrim(msg or ""):lower()
+    local cmd, rest = msg:match("^(%S*)%s*(.-)$")
+    if cmd == "" then
+        ns.ToggleUI()
+    elseif cmd == "lang" then
+        if rest == "es" then ns.SetLang("esES")
+        elseif rest == "en" then ns.SetLang("enUS")
+        else ns.SetLang(ns.GetLang() == "esES" and "enUS" or "esES") end
+    elseif cmd == "dots" then
+        PlanDeMisionesDB.bagDots = not PlanDeMisionesDB.bagDots
+        ns.Print(PlanDeMisionesDB.bagDots and L.DOTS_ON or L.DOTS_OFF)
+        if ns.Bags then ns.Bags.Update() end
+        if ns.UI and ns.UI.SyncWidgets then ns.UI:SyncWidgets() end
+    elseif cmd == "questie" then
+        ns.ToggleQuietQuestie()
+        if ns.UI and ns.UI.SyncWidgets then ns.UI:SyncWidgets() end
+    elseif cmd == "tutorial" or cmd == "guia" or cmd == "guía" then
+        if ns.ShowTutorial then ns.ShowTutorial() end
+    elseif cmd == "minimapa" or cmd == "minimap" then
+        ns.SetMinimapShown(PlanDeMisionesDB.minimap.hide and true or false)
+    elseif cmd == "mazmorra" or cmd == "mazmorras" or cmd == "dungeon" or cmd == "dungeons" or cmd == "m" then
+        if ns.ToggleDungeonPlan then
+            if rest == "tutorial" or rest == "guia" or rest == "guía" then ns.ShowDungeonTutorial()
+            elseif rest == "minimapa" or rest == "minimap" then ns.SetDungeonMinimapShown(PlanDeMisionesDB.minimapDungeon.hide and true or false)
+            else ns.ToggleDungeonPlan() end
+        else
+            ns.Print(L.NO_DUNGEON_ADDON)
+        end
+    elseif cmd == "uninstall" or cmd == "desinstalar" then
+        ns.AskUninstall()
+    elseif cmd == "reset" then
+        ns.ResetChar()
+        PlanDeMisionesDB.framePos = nil
+        PlanDeMisionesDB.dungeonPos = nil
+        if ns.UI then ns.UI:ClearAllPoints(); ns.UI:SetPoint("CENTER"); ns.UI:SyncWidgets(); ns.Refresh() end
+        if ns.DungeonUI then ns.DungeonUI:ClearAllPoints(); ns.DungeonUI:SetPoint("CENTER") end
+        ns.Print(L.RESET_DONE)
+    else
+        ns.Print(L.HELP)
+    end
+end
+
+function ns.SetLang(lang)
+    local K = rawget(_G, "Kaballaddon")
+    if type(K) == "table" and type(K.SetLanguage) == "function" then
+        -- the language lives in Kaballaddon: /pdm lang changes it there (for every module)
+        K.SetLanguage(lang == "esES" and "es" or "en")
+        if K.RefreshMain then K.RefreshMain() end
+    else
+        PlanDeMisionesDB.lang = lang
+    end
+    ns.Print(L.LANG_SET)
+    if ns.UI and ns.UI.ApplyLanguage then ns.UI:ApplyLanguage() end
+    if ns.DungeonUI and ns.DungeonUI.ApplyLanguage then ns.DungeonUI:ApplyLanguage() end
+    local helper = ns.HelperPanel and ns.HelperPanel()
+    if helper then helper:ApplyLanguage() end
+    if ns.Equipo and ns.Equipo.UI and ns.Equipo.UI.ApplyLanguage then ns.Equipo.UI:ApplyLanguage() end
+end

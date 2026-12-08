@@ -1,0 +1,239 @@
+-- Kaballaddon: novedades del núcleo (la más nueva primero).
+-- Cada línea: { "N" (nuevo) | "M" (mejora) | "A" (arreglo), "texto en español", "text in English" }
+local ADDON, K = ...
+
+K.modules.kaballaddon.changelog = {
+    {
+        v = "1.7.1", d = "2026-12-08",
+        items = {
+            { "M", "Viene con Plan de Mazmorra 1.7.5: las cadenas de misiones ya no llevan línea de título; se ven por la sangría.",
+                "Comes with Dungeon Plan 1.7.5: quest chains no longer have a title line; the indent shows them." },
+        },
+    },
+    {
+        v = "1.7.0", d = "2026-12-08",
+        items = {
+            { "N", "Viene con Plan de Oficios 4.4.0: si eres encantador, te dice qué piezas de tus bolsas vale más desencantar que vender.",
+                "Comes with Profession Plan 4.4.0: if you're an enchanter, it tells you which pieces in your bags are worth more disenchanted than sold." },
+            { "N", "Viene con Plan de Equipo 1.1.0: además de misiones y mazmorras, las mejoras que puedes fabricar tú (las recetas que sabes y las que puedes aprender) y las que te puede hacer alguien de la hermandad, con un clic para pedírselo en Plan de Encargos.",
+                "Comes with Gear Plan 1.1.0: besides quests and dungeons, the upgrades you can craft yourself (recipes you know and ones you can learn) and the ones a guildmate can make for you, with one click to request it in Request Plan." },
+            { "N", "Plan de Equipo 1.1.0 también: lo que nadie sabe fabricar aún (precio en la subasta y pedirlo en el Tablón), flechas ^ - v que dicen si cada mejora sube o baja el % del hueco, y su propio botón en el minimapa.",
+                "Gear Plan 1.1.0 also: what nobody can craft yet (auction price and asking on the board), ^ - v arrows telling whether each upgrade raises or lowers the slot's %, and its own minimap button." },
+            { "M", "Viene con Plan de Mazmorra 1.7.4: las misiones de una cadena salen juntas y en orden.",
+                "Comes with Dungeon Plan 1.7.4: a chain's quests show together and in order." },
+        },
+    },
+    {
+        v = "1.6.9", d = "2026-12-08",
+        items = {
+            { "M", "Los nombres de los planes van en el idioma de Kaballaddon: en inglés salen Profession Plan, Request Plan, Quest Plan, Dungeon Plan y Gear Plan (páginas, tutoriales, novedades y mensajes del chat).",
+                "Plan names follow Kaballaddon's language: in Spanish they show as Plan de Oficios, Plan de Encargos, Plan de Misiones, Plan de Mazmorra and Plan de Equipo (pages, tutorials, release notes and chat messages)." },
+            { "M", "En las páginas de los planes, el ajuste del minimapa se llama siempre \"Botón en el minimapa\".",
+                "On the plan pages, the minimap setting is always called \"Minimap button\"." },
+            { "A", "Viene con Plan de Oficios 4.3.2 (sin \"Otra opción\" ni rueda; el icono de la tarjeta abre la profesión), Plan de Misiones 1.8.3, Plan de Mazmorra 1.7.3 y Plan de Encargos 1.0.1.",
+                "Comes with Profession Plan 4.3.2 (no \"Another option\" or wheel; the card icon opens the profession), Quest Plan 1.8.3, Dungeon Plan 1.7.3 and Request Plan 1.0.1." },
+        },
+    },
+    {
+        v = "1.6.8", d = "2026-12-08",
+        items = {
+            { "M", "La página de cada plan solo tiene lo general: abrirlo, su tutorial, si sale en el minimapa y sus ajustes de sí/no. Lo demás (mejoras de una pieza, pestañas de misiones, objetivo, zonas, informe...) está dentro de cada plan.",
+                "Each plan's page only has the general bits: open it, its tutorial, whether it shows on the minimap and its yes/no settings. The rest (upgrades for a piece, quest tabs, goal, zones, report...) lives inside each plan." },
+            { "N", "Plan de Misiones tiene botón para abrirlo y Plan de Oficios, el de su botón del minimapa.",
+                "Quest Plan gets an open button and Profession Plan its minimap button toggle." },
+        },
+    },
+    {
+        v = "1.6.7", d = "2026-12-08",
+        items = {
+            { "M", "El puntito verde de un botón se quita en cuanto lo pulsas (antes, al salir de la página). Lo nuevo sigue resaltado mientras estás en ella.",
+                "A button's green dot goes away as soon as you click it (it used to be when you left the page). What's new stays highlighted while you're there." },
+            { "A", "Viene con Plan de Oficios 4.3.1 (objetivo y zonas con un punto, sin \"acción bloqueada\") y Plan de Misiones 1.8.2 (sin \"Siguiente:\" repetido en las cadenas).",
+                "Comes with Profession Plan 4.3.1 (goal and zones with a dot, no \"action blocked\") and Quest Plan 1.8.2 (no repeated \"Next:\" in chains)." },
+        },
+    },
+    {
+        v = "1.6.6", d = "2026-12-08",
+        items = {
+            { "A", "Viene con Plan de Oficios 4.3.0: ventana nueva con pestañas Plan (una tarjeta por profesión) y Opciones (un panel en vez del menú del clic derecho).",
+                "Comes with Profession Plan 4.3.0: new window with a Plan tab (one card per profession) and an Options tab (a panel instead of the right-click menu)." },
+        },
+    },
+    {
+        v = "1.6.5", d = "2026-12-08",
+        items = {
+            { "M", "Lo nuevo se marca con un puntito verde delante del nombre en los botones de la izquierda; fuera las etiquetas [Nuevo].",
+                "What's new is marked with a small green dot before the name on the buttons on the left; no more [New] tags." },
+            { "A", "Viene con Plan de Misiones 1.8.1: el icono de mazmorra del minimapa ocupa todo el botón.",
+                "Comes with Quest Plan 1.8.1: the dungeon icon on the minimap fills the whole button." },
+        },
+    },
+    {
+        v = "1.6.4", d = "2026-12-08",
+        items = {
+            { "M", "Las descripciones de los módulos caben en dos líneas: hay más sitio para sus novedades.",
+                "Module descriptions fit in two lines: more room for their release notes." },
+            { "M", "Viene con Plan de Oficios 4.2.0 (lupa, engranaje, botón en el minimapa, logo de Layer-Swap), Plan de Misiones 1.8.0 (eliges el nivel) y Plan de Mazmorra 1.7.2 (icono de mazmorra del juego).",
+                "Comes with Profession Plan 4.2.0 (magnifier, gear, minimap button, Layer-Swap logo), Quest Plan 1.8.0 (pick the level) and Dungeon Plan 1.7.2 (the game's dungeon icon)." },
+        },
+    },
+    {
+        v = "1.6.3", d = "2026-12-08",
+        items = {
+            { "N", "Opciones > Módulos: botón Quitar en cada módulo (lo desactiva y recarga; tus ajustes se guardan) y Volver a poner para los quitados. Sustituye al Desinstalar de Plan de Misiones.",
+                "Options > Modules: a Remove button on each module (disables it and reloads; your settings are kept) and Bring back for removed ones. Replaces Quest Plan's Uninstall." },
+            { "M", "El idioma de todos los módulos se elige aquí (Opciones o /kb idioma).",
+                "The language of every module is chosen here (Options or /kb idioma)." },
+            { "M", "Viene con Plan de Oficios 4.1.3 (eliges qué profesiones salen en el recuadro), Plan de Misiones 1.7.3 y Plan de Equipo 1.0.1 (dos manos y la información al pasar el ratón).",
+                "Comes with Profession Plan 4.1.3 (choose which professions the box lists), Quest Plan 1.7.3 and Gear Plan 1.0.1 (two-handers and the hover info)." },
+        },
+    },
+    {
+        v = "1.6.2", d = "2026-12-08",
+        items = {
+            { "M", "Novedades más limpias: sin la fila de botones. La página muestra solo lo nuevo (o lo último de cada módulo si estás al día) y cada módulo enseña su historial en su propia página.",
+                "Cleaner What's new: no more row of buttons. The page shows only what's new (or the latest of each module when you're up to date) and each module shows its history on its own page." },
+            { "N", "Marca [Nuevo] en los botones de la izquierda y en las entradas que aún no has visto; se quita al salir de la página del módulo.",
+                "[New] mark on the buttons on the left and on the entries you haven't seen yet; it goes away when you leave the module's page." },
+        },
+    },
+    {
+        v = "1.6.1", d = "2026-12-08",
+        items = {
+            { "M", "Viene con Plan de Misiones 1.7.2: en las cadenas, el clic lleva al paso en el que vas (coger, hacer o entregar) y no al principio de la cadena.",
+                "Comes with Quest Plan 1.7.2: in chains, clicking leads to the step you are on (pick up, do or turn in) instead of the start of the chain." },
+        },
+    },
+    {
+        v = "1.6.0", d = "2026-12-07",
+        items = {
+            { "N", "Llega Plan de Equipo (carpeta PlanDeEquipo): punto lila en la ficha de personaje en la pieza que deberías mejorar y, con Ctrl+clic, dónde conseguir una mejora (misiones y mazmorras de tu nivel). Tiene su página (/kb equipo) y /equipo.",
+                "Plan de Equipo (Gear Plan) arrives (PlanDeEquipo folder): a purple dot on the character sheet on the piece you should improve and, with Ctrl+click, where to get an upgrade (quests and dungeons for your level). It has its page (/kb equipo) and /equipo." },
+            { "A", "Plan de Misiones ya tiene al druida en la lista de clases. Plan de Oficios: «¿Vendo o espero?» no cuenta lo ligado y el aviso de tope lleva al vendedor del libro o a quien da la misión.",
+                "Quest Plan now has the druid in the class list. Profession Plan: «Sell or wait?» skips soulbound items and the cap warning leads to the book vendor or the quest giver." },
+        },
+    },
+    {
+        v = "1.5.0", d = "2026-12-07",
+        items = {
+            { "N", "Instalador: Instalar.bat pone todas las carpetas, Questie si falta (de su GitHub oficial, en modo discreto) y ofrece TomTom. Desinstalar.bat lo quita todo; Reiniciar-Questie.bat arregla misiones atascadas.",
+                "Installer: Instalar.bat puts every folder in place, Questie if missing (from its official GitHub, quiet mode) and offers TomTom. Desinstalar.bat removes it all; Reiniciar-Questie.bat fixes stuck quests." },
+            { "N", "Plan de Misiones y Plan de Mazmorra son dos módulos separados (dos carpetas, dos páginas, dos tutoriales). Si alguno no se carga, su página dice por qué.",
+                "Quest Plan and Dungeon Plan are two separate modules (two folders, two pages, two tutorials). If either doesn't load, its page says why." },
+        },
+    },
+    {
+        v = "1.4.0", d = "2026-12-07",
+        items = {
+            { "N", "Llega Plan de Misiones, de un compañero de la hermandad: misiones cuyas recompensas te convienen y puntos en las bolsas. Tiene su página (/kb misiones), su tutorial con dibujos desde el de Kaballaddon y sale en el clic derecho de la caballa.",
+                "Plan de Misiones arrives, made by a guildmate: quests whose rewards suit you, Dungeon Plan and bag dots. It has its page (/kb misiones), its illustrated tutorial from the Kaballaddon one, and shows up in the mackerel's right-click menu." },
+            { "N", "Plan de Misiones necesita Questie. Si no se carga, su página dice por qué (no instalado, falta Questie, desactivado o desactualizado) y cómo arreglarlo.",
+                "Quest Plan needs Questie. If it doesn't load, its page says why (not installed, Questie missing, disabled or outdated) and how to fix it." },
+            { "M", "/kb <módulo> abre la página de un módulo aunque aún no esté cargado.",
+                "/kb <module> opens a module's page even if it isn't loaded yet." },
+            { "A", "A veces, al abrir por primera vez una ventana de un módulo (el diario de Oficios, por ejemplo) se quedaba abierta otra ventana grande debajo: ahora siempre se cierra la otra.",
+                "Sometimes, opening a module window for the first time (the Oficios journal, for example) left another big window open underneath: now the other one always closes." },
+        },
+    },
+    {
+        v = "1.3.1", d = "2026-12-06",
+        items = {
+            { "N", "Viene con Plan de Oficios 4.1: aviso al llegar al tope de una profesión con el instructor más cercano, la mejor receta que tienes y la mejor que puedes tener para ganar oro, % del escaneo de la subasta, iconos nuevos, rutas más cortas y un filtro de recolección (mira sus novedades).",
+                "Comes with Profession Plan 4.1: a warning when a profession hits its cap with the nearest trainer, the best recipe you have and the best you can get to make gold, auction scan %, new icons, shorter routes and a gathering filter (see its release notes)." },
+            { "N", "El clic derecho en la caballa del minimapa lleva al filtro de recolección; en el mapa grande y en el borde del minimapa hay otra caballa pequeña para lo mismo.",
+                "Right-clicking the minimap mackerel leads to the gathering filter; on the world map and the minimap edge there's another small mackerel for it." },
+            { "M", "Las ventanas (Kaballaddon, tutoriales, diario de Oficios, tablón de Encargos) tienen de fondo la piedra oscura del juego en vez de negro liso; se sigue leyendo bien y no se transparenta el mundo.",
+                "Windows (Kaballaddon, tutorials, the Oficios journal, the Encargos board) now use the game's dark stone background instead of flat black; still easy to read and the world doesn't show through." },
+            { "M", "El tutorial ya dice que están Plan de Oficios y Plan de Encargos, y las instrucciones de instalación hablan de las cuatro carpetas.",
+                "The tutorial now says Profession Plan and Request Plan are both here, and the install instructions mention all four folders." },
+        },
+    },
+    {
+        v = "1.3.0", d = "2026-12-06",
+        items = {
+            { "N", "Llega Plan de Encargos (módulo Kaballaddon_Encargos): ya tiene su página en la ventana de Kaballaddon y su tutorial desde el de Kaballaddon.",
+                "Request Plan is here (Kaballaddon_Encargos module): it has its page in the Kaballaddon window and its tutorial from the Kaballaddon one." },
+            { "M", "El calendario de la hermandad queda disponible para los módulos (leer eventos, fechas y apuntados).",
+                "The guild calendar is available to modules (reading events, dates and sign-ups)." },
+        },
+    },
+    {
+        v = "1.2.3", d = "2026-12-05",
+        items = {
+            { "M", "/kb calendario lee todos los eventos de prueba y dice quién se ha apuntado a cada uno, cómo (inscrito, provisional...) y cuándo contestó.",
+                "/kb calendar reads every test event and says who signed up to each one, how (signed up, tentative...) and when they answered." },
+        },
+    },
+    {
+        v = "1.2.2", d = "2026-12-05",
+        items = {
+            { "N", "Plan de Encargos: prueba de cambiar el título de un evento del calendario (/kb calendario titulo), para marcar en el título los encargos hechos o cancelados.",
+                "Request Plan: test for changing a calendar event's title (/kb calendar title), to show done or cancelled requests in the title." },
+        },
+    },
+    {
+        v = "1.2.1", d = "2026-12-05",
+        items = {
+            { "N", "Plan de Encargos: prueba de editar un evento del calendario (/kb calendario editar), para marcar encargos como cogidos o hechos.",
+                "Request Plan: test for editing a calendar event (/kb calendar edit), to mark requests as taken or done." },
+            { "M", "Editar y borrar eventos de prueba van en dos clics (el primero abre el evento y el segundo guarda o borra), y se comprueba de verdad si ha funcionado.",
+                "Editing and deleting test events take two clicks (the first opens the event, the second saves or deletes), and the result is really checked." },
+        },
+    },
+    {
+        v = "1.2.0", d = "2026-12-05",
+        items = {
+            { "N", "La ventana de Kaballaddon tiene una barra a la izquierda con una página de inicio por módulo. La de Plan de Oficios da acceso directo al diario completo, al objetivo, a las zonas, al objetivo de oro, al recuadro, a qué vender y a su tutorial.",
+                "The Kaballaddon window has a sidebar with a home page for each module. The Profession Plan one has shortcuts to the full journal, goal, zones, gold target, tracker, what to sell and its tutorial." },
+            { "N", "Página de Plan de Encargos (próximamente), con botones para comprobar si el calendario de la hermandad sirve para guardar los encargos: /kb calendario, /kb calendario prueba y /kb calendario borrar.",
+                "Request Plan page (coming soon), with buttons to check whether the guild calendar can store requests: /kb calendar, /kb calendar test and /kb calendar clean." },
+            { "N", "El tutorial de Kaballaddon termina con el tutorial de cada módulo: al cerrar el de Plan de Oficios vuelves al de Kaballaddon.",
+                "The Kaballaddon tutorial ends with each module's tutorial: closing the Profession Plan one brings you back." },
+            { "M", "Las ventanas ya no se pisan: al abrir una (Kaballaddon, un tutorial, el diario de Oficios...) se cierran las demás, y las que salen al entrar esperan su turno.",
+                "Windows no longer overlap: opening one (Kaballaddon, a tutorial, the Oficios journal...) closes the others, and the ones that show on login wait their turn." },
+            { "A", "El dibujo del tutorial pone la caballa donde está ahora, arriba a la izquierda del minimapa.",
+                "The tutorial drawing shows the mackerel where it is now, top left of the minimap." },
+        },
+    },
+    {
+        v = "1.1.1", d = "2026-12-05",
+        items = {
+            { "A", "El botón de la caballa ya no se queda escondido debajo del de otro addon (por ejemplo, Spoken): busca solo un hueco libre en el borde del minimapa, salvo que lo hayas movido tú.",
+                "The mackerel button no longer hides under another addon's button (Spoken, for example): it finds a free spot on the minimap edge by itself, unless you moved it." },
+            { "M", "Las ventanas de Kaballaddon tienen el fondo opaco: ya no se transparenta el juego por detrás del texto.",
+                "Kaballaddon windows have a solid background: the game no longer shows through behind the text." },
+            { "M", "/kb historial dice cuál es el último mensaje que ha leído y avisa si el texto llega protegido (en Forever, el addon no puede leer el texto del historial).",
+                "/kb history shows the latest message it read and warns when the text arrives protected (in Forever, the addon can't read the history text)." },
+            { "A", "En la pestaña Versiones, el punto de conectado ya se ve (antes salía un cuadrado).",
+                "In the Versions tab, the online dot now shows (it used to be a square)." },
+        },
+    },
+    {
+        v = "1.1.0", d = "2026-12-05",
+        items = {
+            { "N", "Tutorial de Kaballaddon: 7 páginas con dibujos que explican el botón, las novedades, las versiones, los módulos y lo que viene. Sale al entrar hasta que marques \"No volver a mostrar\"; /kb tutorial lo vuelve a abrir.",
+                "Kaballaddon tutorial: 7 illustrated pages about the button, the release notes, versions, modules and what's coming. It shows on login until you tick \"Don't show again\"; /kb tutorial opens it again." },
+            { "N", "Logo nuevo: la silueta de una caballa, en el botón del minimapa, en la ventana y en la lista de AddOns.",
+                "New logo: a mackerel silhouette, on the minimap button, the window and the AddOns list." },
+            { "M", "Al entrar, las ventanas salen de una en una: primero el tutorial, luego las novedades y luego el tutorial de cada módulo.",
+                "On login, windows show up one at a time: first the tutorial, then the release notes, then each module's tutorial." },
+        },
+    },
+    {
+        v = "1.0.0", d = "2026-12-05",
+        items = {
+            { "N", "Nace Kaballaddon, el addon de la hermandad Kaballabe: un solo addon con un módulo por apartado. Plan de Oficios es el primero.",
+                "Kaballaddon is born, the Kaballabe guild addon: one addon with a module for each feature. Profession Plan is the first one." },
+            { "N", "Novedades: cada vez que entras con una versión nueva, salen solas las novedades de lo que ha cambiado. Siempre se pueden consultar con /kb novedades.",
+                "What's new: every time you log in with a new version, the changes show up on their own. You can always check them with /kb news." },
+            { "N", "Control de versiones: al entrar se comparan las versiones con la hermandad y te avisa si alguien tiene una más nueva. La pestaña Versiones dice quién va atrasado, también quien sigue con Plan de Oficios 3.x.",
+                "Version check: on login versions are compared with the guild and you're told if someone has a newer one. The Versions tab shows who is behind, including anyone still on Profession Plan 3.x." },
+            { "N", "Botón en el minimapa: clic abre Kaballaddon, clic derecho los módulos. Lleva una ! cuando hay algo nuevo.",
+                "Minimap button: click opens Kaballaddon, right-click the modules. It shows a ! when there's something new." },
+            { "N", "Opciones: activar o desactivar cada módulo, el botón del minimapa, el idioma y el aviso de novedades.",
+                "Options: turn each module on or off, the minimap button, the language and the what's-new popup." },
+            { "N", "Prueba del historial del chat de hermandad (/kb historial): comprueba hasta cuántos días atrás llega. Es lo que usarán los encargos para que se vean aunque quien los pidió no esté conectado.",
+                "Guild chat history check (/kb history): checks how many days back it goes. Requests will use it so they're visible even when whoever posted them is offline." },
+        },
+    },
+}

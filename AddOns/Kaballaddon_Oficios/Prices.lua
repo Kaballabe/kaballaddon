@@ -1,0 +1,492 @@
+-- Plan de Oficios: precios.
+-- De dónde salen, del más nuevo al más viejo: tu escaneo (botón "Escanear" en la subasta),
+-- el de Auctionator, los que comparten tus amigos y tu hermandad, y el punto de partida
+-- que trae el addon. Cada precio guarda su hora; el más reciente manda.
+local ADDON, ns = ...
+
+local DAY = ns.DAY
+local KEEP_DAYS = 21
+local HIGH, LOW, FALLING = 1.05, 0.92, 0.85 -- vende si +5%, espera si -8%, el mercado baja si -15%
+
+---------------------------------------------------------------------------
+-- La base de precios de tu bando
+---------------------------------------------------------------------------
+local function LoadSeed(m)
+    local seed = ns.SEED
+    if not seed or seed.faction ~= ns.Faction() or m.seeded == seed.time then return end
+    local n = 0
+    for entry in seed.prices:gmatch("[^;]+") do
+        local id36, p36, days = entry:match("^(%w+):(%w+):(.*)$")
+        local id, p = id36 and ns.N36(id36), p36 and ns.N36(p36)
+        if id and p then
+            local hist = m.days[id] or {}
+            m.days[id] = hist
+            local newestDay
+            for d36, dp36 in days:gmatch("(%w+)=(%w+)") do
+                local d, dp = ns.N36(d36), ns.N36(dp36)
+                if d and dp and not hist[d] then hist[d] = dp end
+                if d and (not newestDay or d > newestDay) then newestDay = d end
+            end
+            local t = newestDay and math.min(newestDay * DAY + 12 * 3600, seed.time) or seed.time
+            local cur = m.cur[id]
+            if not cur or cur.t < t then m.cur[id] = { p = p, t = t, s = "semilla" } end
+            n = n + 1
+        end
+    end
+    m.seeded = seed.time
+    ns.Print((ns.L("cargados %d precios de referencia (escaneo de la Alianza del %s).")):format(n, date("%d/%m", seed.time)))
+end
+
+local seedChecked = false
+function ns.Market()
+    local f = ns.Faction()
+    local m = ns.db.market[f]
+    if not m then
+        m = { cur = {}, days = {}, scans = {}, newest = 0 }
+        ns.db.market[f] = m
+    end
+    if not seedChecked then
+        seedChecked = true
+        ns.Safe("semilla", LoadSeed, m)
+    end
+    return m
+end
+
+-- Apunta un precio visto. t = hora del escaneo, src = quién lo vio
+function ns.Observe(id, price, t, src)
+    if not (id and price and price > 0 and t) then return end
+    local m = ns.Market()
+    local cur = m.cur[id]
+    local live = src == "yo" or src == "Auctionator" or (type(src) == "string" and src:sub(1, 4) == "red:")
+    -- lo que ve un jugador siempre gana al precio de partida
+    local overSeed = live and cur and cur.s == "semilla"
+    if not cur or overSeed or t >= cur.t then m.cur[id] = { p = price, t = t, s = src } end
+    local d = math.floor(t / DAY)
+    local hist = m.days[id] or {}
+    m.days[id] = hist
+    if not hist[d] or price < hist[d] then hist[d] = price end
+    if live and t > (m.newest or 0) and t <= time() + 300 then m.newest = t; m.newestWho = src end
+end
+
+function ns.TrimPrices()
+    local m = ns.Market()
+    local oldest = math.floor(time() / DAY) - KEEP_DAYS
+    for id, hist in pairs(m.days) do
+        local any = false
+        for d in pairs(hist) do
+            if d < oldest then hist[d] = nil else any = true end
+        end
+        if not any then m.days[id] = nil end
+    end
+    while #m.scans > 40 do table.remove(m.scans, 1) end
+end
+
+---------------------------------------------------------------------------
+-- Auctionator (si lo tienes)
+---------------------------------------------------------------------------
+local CALLER = "PlanDeOficios"
+local function AuctionatorAPI()
+    local a = rawget(_G, "Auctionator")
+    return a and a.API and a.API.v1
+end
+
+local function AuctionatorPrice(id)
+    local api = AuctionatorAPI()
+    if not (api and api.GetAuctionPriceByItemID) then return nil end
+    local ok, p = pcall(api.GetAuctionPriceByItemID, CALLER, id)
+    if ok and type(p) == "number" and p > 0 then return p end
+    return nil
+end
+
+local function AuctionatorAge(id)
+    local api = AuctionatorAPI()
+    if not (api and api.GetAuctionAgeByItemID) then return nil end
+    local ok, age = pcall(api.GetAuctionAgeByItemID, CALLER, id)
+    if ok and type(age) == "number" then return age end
+    return nil
+end
+
+local function AuctionatorScanTime()
+    local sv = rawget(_G, "AUCTIONATOR_SAVEDVARS")
+    return type(sv) == "table" and sv.TimeOfLastBrowseScan or nil
+end
+
+-- Objetos que interesan: los de tus recetas, tus nodos, tus bolsas y todo lo que ya tiene precio
+local function InterestingIDs()
+    local set = {}
+    for id in pairs(ns.NODES) do set[id] = true end
+    for _, book in pairs(ns.char.recipes) do
+        for _, r in pairs(book) do
+            if r.p then set[r.p] = true end
+            for _, g in ipairs(r.r or {}) do set[g.id] = true end
+        end
+    end
+    for id in pairs(ns.Market().cur) do set[id] = true end
+    if C_Container and C_Container.GetContainerNumSlots then
+        for bag = 0, 4 do
+            for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
+                local id = C_Container.GetContainerItemID(bag, slot)
+                if id then set[id] = true end
+            end
+        end
+    end
+    return set
+end
+
+local function ReadAuctionator(scanTime)
+    local saved = 0
+    for id in pairs(InterestingIDs()) do
+        local p = AuctionatorPrice(id)
+        if p then
+            local age = AuctionatorAge(id)
+            if age == nil or age == 0 then
+                ns.Observe(id, p, scanTime, "Auctionator")
+                saved = saved + 1
+            end
+        end
+    end
+    return saved
+end
+
+function ns.CheckAuctionator(force)
+    local scan = AuctionatorScanTime()
+    local m = ns.Market()
+    if not scan or (scan == m.lastAuctionator and not force) then return end
+    m.lastAuctionator = scan
+    local n = ReadAuctionator(scan)
+    if n > 0 then
+        table.insert(m.scans, { t = scan, n = n, who = "Auctionator" })
+        ns.TrimPrices()
+        ns.Print((ns.L("he guardado %d precios del escaneo de Auctionator.")):format(n))
+        ns.AfterScan()
+    end
+end
+
+---------------------------------------------------------------------------
+-- Escaneo propio: toda la subasta de una vez
+---------------------------------------------------------------------------
+local scan = { active = false }
+ns.scanState = scan
+
+local function AHOpen()
+    local f = rawget(_G, "AuctionHouseFrame") or rawget(_G, "AuctionFrame")
+    return f and f:IsShown()
+end
+ns.AHOpen = AHOpen
+
+-- Cuánto lleva el escaneo (0-100). Se compara con las filas del último escaneo completo; la primera vez,
+-- con el tiempo que suele tardar. Devuelve el % y si es aproximado.
+local TYPICAL_SECONDS = 30
+local function CountRows()
+    local AH = C_AuctionHouse
+    if AH.GetNumBrowseResults then
+        local ok, n = pcall(AH.GetNumBrowseResults)
+        if ok and type(n) == "number" and not ns.IsSecret(n) then return n end
+    end
+    local ok, results = pcall(AH.GetBrowseResults)
+    if ok and type(results) == "table" then return #results end
+    return 0
+end
+
+function ns.ScanProgress()
+    if not scan.active then return nil end
+    local m = ns.Market()
+    local rows = scan.rows or 0
+    local pct, approx
+    if m.lastRows and m.lastRows > 0 then
+        pct = rows / m.lastRows * 100
+    else
+        pct, approx = (GetTime() - scan.started) / TYPICAL_SECONDS * 100, true
+    end
+    pct = math.max(1, math.min(99, math.floor(pct)))
+    return pct, approx
+end
+
+local function Progress()
+    scan.rows = CountRows()
+    if ns.OnScanProgress then ns.Safe("progreso del escaneo", ns.OnScanProgress) end
+end
+
+local function FinishScan(reason)
+    if not scan.active then return end
+    scan.active = false
+    local AH = C_AuctionHouse
+    local ok, results = pcall(AH.GetBrowseResults)
+    if not ok or type(results) ~= "table" then results = {} end
+    -- cuántas filas trae un escaneo completo: sirve para el % del siguiente
+    if #results >= 50 and (reason == "completo" or reason == "tiempo") then ns.Market().lastRows = #results end
+    local best = {}
+    for _, r in ipairs(results) do
+        local id = r.itemKey and r.itemKey.itemID
+        local p = r.minPrice
+        if id and p and p > 0 and not ns.IsSecret(p) then
+            if not best[id] or p < best[id] then best[id] = p end
+        end
+    end
+    local n, now = 0, time()
+    for id, p in pairs(best) do
+        ns.Observe(id, p, now, "yo")
+        n = n + 1
+    end
+    if n < 50 and reason == "cerrada" then
+        -- has cerrado la subasta a mitad: no es un fallo
+        ns.Print(ns.L("escaneo cancelado: has cerrado la casa de subastas."))
+    elseif n < 50 then
+        ns.Print((ns.L("el escaneo no ha leído casi nada (%d objetos). Prueba otra vez en unos segundos.")):format(n))
+        ns.Log("escaneo", "pocos resultados: " .. n .. " (" .. tostring(reason) .. ")")
+    else
+        local m = ns.Market()
+        table.insert(m.scans, { t = now, n = n, who = "yo" })
+        ns.TrimPrices()
+        ns.Print((ns.L("escaneo terminado: %d objetos con precio. Se comparte solo con tus amigos y tu hermandad.")):format(n))
+        ns.AfterScan()
+    end
+    if ns.OnScanProgress then ns.Safe("progreso del escaneo", ns.OnScanProgress) end
+    ns.RequestRefresh(0.1)
+end
+
+local function MoreResults()
+    if not scan.active then return end
+    local AH = C_AuctionHouse
+    local okF, full = pcall(AH.HasFullBrowseResults)
+    if okF and full then return FinishScan("completo") end
+    local ready = true
+    if AH.IsThrottledMessageSystemReady then
+        local okR, r = pcall(AH.IsThrottledMessageSystemReady)
+        ready = okR and r
+    end
+    if ready then pcall(AH.RequestMoreBrowseResults) end
+end
+
+function ns.StartScan()
+    if scan.active then ns.Print(ns.L("ya estoy escaneando, espera un momento.")); return end
+    if not AHOpen() then ns.Print(ns.L("abre la casa de subastas para escanear.")); return end
+    local AH = C_AuctionHouse
+    if not (AH and AH.SendBrowseQuery and AH.GetBrowseResults) then
+        ns.Print(ns.L("esta versión del juego no deja escanear; uso Auctionator si lo tienes."))
+        return
+    end
+    scan.active, scan.started, scan.lastChange = true, GetTime(), GetTime()
+    local ok, err = pcall(AH.SendBrowseQuery, { searchString = "", sorts = {}, filters = {}, itemClassFilters = {} })
+    if not ok then
+        scan.active = false
+        ns.Log("escaneo", err)
+        ns.Print(ns.L("la subasta no ha aceptado la búsqueda. Espera unos segundos y vuelve a pulsar."))
+        return
+    end
+    ns.Print(ns.L("escaneando toda la subasta... (unos segundos; no cierres la ventana)"))
+    local function Watch()
+        if not scan.active then return end
+        if not AHOpen() then return FinishScan("cerrada") end
+        if GetTime() - scan.started > 90 or GetTime() - scan.lastChange > 15 then return FinishScan("tiempo") end
+        MoreResults()
+        Progress()
+        ns.After(1, Watch)
+    end
+    scan.rows = 0
+    Progress()
+    ns.After(1, Watch)
+    ns.RequestRefresh(0.1)
+end
+
+local function OnBrowse()
+    if not scan.active then return end
+    scan.lastChange = GetTime()
+    MoreResults()
+    if scan.active then Progress() end
+end
+ns.On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", OnBrowse)
+ns.On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", OnBrowse)
+ns.On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", OnBrowse)
+ns.On("AUCTION_HOUSE_BROWSE_FAILURE", function()
+    if scan.active then ns.After(3, MoreResults) end
+end)
+
+-- Abrir y cerrar la subasta: apunta dónde está, vigila los escaneos de Auctionator
+local function PollAuctionator()
+    if not AHOpen() then return end
+    ns.CheckAuctionator()
+    ns.After(5, PollAuctionator)
+end
+ns.On("AUCTION_HOUSE_SHOW", function()
+    local x, y, map = ns.PlayerXY()
+    if x then
+        ns.db.places.ah = ns.db.places.ah or {}
+        ns.db.places.ah[map] = { x = x * 100, y = y * 100, t = time(), side = ns.Faction() == "Alliance" and "A" or "H" }
+    end
+    ns.After(5, PollAuctionator)
+    if ns.OnAuctionShow then ns.OnAuctionShow() end
+end)
+ns.On("AUCTION_HOUSE_CLOSED", function()
+    if scan.active then FinishScan("cerrada") end
+    ns.CheckAuctionator()
+    if ns.OnAuctionClosed then ns.OnAuctionClosed() end
+end)
+
+-- Después de cualquier escaneo: avisa a los compañeros y repinta
+function ns.AfterScan()
+    if ns.Net and ns.Net.Announce then ns.Net.Announce(true) end
+    if ns.RefreshVentas then ns.RefreshVentas() end
+    ns.RequestRefresh(0.2)
+end
+
+-- Subasta más cercana
+function ns.AuctionPoint()
+    local side = ns.Faction() == "Alliance" and "A" or "H"
+    local list = {}
+    for map, p in pairs(ns.db.places.ah or {}) do
+        if p.side == side then list[#list + 1] = { map = map, x = p.x, y = p.y, name = ns.L("Casa de subastas") } end
+    end
+    for _, a in ipairs(ns.AUCTION) do
+        if a.side == side and not (ns.db.places.ah and ns.db.places.ah[a.map]) then
+            list[#list + 1] = { map = a.map, x = a.x, y = a.y, name = ns.Loc(a) }
+        end
+    end
+    local best, bestD
+    for _, pt in ipairs(list) do
+        local d = ns.Distance(pt) or 1e9
+        if not best or d < bestD then best, bestD = pt, d end
+    end
+    return best
+end
+
+---------------------------------------------------------------------------
+-- Consultas
+---------------------------------------------------------------------------
+-- Precio de subasta más reciente: precio, hora, de dónde
+function ns.Price(id)
+    if not id then return nil end
+    local cur = ns.Market().cur[id]
+    if cur then return cur.p, cur.t, cur.s end
+    local p = AuctionatorPrice(id)
+    if p then return p, nil, "Auctionator" end
+    return nil
+end
+
+-- Lo que cuesta conseguir un material: lo más barato entre subasta y vendedor
+function ns.BuyCost(id)
+    local ah = ns.Price(id)
+    local vendor = (ns.db.vendor and ns.db.vendor[id]) or (ns.SeedVendorPrice and ns.SeedVendorPrice(id))
+    if ah and vendor then return math.min(ah, vendor), (vendor <= ah) and "vendedor" or "subasta" end
+    if vendor then return vendor, "vendedor" end
+    if ah then return ah, "subasta" end
+    -- sin datos: lo que suele costar en un vendedor (cuatro veces lo que te da al venderlo)
+    local sell = ns.VendorSell(id)
+    if sell and sell > 0 then return sell * 4, "aprox" end
+    return nil
+end
+
+-- Lo que te dan por venderlo: en subasta (menos el 5%) o al vendedor, lo que sea más
+function ns.SellValue(id)
+    local ah = ns.Price(id)
+    local vendor = ns.VendorSell(id) or 0
+    local net = ah and math.floor(ah * 0.95) or 0
+    if net >= vendor and net > 0 then return net, "subasta" end
+    if vendor > 0 then return vendor, "vendedor" end
+    return nil
+end
+
+-- De quién es un precio, para enseñarlo
+function ns.SourceName(src)
+    if src == "yo" then return ns.L("tuyo") end
+    if src == "semilla" then return ns.L("precios de referencia") end
+    if type(src) == "string" and src:sub(1, 4) == "red:" then return src:sub(5) end
+    return src and tostring(src) or nil
+end
+
+-- ¿Vendo o espero?
+-- Con un precio de hace más de 3 días el consejo sigue saliendo, comparado con la semana anterior a
+-- ese precio, pero marcado como viejo (r.old) con la fecha y de quién es: hay que confirmarlo.
+function ns.Advice(id)
+    local m = ns.Market()
+    local current, t, src = ns.Price(id)
+    if not current then
+        return { code = "none", label = ns.L("Sin precio"), color = "888888", detail = ns.L("No ha salido en ningún escaneo todavía.") }
+    end
+    local old = t and time() - t > 3 * DAY or false
+    local today = math.floor((old and t or time()) / DAY)
+    local past, recent, older = {}, {}, {}
+    for d, p in pairs(m.days[id] or {}) do
+        local age = today - d
+        if age >= 1 and age <= 7 then past[#past + 1] = p end
+        if age >= 0 and age <= 3 then recent[#recent + 1] = p elseif age > 3 and age <= 10 then older[#older + 1] = p end
+    end
+    local normal = ns.Median(past)
+    local r = { current = current, normal = normal, points = #past, t = t, src = src, old = old }
+    local function Done()
+        if old then
+            r.detail = (r.detail or "") .. "\n" .. (ns.L("Ojo: precio de %s (%s). Puede haber cambiado: escanea antes de vender.")):format(
+                ns.Ago(t), ns.SourceName(src) or "?")
+        end
+        return r
+    end
+    if not normal then
+        r.code, r.label, r.color = "learn", ns.L("Sin historial"), "aaaaaa"
+        r.detail = ns.L("Aún no hay días anteriores con los que comparar.")
+        return Done()
+    end
+    local ratio = current / normal
+    r.ratio = ratio
+    local pct = math.floor((ratio - 1) * 100 + 0.5)
+    local pctText = (pct >= 0 and "+" or "") .. pct .. "%"
+    local few = #past < 3 and ns.L(" (pocos días de datos)") or ""
+    local falling = #recent >= 2 and #older >= 2 and ns.Median(recent) < ns.Median(older) * FALLING
+    if ratio >= HIGH then
+        r.code, r.label, r.color = "sell", ns.L("VENDE"), "40ff40"
+        r.detail = (ns.L("%s sobre lo normal de la semana")):format(pctText) .. few
+    elseif ratio >= LOW then
+        r.code, r.label, r.color = "ok", ns.L("Puedes vender"), "ffff40"
+        r.detail = (ns.L("precio normal (%s)")):format(pctText) .. few
+    elseif falling then
+        r.code, r.label, r.color = "some", ns.L("Vende poco"), "ffa040"
+        r.detail = (ns.L("%s, pero lleva días bajando: esperar puede no servir")):format(pctText)
+    else
+        r.code, r.label, r.color = "wait", ns.L("ESPERA"), "ff4040"
+        r.detail = (ns.L("%s bajo lo normal: guárdalo y mira mañana")):format(pctText) .. few
+    end
+    return Done()
+end
+
+-- Cuándo es el último escaneo que conoces (tuyo, de Auctionator o compartido)
+function ns.LastScan()
+    local m = ns.Market()
+    local last = m.scans[#m.scans]
+    local newest = m.newest ~= 0 and m.newest or nil
+    local who = last and last.t >= (newest or 0) and last.who
+        or (newest and (m.newestWho and ns.SourceName(m.newestWho) or ns.L("compartido")))
+    if not newest and ns.SEED and ns.SEED.faction == ns.Faction() then
+        return ns.SEED.time, ns.L("precios de referencia")
+    end
+    return newest, who
+end
+
+---------------------------------------------------------------------------
+-- Importar el historial de los addons anteriores (Plan de Oro, Plan de Forja)
+---------------------------------------------------------------------------
+function ns.ImportOld()
+    local imported = 0
+    local function Take(prices, src)
+        if type(prices) ~= "table" then return end
+        for id, hist in pairs(prices) do
+            if type(id) == "number" and type(hist) == "table" then
+                for _, e in ipairs(hist) do
+                    if type(e) == "table" and e.t and e.p then
+                        ns.Observe(id, e.p, e.t, src)
+                        imported = imported + 1
+                    end
+                end
+            end
+        end
+    end
+    local oro = rawget(_G, "PlanDeOroDB")
+    if type(oro) == "table" and not ns.char.importedOro then
+        Take(oro.prices, "Plan de Oro")
+        ns.char.importedOro = true
+    end
+    local forja = rawget(_G, "PlanDeForjaDB")
+    if type(forja) == "table" and not ns.char.importedForja then
+        Take(forja.prices or forja.history, "Plan de Forja")
+        ns.char.importedForja = true
+    end
+    if imported > 0 then ns.Print((ns.L("he traído %d precios de tus addons anteriores.")):format(imported)) end
+end

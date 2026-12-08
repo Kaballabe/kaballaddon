@@ -1,0 +1,44 @@
+name: Algo no funciona
+description: Un error, algo que sale mal o una ventana que no se comporta como debería.
+title: "[Error] "
+labels: ["error"]
+body:
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: ¿En qué parte?
+      options:
+        - Kaballaddon (núcleo, ventana /kb, novedades, versiones)
+        - Plan de Oficios
+        - Plan de Encargos
+        - Plan de Misiones
+        - Plan de Mazmorra
+        - Plan de Equipo
+        - Instalador / Desinstalador
+        - No lo sé
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: La ves en /kb (arriba de la ventana) o en /kb versiones.
+      placeholder: "1.7.1"
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué ha pasado?
+      description: Qué hacías, qué esperabas y qué salió. Con capturas si puedes.
+    validations:
+      required: true
+  - type: textarea
+    id: informe
+    attributes:
+      label: Informe del addon (si puedes)
+      description: Escribe /kb informe en el juego y pega aquí lo que salga (o /oficios informe para Plan de Oficios). Si salió un error de Lua, pégalo también.
+      render: text
+  - type: input
+    id: personaje
+    attributes:
+      label: Personaje / idioma del juego
+      placeholder: "Seladrin, español (esES)"

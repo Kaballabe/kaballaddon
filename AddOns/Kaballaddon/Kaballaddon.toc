@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: |cffd4a017Kaballaddon|r
+## Notes-esES: El addon de la hermandad Kaballabe: un solo addon con todos los módulos, novedades de cada versión y aviso cuando sale una versión nueva.
+## Notes-esMX: El addon de la hermandad Kaballabe: un solo addon con todos los módulos, novedades de cada versión y aviso cuando sale una versión nueva.
+## Notes: The Kaballabe guild addon: one addon with every module, release notes for each version and a notice when a new version is out.
+## Author: Seladrin & Claude
+## Version: 1.7.1
+## SavedVariables: KaballaddonDB
+## IconTexture: Interface\AddOns\Kaballaddon\Media\logo
+
+Locale.lua
+Core.lua
+Comm.lua
+Versions.lua
+History.lua
+UI.lua
+Tutorial.lua
+Changelog.lua

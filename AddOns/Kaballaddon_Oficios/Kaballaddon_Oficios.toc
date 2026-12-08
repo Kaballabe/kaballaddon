@@ -1,0 +1,36 @@
+## Interface: 16001
+## Title: |cffd4a017Kaballaddon|r · Plan de Oficios
+## Notes-esES: Módulo de Kaballaddon. Cualquier profesión: qué hacer para subirla o para ganar oro, precios compartidos con amigos y hermandad, ruta de nodos en el mapa, buscador en el mapa y cambio de layer.
+## Notes-esMX: Módulo de Kaballaddon. Cualquier profesión: qué hacer para subirla o para ganar oro, precios compartidos con amigos y hermandad, ruta de nodos en el mapa, buscador en el mapa y cambio de layer.
+## Notes: Kaballaddon module. Any profession: what to do to level it up or make gold, prices shared with friends and guild, node route on the map, map search and layer change.
+## Author: Seladrin & Claude
+## Version: 4.4.0
+## Dependencies: Kaballaddon
+## OptionalDeps: PlanDeOficios, Auctionator, TomTom, LayerSwap
+## SavedVariables: KbOficiosDB
+## SavedVariablesPerCharacter: KbOficiosChar
+## IconTexture: Interface\Icons\Trade_BlackSmithing
+
+Locale.lua
+Core.lua
+Data.lua
+Seed.lua
+SeedClassic.lua
+SeedSkin.lua
+SeedFarm.lua
+SeedCraft.lua
+Craft.lua
+Profs.lua
+Prices.lua
+Net.lua
+Layer.lua
+Nodes.lua
+Skin.lua
+Farm.lua
+Disenchant.lua
+GuildCraft.lua
+Search.lua
+Filter.lua
+Plan.lua
+UI.lua
+Module.lua

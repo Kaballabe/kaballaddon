@@ -1,0 +1,17 @@
+# Código del addon: siempre LF en el repositorio.
+*.lua   text eol=lf
+*.toc   text eol=lf
+*.md    text eol=lf
+*.py    text eol=lf
+*.yml   text eol=lf
+
+# Instalador para Windows: siempre CRLF (si no, Instalar.bat falla).
+*.bat   text eol=crlf
+*.ps1   text eol=crlf
+
+# Dibujos e imágenes: binarios, que Git no los toque.
+*.tga   binary
+*.blp   binary
+*.png   binary
+*.jpg   binary
+*.zip   binary

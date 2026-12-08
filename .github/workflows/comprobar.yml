@@ -1,0 +1,34 @@
+name: Comprobar
+
+# En cada propuesta de cambio (pull request) y en cada cambio que entra en main:
+# comprueba el addon y deja un zip de prueba para instalarlo antes de aprobar.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Lua 5.1 (la del juego)
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
+
+      - name: Comprobar el addon
+        run: python3 tools/comprobar.py
+
+      - name: Hacer el zip de prueba
+        run: python3 tools/empaquetar.py dist
+
+      - name: Guardar el zip de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kaballaddon-prueba-${{ github.event.pull_request.number && format('PR{0}', github.event.pull_request.number) || github.ref_name }}
+          path: dist/*.zip
+          retention-days: 14

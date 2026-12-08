@@ -1,0 +1,376 @@
+-- Kaballaddon · Plan de Oficios: se presenta al núcleo de Kaballaddon (novedades, versiones, menú y /kb oficios).
+local ADDON, ns = ...
+local K = Kaballaddon
+if not K then return end
+
+local function Open()
+    if ns.oldRunning then K.AskReload() return end
+    if ns.ToggleJournal then ns.ToggleJournal() end
+end
+
+K.RegisterModule({
+    key = "oficios",
+    title = "Plan de Oficios",
+    folder = ADDON,
+    version = ns.VERSION,
+    icon = "Interface\\Icons\\Trade_BlackSmithing",
+    open = Open,
+    -- para otros módulos (Plan de Encargos, Plan de Equipo): mis profesiones, si sé hacer un objeto y
+    -- qué piezas de equipo puedo fabricar o aprender
+    gear = function(accept) return ns.GearRecipes(accept) end,
+    -- y qué piezas de equipo sabe hacer alguien de la hermandad (y quién)
+    guildGear = function(accept) return ns.GuildGear(accept) end,
+    guildCrafters = function(id) return ns.GuildCrafters(id) end,
+    -- y todas las que se fabrican en el juego (con su precio en la subasta)
+    allGear = function(accept) return ns.AllGearRecipes(accept) end,
+    profs = function()
+        local t = {}
+        for line, p in pairs(ns.profs or {}) do t[line] = p.rank or 0 end
+        return t
+    end,
+    knows = function(line, name)
+        local book = ns.char and ns.char.recipes and ns.char.recipes[line]
+        if not book or not next(book) or not name then return nil end
+        if book[name] then return true end
+        local low = name:lower()
+        for recipe in pairs(book) do if type(recipe) == "string" and recipe:lower() == low then return true end end
+        return false
+    end,
+    desc = {
+        "Qué hacer en cada profesión para subirla o ganar oro: dónde recoger, qué fabricar y qué vender, con nodos y ruta en el mapa.",
+        "What to do in each profession to level it or make gold: where to gather, what to craft and sell, with nodes and a route on the map.",
+    },
+    status = function()
+        if ns.oldRunning or not ns.char then return { ns.L("El Plan de Oficios antiguo sigue activo en esta sesión: recarga para usar el módulo.") } end
+        local lines = {}
+        lines[#lines + 1] = ns.L("Objetivo y zonas: ") .. ns.ModeText()
+        lines[#lines + 1] = ns.L("Objetivo de oro: ") .. (ns.char.goal and ns.Money(ns.char.goal) or ns.L("sin objetivo"))
+        local profs = {}
+        for _, p in pairs(ns.profs or {}) do
+            if p.name then profs[#profs + 1] = ("%s %s"):format(p.name, tostring(p.rank or "?")) end
+        end
+        table.sort(profs)
+        if #profs > 0 then lines[#lines + 1] = ns.L("Profesiones: ") .. table.concat(profs, " · ") end
+        local n = ns.GuildCraftCount and ns.GuildCraftCount() or 0
+        if n > 0 then lines[#lines + 1] = (ns.L("Recetas de equipo de la hermandad: de %d compañeros")):format(n) end
+        return lines
+    end,
+    actions = function()
+        if ns.oldRunning or not ns.char then return {} end
+        return {
+            { text = ns.L("Abrir el plan"), func = function() ns.ShowWindow("plan") end,
+                tip = ns.L("Una tarjeta por profesión con lo que toca ahora y sus botones (lo mismo que /oficios).") },
+            { text = ns.L("Tutorial de Plan de Oficios"), func = function() ns.ShowTutorial(1) end },
+            { text = ns.L("Mostrar u ocultar el recuadro"), keepOpen = true, func = function() ns.ToggleTracker() end },
+            { text = ns.MinimapButtonShown() and ns.L("Botón en el minimapa: sí") or ns.L("Botón en el minimapa: no"), keepOpen = true,
+                func = function() ns.ToggleMinimapButton(); K.RefreshMain() end },
+        }
+    end,
+    tutorial = function()
+        if ns.oldRunning or not ns.char then return nil end
+        ns.ShowTutorial(1)
+        return _G.KbOficiosTutorial
+    end,
+    slash = function(msg)
+        if ns.oldRunning then K.AskReload() return end
+        if SlashCmdList.KBOFICIOS then SlashCmdList.KBOFICIOS(msg or "") end
+    end,
+    report = function()
+        if ns.oldRunning then
+            K.Print(ns.L("El Plan de Oficios antiguo sigue activo en esta sesión: recarga para usar el módulo."), "Oficios")
+        elseif ns.Report then
+            ns.Report()
+        end
+    end,
+    menu = function()
+        if ns.oldRunning or not ns.char then return nil end
+        return {
+            { text = ns.L("Abrir el plan"), func = function() ns.ShowWindow("plan") end },
+            { text = ns.L("Opciones"), func = function() ns.ShowWindow("opciones") end },
+            { text = ns.L("Mostrar u ocultar el recuadro"), func = function() ns.ToggleTracker() end },
+            { text = ns.L("Tutorial"), func = function() ns.ShowTutorial(1) end },
+            { text = ns.L("Filtro de recolección (mapa y minimapa)..."), func = function() ns.FilterMenu() end },
+        }
+    end,
+    -- Quien sigue con Plan de Oficios 3.x sin Kaballaddon (para la pestaña Versiones)
+    peers = function()
+        local out = {}
+        if not (ns.db and ns.db.peers) then return out end
+        for name, p in pairs(ns.db.peers) do
+            if p.v and K.CompareVersions(p.v, "4.0.0") < 0 then
+                out[name] = { v = p.v, seen = p.seen, title = K.TitleOf and K.TitleOf("oficios") or "Plan de Oficios" }
+            end
+        end
+        return out
+    end,
+    changelog = {
+        {
+            v = "4.4.0", d = "2026-12-08",
+            items = {
+                { "N", "Encantadores: ¿desencanto o vendo? Para cada arma o armadura verde, azul o morada de tus bolsas compara lo que suele salir al desencantarla (polvo, esencia o fragmento × su precio en la subasta) con lo que te dan al venderla. Lo ves al pasar el ratón por la pieza, en la tarjeta de Encantamiento y en «¿Vendo o espero?» (DESENCANTA).",
+                    "Enchanters: disenchant or sell? For each green, blue or purple weapon or armor in your bags it compares what disenchanting usually gives (dust, essence or shard × its auction price) with what selling it gets you. You see it when hovering the piece, on the Enchanting card and in «Sell or wait?» (DISENCHANT)." },
+                { "M", "Desencantar tiene que ganar por más de un 15% (lo que sale va a suerte). Lo ligado solo se compara con el vendedor, si no llegas a la habilidad te dice cuánta hace falta y, si lo que sale te falta para subir, cuenta lo que te costaría comprarlo.",
+                    "Disenchanting has to win by more than 15% (what you get is random). Bound items are only compared with the vendor, if your skill is too low it tells you how much you need and, if what comes out is what you need to level up, it counts what buying it would cost." },
+                { "M", "La tarjeta de Oro ya no te aconseja vender lo que conviene desencantar.",
+                    "The Gold card no longer tells you to sell what is worth disenchanting." },
+                { "N", "Plan de Equipo usa tus recetas: qué piezas de equipo de tus profesiones sabes hacer o puedes aprender (con dónde y cuánto cuesta).",
+                    "Gear Plan uses your recipes: which gear pieces from your professions you can make or learn (with where and how much)." },
+                { "N", "Cada uno cuenta a la hermandad las piezas de equipo que sabe fabricar (al entrar y al abrir la ventana de su profesión). Se guarda, así que cuentan también los que no están: Plan de Equipo te dice quién te puede hacer cada mejora.",
+                    "Everyone tells the guild which gear pieces they can craft (on login and when opening their profession window). It's saved, so offline members count too: Gear Plan tells you who can make each upgrade for you." },
+            },
+        },
+        {
+            v = "4.3.2", d = "2026-12-08",
+            items = {
+                { "M", "Fuera el botón \"Otra opción\" y la rueda del ratón en el recuadro: el plan te dice una sola cosa, la mejor.",
+                    "The \"Another option\" button and the mouse wheel on the tracker are gone: the plan tells you one thing, the best one." },
+                { "M", "Para abrir la profesión, pulsa el icono de su tarjeta (ya no hay botón \"Abrir la profesión\").",
+                    "To open the profession, click its card's icon (no more \"Open the profession\" button)." },
+                { "A", "El título de la ventana, el botón del minimapa y los menús dicen Profession Plan en inglés.",
+                    "The window title, the minimap button and the menus say Plan de Oficios in Spanish." },
+            },
+        },
+        {
+            v = "4.3.1", d = "2026-12-08",
+            items = {
+                { "M", "Objetivo y zonas se eligen con un punto, como en las opciones del juego: \"Objetivo: (o) Subir ( ) Oro\" y \"Zonas: (o) Seguras ( ) Máximo\". Se ve de un vistazo cuál está puesto.",
+                    "Goal and zones are picked with a dot, like the game's own options: \"Goal: (o) Level up ( ) Gold\" and \"Zones: (o) Safe ( ) Max\". You can tell at a glance which one is on." },
+                { "A", "Ya no sale \"acción bloqueada\" con la ventana: el botón de abrir la profesión ya no la protege (va por encima y se esconde en combate).",
+                    "No more \"action blocked\" with the window: the open-profession button no longer makes it protected (it sits on top and hides in combat)." },
+                { "A", "Cerrar la subasta a mitad de escaneo ya no se apunta como error, ni una ventana de profesión que aún no ha cargado su nombre.",
+                    "Closing the auction house mid-scan is no longer logged as an error, nor a profession window that hasn't loaded its name yet." },
+            },
+        },
+        {
+            v = "4.3.0", d = "2026-12-08",
+            items = {
+                { "N", "Ventana nueva con dos pestañas. Plan: una tarjeta por profesión con su rango, una barra de progreso, qué hacer ahora en grande, el detalle debajo y sus botones (flecha, otra opción, abrir la profesión, buscar en el mapa). Si llegas al tope, la tarjeta se marca en naranja.",
+                    "New window with two tabs. Plan: one card per profession with its rank, a progress bar, what to do now in big letters, the detail below and its buttons (arrow, another option, open the profession, search the map). If you hit the cap, the card turns orange." },
+                { "N", "Opciones: todo lo que estaba en el menú del clic derecho, en un panel con casillas y secciones (objetivo, recuadro, mapa y minimapa, hermandad y layer, herramientas, comandos).",
+                    "Options: everything from the right-click menu, in a panel with checkboxes and sections (goal, box, map and minimap, guild and layer, tools, commands)." },
+                { "M", "El botón del minimapa, el engranaje del recuadro y el clic derecho en el recuadro abren la pestaña Opciones; /oficios abre la pestaña Plan. La lupa sigue siendo el filtro rápido.",
+                    "The minimap button, the box's gear and right-clicking the box open the Options tab; /oficios opens the Plan tab. The magnifier is still the quick filter." },
+            },
+        },
+        {
+            v = "4.2.0", d = "2026-12-08",
+            items = {
+                { "N", "Lupa en el recuadro: eliges qué profesiones salen y qué nodos se ven en el mapa y el minimapa.",
+                    "Magnifier on the box: choose which professions it lists and which nodes show on the map and minimap." },
+                { "N", "Botón en el minimapa con el icono de profesiones: clic abre las opciones, clic derecho muestra u oculta el recuadro. Se quita desde las opciones.",
+                    "Minimap button with the professions icon: click opens the options, right-click shows or hides the box. Turn it off in the options." },
+                { "M", "Las opciones del recuadro van en un engranaje (antes un papel) y el botón de cambiar de layer lleva el logo de Layer-Swap si lo tienes.",
+                    "The box options use a gear (it was a paper) and the change-layer button shows the Layer-Swap logo if you have it." },
+            },
+        },
+        {
+            v = "4.1.3", d = "2026-12-08",
+            items = {
+                { "N", "Eliges qué profesiones salen en el recuadro: clic derecho > Profesiones en el recuadro (también la línea de oro). Se guarda por personaje.",
+                    "Choose which professions the box lists: right-click > Professions in the box (the gold line too). Saved per character." },
+            },
+        },
+        {
+            v = "4.1.2", d = "2026-12-07",
+            items = {
+                { "A", "«¿Vendo o espero?» y los consejos de oro ya no cuentan los objetos ligados (no se pueden vender en la subasta).",
+                    "«Sell or wait?» and the gold advice no longer count soulbound items (they can't go to the auction house)." },
+                { "A", "Aviso de tope de Pesca, Cocina y Primeros auxilios: «Marcar en el mapa» lleva al vendedor del libro de Experto o a quien da la misión de Artesano (antes salía desactivado).",
+                    "Cap warning for Fishing, Cooking and First Aid: «Mark on the map» leads to the vendor of the Expert book or to the giver of the Artisan quest (it used to be disabled)." },
+            },
+        },
+        {
+            v = "4.1.1", d = "2026-12-06",
+            items = {
+                { "A", "Minimapa: la línea de la ruta ya no entra hasta el centro de cada nodo (parecía que en todos había el punto amarillo del juego). Ahora se para en el borde del aro y el centro queda vacío: si ves ahí el punto del rastreo, la planta o la veta está de verdad.",
+                    "Minimap: the route line no longer reaches the centre of each node (it looked like the game's yellow dot was on every one). It now stops at the ring's edge and the centre stays empty: if you see the tracking dot there, the herb or vein is really there." },
+                { "M", "Minimapa: los puntos posibles (que nadie ha recogido aún) son un aro discontinuo y tenue, sin icono, y los aros son más finos para dejar más sitio al punto del juego. Al pasar el ratón te lo recuerda.",
+                    "Minimap: possible spots (nobody has gathered them yet) are a faint dashed ring with no icon, and rings are thinner to leave more room for the game's dot. The tooltip reminds you." },
+                { "M", "Instructor más cercano: si está en el otro continente lo dice («en Kalimdor»), cuenta también los instructores que has visitado (y qué rango enseñan) y conoce a Edward Egan (Herboristería Artesano, Alterac), que la base clásica no trae. /oficios distancia enseña cómo se calcula.",
+                    "Nearest trainer: if it's on the other continent it says so (\"in Kalimdor\"), it also counts trainers you've visited (and the rank they teach) and knows Edward Egan (Artisan Herbalism, Alterac), missing from the classic database. /oficios distancia shows how it's worked out." },
+            },
+        },
+        {
+            v = "4.1.0", d = "2026-12-06",
+            items = {
+                { "N", "Al llegar al tope de una profesión te avisa (en el centro de la pantalla y en una ventana) con el instructor más cercano de tu bando que enseña el siguiente rango, su zona, la distancia y lo que cuesta. Botón «Marcar en el mapa» y, en el recuadro, clic en la línea: flecha al instructor.",
+                    "When a profession hits its cap you get a warning (mid-screen and in a window) with the nearest trainer of your faction for the next rank, the zone, the distance and the cost. \"Mark on the map\" button and, in the tracker, click the line: waypoint to the trainer." },
+                { "N", "Ganar oro fabricando: te dice la mejor receta que tienes y la mejor que puedes tener entre todas las de la profesión para tu nivel, con dónde se aprende (instructor, vendedor, misión, subasta o botín). La línea marca «+ mejor por aprender»; con la rueda la eliges y el clic pone la flecha donde se aprende. Para subir la profesión también cuenta con las recetas que aún no sabes.",
+                    "Making gold by crafting: it tells you the best recipe you have and the best one you can get among all of the profession's recipes for your level, with where to learn it (trainer, vendor, quest, auction house or drop). The line says \"+ better to learn\"; pick it with the mouse wheel and click for a waypoint to where it's learnt. Levelling up also considers recipes you don't know yet." },
+                { "N", "Escaneo de la subasta: el botón y la ventana «¿Vendo o espero?» enseñan el % que lleva.",
+                    "Auction scan: the button and the \"Sell or wait?\" window show the progress %." },
+                { "N", "Botón de la caballa en el mapa grande y en el borde del minimapa: filtro de recolección. Para cada uno: ver todo, solo lo descubierto, solo lo que puedes recoger, solo lo que te interesa o nada. Además: tipos, ocultar lo recogido, tamaño de los iconos y ruta.",
+                    "Mackerel button on the world map and on the minimap edge: gathering filter. For each: show everything, only discovered, only what you can gather, only what you're after, or nothing. Plus: types, hide gathered, icon size and route." },
+                { "M", "Iconos de menas propios, con transparencia (sin el cuadro negro), y las hierbas recortadas en círculo.",
+                    "Custom ore icons with transparency (no black square), and herbs cropped to a circle." },
+                { "M", "En el minimapa los nodos salen como anillos con el centro vacío: se ve debajo el punto amarillo del juego y su cuadro, para saber si de verdad hay algo. Se puede volver a los iconos enteros en el filtro.",
+                    "On the minimap nodes are drawn as hollow rings: you can see the game's yellow dot and its tooltip underneath, to know whether something is really there. You can switch back to full icons in the filter." },
+                { "M", "Rutas más cortas: se quitan los cruces y los zigzags, y los nodos sueltos que obligaban a un desvío enorme quedan fuera (el detalle dice cuántos).",
+                    "Shorter routes: crossings and zigzags are removed, and stray nodes that forced a huge detour are left out (the detail says how many)." },
+            },
+        },
+        {
+            v = "4.0.6", d = "2026-12-06",
+            items = {
+                { "M", "Plan de Encargos usa tus profesiones y recetas de Plan de Oficios: solo te salen los encargos que sabes hacer.",
+                    "Request Plan uses your Profession Plan professions and recipes: you only get requests you know how to make." },
+            },
+        },
+        {
+            v = "4.0.5", d = "2026-12-05",
+            items = {
+                { "A", "Clic en la línea de una profesión que fabrica: abre la ventana con el nombre que tu juego da al hechizo, y si la ventana es de una profesión que no reconoce, lo dice (y sale en /oficios informe) en vez de no hacer nada.",
+                    "Clicking a crafting profession line opens the window using your game's spell name, and if the window belongs to a profession it doesn't recognise, it says so (and shows it in /oficios informe) instead of doing nothing." },
+            },
+        },
+        {
+            v = "4.0.4", d = "2026-12-05",
+            items = {
+                { "A", "Sastrería ya funciona si tu juego la llama Costura (y Desuello si la llama Desollar). Ahora reconoce cada profesión aunque cambie el nombre, las tildes o las mayúsculas.",
+                    "Tailoring now works if your game calls it Costura (and Skinning if it calls it Desollar). Each profession is now recognised whatever its name, accents or capitals." },
+            },
+        },
+        {
+            v = "4.0.3", d = "2026-12-05",
+            items = {
+                { "M", "Con precios de hace más de 3 días ya no sale \"Precio viejo\": sigue diciendo si vender o esperar, marcado con un asterisco, y al pasar el ratón te dice de cuándo es el precio y de quién (tuyo, de un compañero o de referencia).",
+                    "Prices older than 3 days no longer just say \"Old price\": you still get sell or wait, marked with an asterisk, and the tooltip says how old the price is and whose it is (yours, a guildmate's or reference)." },
+                { "M", "El último escaneo compartido dice quién lo hizo.",
+                    "The last shared scan says who did it." },
+            },
+        },
+        {
+            v = "4.0.2", d = "2026-12-05",
+            items = {
+                { "N", "Página de Plan de Oficios en la ventana de Kaballaddon: diario completo, objetivo, zonas, objetivo de oro, recuadro, qué vender, tutorial e informe, a un clic.",
+                    "Profession Plan page in the Kaballaddon window: full journal, goal, zones, gold target, tracker, what to sell, tutorial and report, one click away." },
+                { "M", "El tutorial de Plan de Oficios se abre desde el de Kaballaddon (al cerrarlo vuelves) o desde su página. Al entrar solo sale, en un personaje nuevo, la página de elegir objetivo y zonas.",
+                    "The Profession Plan tutorial opens from the Kaballaddon one (closing it takes you back) or from its page. On login, only new characters get the page to choose goal and zones." },
+                { "M", "El diario, el tutorial y la ventana de qué vender no se abren encima de otras ventanas de Kaballaddon: al abrir una se cierra la otra.",
+                    "The journal, the tutorial and the what-to-sell window no longer open on top of other Kaballaddon windows: opening one closes the other." },
+                { "M", "El diario, el tutorial y la ventana de qué vender tienen el fondo opaco: ya no se transparenta el juego por detrás del texto.",
+                    "The journal, the tutorial and the what-to-sell window have a solid background: the game no longer shows through behind the text." },
+            },
+        },
+        {
+            v = "4.0.1", d = "2026-12-05",
+            items = {
+                { "M", "El tutorial de Plan de Oficios sale en su turno, después del de Kaballaddon y de las novedades, y no todos a la vez.",
+                    "The Profession Plan tutorial shows up in turn, after the Kaballaddon one and the release notes, not all at once." },
+            },
+        },
+        {
+            v = "4.0.0", d = "2026-12-05",
+            items = {
+                { "N", "Plan de Oficios pasa a ser un módulo de Kaballaddon, el addon de la hermandad. Hace lo mismo que la 3.9.1 y sigue entendiéndose con quien tenga Plan de Oficios 3.x.",
+                    "Profession Plan becomes a module of Kaballaddon, the guild addon. It does the same as 3.9.1 and still talks to anyone on Profession Plan 3.x." },
+                { "N", "Tus datos (nodos, precios, recetas, objetivo y ventanas) pasan solos al módulo nuevo la primera vez que entras.",
+                    "Your data (nodes, prices, recipes, goal and windows) moves to the new module by itself the first time you log in." },
+                { "N", "Si el Plan de Oficios antiguo sigue activo, se desactiva solo y te pide recargar.",
+                    "If the old Profession Plan is still enabled, it gets disabled and you're asked to reload." },
+                { "N", "Desde el botón de Kaballaddon en el minimapa (clic derecho) se abre el diario, el recuadro o el tutorial. /oficios y /kb oficios siguen funcionando.",
+                    "Right-click the Kaballaddon minimap button to open the journal, the tracker or the tutorial. /oficios and /kb oficios still work." },
+            },
+        },
+        {
+            v = "3.9.1", d = "2026-12-05",
+            items = {
+                { "A", "Sastrería, Alquimia y las demás profesiones que fabrican ya leen tus recetas con la ventana de profesiones de Forever. Antes \"abre su ventana una vez\" no cambiaba nunca.",
+                    "Tailoring, Alchemy and the other crafting professions now read your recipes with Forever's profession window. Before, \"open its window once\" never went away." },
+                { "N", "La primera vez, clic en la línea de la profesión para leer las recetas: sale \"leídas N recetas\" en el chat. Después, el clic abre la profesión con la receta recomendada ya elegida.",
+                    "The first time, click the profession's line to read its recipes: \"read N recipes\" shows in chat. After that, the click opens the profession with the recommended recipe selected." },
+                { "N", "Página nueva en el tutorial sobre las profesiones que fabrican, y /oficios informe dice cuántas recetas se han leído.",
+                    "New tutorial page about crafting professions, and /oficios report shows how many recipes have been read." },
+            },
+        },
+        {
+            v = "3.9", d = "2026-12-03",
+            items = {
+                { "N", "De dónde sale lo que te falta: barras (de qué mena), hierbas, menas, telas (qué bichos las sueltan), cueros y materiales de encantamiento (qué desencantar), con la mejor zona.",
+                    "Where your missing materials come from: bars (which ore), herbs, ores, cloth (which mobs drop it), leather and enchanting materials (what to disenchant), with the best zone." },
+                { "N", "Encantamiento: qué nivel de verdes desencantar, las 3 zonas donde más caen y su precio en la subasta.",
+                    "Enchanting: which level of greens to disenchant, the 3 zones where they drop most and their auction price." },
+                { "N", "Mayús+clic en una profesión que fabrica: busca en el mapa lo que falta y pone la flecha al sitio más cercano.",
+                    "Shift+click a crafting profession: searches the map for what's missing and points the arrow to the nearest spot." },
+                { "N", "El buscador del mapa encuentra telas, materiales de encantamiento y \"verdes 25\".",
+                    "The map search finds cloth, enchanting materials and \"greens 25\"." },
+            },
+        },
+        {
+            v = "3.8", d = "2026-12-03",
+            items = {
+                { "M", "El tutorial lleva ilustraciones en español y en inglés.", "The tutorial has illustrations in Spanish and English." },
+            },
+        },
+        {
+            v = "3.7", d = "2026-12-03",
+            items = {
+                { "N", "Buscador en el mapa: escribe una hierba, una mena, un cuero o un bicho y te dice las mejores zonas, lo resalta en el mapa y pone la flecha.",
+                    "Map search: type a herb, ore, leather or mob and it shows the best zones, highlights it on the map and sets the arrow." },
+            },
+        },
+        {
+            v = "3.6", d = "2026-12-03",
+            items = {
+                { "N", "Objetivo (subir la profesión u oro) y zonas (seguro o maximizado), por personaje.",
+                    "Goal (level up or gold) and zones (safe or maximized), per character." },
+                { "N", "Desuello en el mapa: qué bichos despellejar, dónde y cuántos hay.", "Skinning on the map: which mobs to skin, where and how many." },
+                { "N", "Tutorial al entrar, hasta que marques \"No volver a mostrar\".", "Tutorial on login, until you tick \"Don't show again\"." },
+            },
+        },
+        {
+            v = "3.5", d = "2026-12-03",
+            items = {
+                { "A", "Los puntos posibles ya se ven en las zonas exploradas del todo (Elwynn, Páramos de Poniente...).",
+                    "Possible spots now show in fully explored zones (Elwynn, Westfall...)." },
+                { "N", "Cuadro al pasar el ratón por un nodo: qué es, qué nivel pide, quién lo descubrió y cuándo.",
+                    "Tooltip on node hover: what it is, the skill it needs, who found it and when." },
+            },
+        },
+        {
+            v = "3.4", d = "2026-12-03",
+            items = {
+                { "N", "Miles de puntos posibles de hierbas y menas desde el primer día, de la base libre de CMaNGOS.",
+                    "Thousands of possible herb and ore spots from day one, from the free CMaNGOS database." },
+            },
+        },
+        {
+            v = "3.3",
+            items = {
+                { "N", "Base de nodos común: los nodos que recoge cualquiera se pasan a todos, también los de gente que no está conectada.",
+                    "Shared node database: nodes anyone gathers are passed on to everyone, even from people who are offline." },
+            },
+        },
+        {
+            v = "3.2.1",
+            items = {
+                { "A", "Ya no sale el aviso de \"acción bloqueada\" al salir del juego.", "No more \"action blocked\" warning when logging out." },
+            },
+        },
+        {
+            v = "3.2",
+            items = {
+                { "N", "Cambio de layer con un clic: avisa a los compañeros de tu zona y te invitan con un botón.",
+                    "One-click layer change: it tells guildmates in your zone and they invite you with one button." },
+            },
+        },
+        {
+            v = "3.1",
+            items = {
+                { "N", "En español o en inglés, según el idioma del juego.", "In Spanish or English, following the game language." },
+            },
+        },
+        {
+            v = "3.0",
+            items = {
+                { "N", "Un solo addon para cualquier profesión, que sustituye a Plan de Oro y Plan de Forja.",
+                    "One addon for any profession, replacing Plan de Oro and Plan de Forja." },
+            },
+        },
+    },
+})
+
+-- Ventanas grandes del módulo: nunca encima de otras de Kaballaddon
+if K.RegisterWindowName then
+    for _, name in ipairs({ "KbOficiosJournal", "KbOficiosTutorial", "KbOficiosVentas" }) do K.RegisterWindowName(name) end
+end

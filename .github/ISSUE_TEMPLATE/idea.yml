@@ -1,0 +1,33 @@
+name: Idea o mejora
+description: Algo nuevo para Kaballaddon o una mejora de un módulo.
+title: "[Idea] "
+labels: ["idea"]
+body:
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: ¿Para qué parte?
+      options:
+        - Kaballaddon (núcleo)
+        - Plan de Oficios
+        - Plan de Encargos
+        - Plan de Misiones
+        - Plan de Mazmorra
+        - Plan de Equipo
+        - Un módulo nuevo
+        - Instalador
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: La idea
+      description: Qué quieres que haga y para qué te serviría en el juego.
+    validations:
+      required: true
+  - type: checkboxes
+    id: quien
+    attributes:
+      label: ¿Quién lo hace?
+      options:
+        - label: Me encargo yo (asígnate esta incidencia para que nadie más la empiece)

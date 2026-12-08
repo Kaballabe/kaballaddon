@@ -1,0 +1,15 @@
+Kaballaddon · Plan de Encargos (módulo)
+=======================================
+
+Tablón de encargos de la hermandad Kaballabe. Necesita Kaballaddon (el núcleo).
+
+- /kb encargos (o /encargos): abre el tablón. También desde la caballa (clic derecho) o la ventana de Kaballaddon.
+- Nuevo encargo: fabricar (con tus materiales, los suyos o a medias), conseguir, mazmorra o ayuda/misión.
+- Cada encargo es un evento del calendario de la hermandad: se ve aunque quien lo pidió no esté conectado.
+  Para publicar, tu rango tiene que poder crear eventos de hermandad.
+- Le sale una ventana solo a quien puede hacerlo (profesión, nivel o a su nombre).
+- Coger = apuntarse al evento. El primero se lo queda; los demás quedan en espera.
+  No te quites del evento a mano: el juego no deja volver a apuntarse. Usa «Soltar» en el tablón.
+- Hecho -> Recibido -> propina (comercio, correo o recordatorio en el próximo buzón).
+
+English: guild request board stored in the guild calendar. /kb encargos opens it.

@@ -1,0 +1,152 @@
+local ADDON = ...
+local ns = PlanDeMisiones
+
+-- Plan de Mazmorra as its own Kaballaddon module (the Kaballabe guild hub). Only with Kaballaddon installed.
+local K = rawget(_G, "Kaballaddon")
+if type(K) ~= "table" or type(K.RegisterModule) ~= "function" then return end
+
+local function Es() return ns.GetLang() == "esES" end
+local function T(es, en) return Es() and es or en end
+local function YesNo(v) return v and T("sí", "yes") or T("no", "no") end
+local function Refresh() if K.RefreshMain then K.RefreshMain() end end
+
+local function OpenDungeons(d)
+    if d and ns.OpenDungeonPlan then ns.OpenDungeonPlan(d) return end
+    if not (ns.DungeonUI and ns.DungeonUI:IsShown()) then ns.ToggleDungeonPlan() end
+end
+
+-- Dungeons that fit your level right now (names in the game's language)
+local function DungeonsForLevel(level)
+    local list, seen = {}, {}
+    for _, d in ipairs(ns.Dungeons or {}) do
+        if not d.soon and level >= d.min and level <= d.max then
+            local name = ns.DungeonName(d)
+            if not seen[name] then
+                seen[name] = true
+                list[#list + 1] = d
+            end
+        end
+    end
+    return list
+end
+
+local function Helper() return ns.HelperSettings and ns.HelperSettings() or {} end
+
+local function Report()
+    local h = Helper()
+    local m = PlanDeMisionesDB.minimapDungeon or {}
+    K.Print((T("versión %s · consejo en tiradas: %s (mejora >= %d%%, respeta al grupo: %s) · calavera: %s (ángulo %d%s) · tutorial visto: %s",
+        "version %s · roll advice: %s (upgrade >= %d%%, respects the group: %s) · skull: %s (angle %d%s) · tutorial seen: %s")):format(
+        ns.DUNGEON_VERSION, YesNo(h.enabled), h.minPct or 0, YesNo(h.party), YesNo(not m.hide), math.floor(m.angle or 0),
+        m.moved and T(", movida", ", moved") or "", YesNo(PlanDeMisionesDB.tutorialDungeonSeen)), "Plan de Mazmorra")
+end
+
+K.RegisterModule({
+    key = "mazmorra", title = "Plan de Mazmorra", folder = ADDON, version = ns.DUNGEON_VERSION,
+    icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
+    atlas = "Dungeon",
+    desc = {
+        "Mazmorras por nivel: si tu grupo encaja, sus misiones, la entrada y el botín que te sirve. Aconseja en las tiradas de botín.",
+        "Dungeons by level: whether your party fits, their quests, the entrance and the loot that suits you. Advice on loot rolls.",
+    },
+    status = function()
+        local level = UnitLevel("player") or 1
+        local d = DungeonsForLevel(level)
+        local names = {}
+        for _, x in ipairs(d) do names[#names + 1] = ns.DungeonName(x) end
+        local h = Helper()
+        return {
+            (T("Para tu nivel (%d): %s", "For your level (%d): %s")):format(level, #names > 0 and table.concat(names, ", ") or T("ninguna", "none")),
+            (T("Consejo en tiradas de botín: %s", "Loot roll advice: %s")):format(h.enabled and
+                ((T("sí, Necesidad si mejora %d%% o más", "yes, Need if it improves %d%% or more")):format(h.minPct or 0)) or T("no", "no")),
+        }
+    end,
+    actions = function()
+        local h = Helper()
+        local list = {
+            { text = T("Abrir Plan de Mazmorra", "Open Dungeon Plan"), func = function() OpenDungeons() end },
+            { text = T("Tutorial de Plan de Mazmorra", "Dungeon Plan tutorial"), func = function() ns.ShowDungeonTutorial(1) end },
+        }
+        list[#list + 1] = { text = T("Consejo en tiradas: ", "Roll advice: ") .. YesNo(h.enabled), keepOpen = true,
+            func = function()
+                Helper().enabled = not Helper().enabled
+                Refresh()
+            end,
+            tip = T("Pone NECESIDAD, CODICIA o PASAR encima de la ventana de tirada de botín. Solo aconseja.",
+                "Labels the loot roll window NEED, GREED or PASS. Advice only.") }
+        list[#list + 1] = { text = T("Botón en el minimapa: ", "Minimap button: ") .. YesNo(not (PlanDeMisionesDB.minimapDungeon or {}).hide), keepOpen = true,
+            func = function()
+                ns.SetDungeonMinimapShown((PlanDeMisionesDB.minimapDungeon or {}).hide and true or false)
+                Refresh()
+            end }
+        return list
+    end,
+    tutorial = function() return ns.ShowDungeonTutorial(1) end,
+    open = function() OpenDungeons() end,
+    slash = function(msg) SlashCmdList.PLANDEMISIONES("mazmorra " .. (msg or "")) end,
+    report = Report,
+    menu = function()
+        return { { text = T("Plan de Mazmorra", "Dungeon Plan"), func = function() OpenDungeons() end } }
+    end,
+    changelog = {
+        {
+            v = "1.7.5", d = "2026-12-08",
+            items = {
+                { "M", "Las cadenas de misiones ya no llevan línea de título: cada paso va debajo del anterior, con sangría, y se entiende solo con verlo.",
+                    "Quest chains no longer have a title line: each step sits below the previous one, indented, and it reads at a glance." },
+            },
+        },
+        {
+            v = "1.7.4", d = "2026-12-08",
+            items = {
+                { "M", "Las misiones de una cadena salen juntas: una línea «Cadena de N misiones · faltan M» y debajo cada paso en orden, con sangría. También los pasos de antes que se hacen fuera de la mazmorra y aún no has hecho («antes de la mazmorra»).",
+                    "Quests of a chain show together: a «Chain of N quests · M left» line and each step below it in order, indented. Also the earlier steps done outside the dungeon that you haven't done yet («before the dungeon»)." },
+            },
+        },
+        {
+            v = "1.7.3", d = "2026-12-08",
+            items = {
+                { "M", "En su página de Kaballaddon, \"Calavera del minimapa\" pasa a llamarse \"Botón en el minimapa\".",
+                    "On its Kaballaddon page, \"Minimap skull\" is now \"Minimap button\"." },
+            },
+        },
+        {
+            v = "1.7.2", d = "2026-12-08",
+            items = {
+                { "M", "Usa el icono de mazmorra del mapa del juego (en su botón del minimapa, la ventana y Kaballaddon).",
+                    "Uses the game's map dungeon icon (on its minimap button, its window and Kaballaddon)." },
+            },
+        },
+        {
+            v = "1.7.1", d = "2026-12-07",
+            items = {
+                { "M", "Plan de Equipo usa su botín para decirte qué mazmorra de tu nivel mejora una pieza; clic en la línea abre aquí la mazmorra.",
+                    "Gear Plan uses its loot to tell you which dungeon for your level improves a piece; clicking the line opens the dungeon here." },
+            },
+        },
+        {
+            v = "1.7.0", d = "2026-12-07",
+            items = {
+                { "N", "Plan de Mazmorra es un módulo propio de Kaballaddon (carpeta PlanDeMazmorra): su página (/kb mazmorra) con las mazmorras de tu nivel y accesos directos, su calavera en el minimapa y /mazmorra. Usa Plan de Misiones por debajo.",
+                    "Dungeon Plan is now its own Kaballaddon module (PlanDeMazmorra folder): its page (/kb mazmorra) with the dungeons for your level and shortcuts, its minimap skull and /mazmorra. It builds on Quest Plan." },
+                { "N", "Tutorial de 3 páginas con dibujos: el gráfico, misiones y botín de cada mazmorra, y el Interesting Drop Helper. Sale una vez al entrar; después, con «? Tutorial» o /mazmorra tutorial.",
+                    "3-page illustrated tutorial: the chart, each dungeon's quests and loot, and the Interesting Drop Helper. Shows once on login; then from «? Tutorial» or /mazmorra tutorial." },
+                { "A", "La calavera del minimapa ya no se pone encima de otros botones: busca un hueco hasta que la muevas tú.",
+                    "The minimap skull no longer sits on top of other buttons: it looks for a free spot until you move it." },
+            },
+        },
+        {
+            v = "1.6.1",
+            items = {
+                { "N", "Interesting Drop Helper: en las tiradas de botín de grupo aconseja Necesidad, Codicia o Pasar con el motivo y resalta el botón (solo aconseja).",
+                    "Interesting Drop Helper: on group loot rolls it advises Need, Greed or Pass with the reason and highlights the button (advice only)." },
+                { "N", "El botín dice de dónde sale: jefe, bicho o misión, con su % cuando se conoce. «Ocultar gráfica» deja solo la ficha de la mazmorra.",
+                    "Loot says where it comes from: boss, mob or quest, with its % when known. «Hide chart» leaves only the dungeon's sheet." },
+                { "N", "Su propia calavera en el minimapa.", "Its own skull on the minimap." },
+            },
+        },
+    },
+})
+
+-- Its window joins the "never two big windows at once" rule (the loot advice settings stay beside it).
+if K.RegisterWindowName then K.RegisterWindowName("PlanDeMisionesDungeonFrame") end

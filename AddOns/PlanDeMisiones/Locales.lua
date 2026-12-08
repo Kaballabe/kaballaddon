@@ -1,0 +1,219 @@
+local ADDON, ns = ...
+
+-- Two languages, switchable in game (button in the window title or /pdm lang es|en).
+local STR = {}
+
+STR.enUS = {
+    CHAIN_STEPS = "Chain: %d steps (%d left)", CHAIN_MORE = "... %d earlier steps",
+    SRC_BOSS = "Boss", SRC_MOB = "Mob", SRC_QUEST = "Quest", SRC_CHANCE_UNKNOWN = "chance unknown",
+    DP_TOGGLE_CHART_HIDE = "Hide chart", DP_TOGGLE_CHART_SHOW = "Show chart", DP_CHOOSE = "Choose a dungeon",
+    HELPER_TITLE = "Interesting Drop Helper", HELPER_BUTTON = "Interesting Drop Helper",
+    HELPER_ON = "ON", HELPER_OFF = "OFF", HELPER_CONFIG = "Settings",
+    HELPER_SUMMARY_PCT = "upgrade >= %d%%", HELPER_SUMMARY_PARTY = "respects the group",
+    QP_DUNGEON_TT = "Dungeon quest: %s", QP_DUNGEON_CLICK = "Click: open the Dungeon Plan with this dungeon.",
+    HELPER_NEED = "NEED", HELPER_GREED = "GREED", HELPER_PASS = "PASS",
+    HELPER_LOADING = "item data still loading", HELPER_CANT_USE = "you can't use it (sell it)",
+    HELPER_NO_STATS = "none of your stats", HELPER_EMPTY_SLOT = "that slot is empty: anything is better",
+    HELPER_UPGRADE = "+%.0f%% over what you wear", HELPER_SMALL = "only +%.0f%% (you asked for %d%%)",
+    HELPER_WORSE = "%.0f%% worse than what you wear", HELPER_USABLE = "useful for you",
+    HELPER_NOT_MAIN_ARMOR = "not your main armor type", HELPER_LATER = "(from level %d)",
+    HELPER_BETTER_FOR = "it suits %s (%s) better", HELPER_LEAVE_FOR = "leave it for %s (%s)",
+    HELPER_OPT_ENABLED = "Advise on group loot rolls", HELPER_OPT_UPGRADE = "Need only if it improves what I wear",
+    HELPER_OPT_MINPCT = "Minimum: +%d%%", HELPER_OPT_PARTY = "Respect the group (better for someone else = Greed / Pass)",
+    HELPER_NOTE = "Only advice: you always choose. It uses the stats ticked for your class in the main window. The label shows on the roll window and in the loot tooltips here.",
+    ADDON_NAME = "Quest Plan", DUNGEON_PLAN = "Dungeon Plan", OPEN_DUNGEON_PLAN = "Dungeon Plan",
+    DP_LEVEL = "Level: %d", DP_MY_LEVEL = "My level", DP_CHECK_PARTY = "Check my party (too low / overleveled)",
+    DP_NEW = "New in Forever", DP_CLASSIC = "Classic", DP_PICK = "Pick a dungeon on the left.",
+    DP_RANGE = "Recommended: %d-%d", DP_MOBS = "Mobs: level %d-%d", DP_ENTRANCE = "Entrance: %s",
+    DP_GO_ENTRANCE = "Entrance (waypoint)", DP_QUESTS = "Quests (%d)", DP_LOOT = "Interesting loot (%d)",
+    DP_NO_QUESTS = "No quests known for this dungeon.", DP_NO_LOOT = "No loot matching your filters (class, armor, stats) in the data.",
+    DP_LOADING = "Reading dungeon data...", DP_REQ = "req. %d", DP_GIVER = "%s - %s",
+    DP_SHARED = "Quests of the whole instance (shared by its wings).",
+    DP_ME = "You", DP_LOW = "%s: too low (%d)", DP_GRAY = "%s: mobs gray, no XP (%d)", DP_PART_GRAY = "%s: some mobs gray (%d)",
+    DP_OK = "everyone fits", DP_NO_PARTY = "You are not in a group: showing only you.",
+    DP_LOOT_FILTERS = "Loot uses the class, armor and stats chosen in the main window.",
+    DP_BOSS = "Boss", DP_ELITE = "Elite", DP_ANNOUNCED = "announced",
+    DP_WHEEL = "Drag the slider to change the level.",
+    DP_HINT_QUEST = "Click: waypoint to the next step (pick up, do or turn in; in chains, the step you are on). Right-click: where it is turned in.",
+    DP_DROPS = "Dropped by: %s", DP_SOURCE = "Ranges: wowforevertalent.com (Blizzard guide / community chart).",
+    WING_GY = "Graveyard", WING_LIB = "Library", WING_ARM = "Armory", WING_CATH = "Cathedral",
+    WING_EAST = "East", WING_WEST = "West", WING_NORTH = "North", WING_LOWER = "Lower", WING_UPPER = "Upper",
+    DP_HINT_ROW = "Click: show quests and loot. Right-click: waypoint to the entrance.", DP_DONE = "done",
+    WING_MAIN = "Main Gate", WING_SERVICE = "Service Entrance",
+    TAB_GEAR = "Gear", TAB_REP = "Reputation", TAB_RARE = "Rare rewards",
+    CLASS = "Class", LEVEL = "Level %d", LEVEL_PICK_TT = "Level to search quests for: yours, or another one to plan ahead or help a friend. - / + change it (Shift: 5 at a time); \"My level\" goes back to yours.", SHOW_AHEAD = "Show next levels", AHEAD_N = "+%d levels",
+    HIDE_GRAY = "Hide gray quests", ONLY_READY = "Only quests available now (no pending chain)",
+    SLOT = "Slot", ARMOR = "Armor", ONLY_UPGRADES = "Only upgrades over what I wear",
+    STATS = "Stats that matter", PRESET = "Class preset", NONE = "None",
+    FACTION = "Faction", ALL_FACTIONS = "All factions", ONLY_USABLE = "Only usable by my class",
+    RARE_BAG = "Bags", RARE_TRINKET = "Trinkets", RARE_PET = "Pets", RARE_MOUNT = "Mounts",
+    RARE_QUALITY = "Rare / Epic quality", RARE_RECIPE = "Recipes / patterns",
+    BAG_DOTS = "Dots on quest items in bags",
+    GROUP_NOW = "Available at your level", GROUP_LEVEL = "Level %d",
+    RESULTS = "%d results", SEARCHING = "Searching...", INDEXING = "Reading Questie database... %d%%",
+    LOADING_ITEMS = "loading %d items from server", NO_QUESTIE = "Questie / QuestieDB is not loaded. Quest Plan needs it for quest data.",
+    NO_RESULTS = "No quests match these filters.",
+    QUEST_LEVEL = "Quest level %d (requires %d)", ZONE = "Zone", STARTS = "Starts", ENDS = "Turn in",
+    REWARDS = "Rewards", REP_REWARDS = "Reputation", PREREQ_MISSING = "Needs a previous quest in the chain",
+    IN_LOG = "In your quest log", CLASS_QUEST = "Class quest", SCORE = "score %s", UPGRADE = "UPGRADE",
+    EQUIPPED_SCORE = "equipped: %s", NOT_LOADED = "loading...",
+    HINT_ROW = "|cff00ff00Click|r: TomTom to the next step (pick up, do or turn in)   |cff00ff00Right-click|r: TomTom to this quest's turn-in",
+    NEXT_LABEL = "Next:", NEXT_TAG = "next", NEXT_STEP_OF = "Step %d/%d:",
+    NEXT_PICKUP = "pick up [%d] %s", NEXT_OBJECTIVE = "[%d] %s is in your log: go do its objectives",
+    NEXT_TURNIN = "[%d] %s is in your log and complete: turn it in",
+    NEXT_NO_OBJECTIVE = "I don't know where its objectives are: arrow to the turn-in instead.",
+    HINT_ICON = "|cff00ff00Shift-click|r: link in chat",
+    WAYPOINT_SET = "Waypoint: %s", WAYPOINT_FAIL = "No map location known. Go to: %s", NO_LOCATION = "No known location for this quest (%s).",
+    NO_TOMTOM = "TomTom not found: using the game's map pin.",
+    STARTED_BY_ITEM = "started by an item: %s",
+    TT_HEADER = "Quest Plan", TT_ACTIVE = "%s (in your log)", TT_NOT_ACTIVE = "%s (you don't have it)",
+    TT_DONE = "%s (completed)", TT_STARTS = "Starts quest: %s", TT_UNKNOWN = "Quest item not linked to any active quest",
+    STANDING = "Your standing: %s %d/%d", STANDING_NONE = "You haven't met this faction yet",
+    FACTION_N = "Faction #%d",
+    LANG_SET = "Language: English", HELP = "/pdm - open/close   /pdm lang es|en   /pdm dots   /pdm questie (quiet Questie)   /pdm reset   /pdm uninstall   /pdm tutorial   /pdm minimap   /pdm dungeon [tutorial|minimap]",
+    RESET_DONE = "Window position and filters reset.", DOTS_ON = "Bag dots enabled.", DOTS_OFF = "Bag dots disabled.",
+    MINIMAP_TT = "Left-click: quest plan\nRight-click: dungeon plan\nDrag: move",
+    MINIMAP_DUNGEON_TT = "Left-click: dungeon plan\nRight-click: quest plan\nDrag: move",
+    TAG_LOG = "in log", TAG_CHAIN = "chain", TAG_CLASS = "class",
+    TAG_OUTSIDE = "before the dungeon", DP_CHAIN_HEAD = "Chain of %d quests · %d left", DP_CHAIN_DONE = "Chain of %d quests · all done",
+    LANG_BUTTON_TT = "Switch language (Español / English)",
+    QUIET_QUESTIE = "Quiet Questie (no icons or tracker)",
+    QUIET_ON = "Questie is now quiet: Quest Plan still uses its data, but its map icons, tracker and minimap button are hidden.",
+    QUIET_OFF = "Questie is back to normal (icons and tracker).",
+    UNINSTALL = "Uninstall",
+    UNINSTALL_TT = "Restores Questie, erases Quest Plan's settings, disables the addon and reloads the interface.",
+    UNINSTALL_ASK = "Uninstall Quest Plan?\n\nQuestie will be restored, Quest Plan's settings erased and the addon disabled; the interface will reload.\n\nTo also delete its files, close the game and run Desinstalar.bat from the zip.",
+    RELOAD_ASK = "Quest Plan: reload the interface now to apply the Questie change?",
+    MINIMAP_ON = "Button shown on the minimap.", MINIMAP_OFF = "Button hidden from the minimap (/pdm minimap brings the spyglass back, /pdm dungeon minimap the skull).",
+    MINIMAP_TT_SOLO = "Click: quest plan\nDrag: move",
+    TUTORIAL = "Tutorial", TUTORIAL_TT = "How it works, page by page.",
+    NO_DUNGEON_ADDON = "Dungeon Plan is not loaded (PlanDeMazmorra folder missing or disabled).",
+}
+
+STR.esES = {
+    CHAIN_STEPS = "Cadena: %d pasos (%d pendientes)", CHAIN_MORE = "... %d pasos anteriores",
+    SRC_BOSS = "Jefe", SRC_MOB = "Bicho", SRC_QUEST = "Misión", SRC_CHANCE_UNKNOWN = "probabilidad desconocida",
+    DP_TOGGLE_CHART_HIDE = "Ocultar gráfica", DP_TOGGLE_CHART_SHOW = "Mostrar gráfica", DP_CHOOSE = "Elige una mazmorra",
+    HELPER_TITLE = "Interesting Drop Helper", HELPER_BUTTON = "Interesting Drop Helper",
+    HELPER_ON = "ON", HELPER_OFF = "OFF", HELPER_CONFIG = "Configurar",
+    HELPER_SUMMARY_PCT = "mejora >= %d%%", HELPER_SUMMARY_PARTY = "respeta al grupo",
+    QP_DUNGEON_TT = "Misión de mazmorra: %s", QP_DUNGEON_CLICK = "Clic: abre el Plan de Mazmorra con esta mazmorra.",
+    HELPER_NEED = "NECESIDAD", HELPER_GREED = "CODICIA", HELPER_PASS = "PASAR",
+    HELPER_LOADING = "datos del objeto cargando", HELPER_CANT_USE = "no lo puedes usar (para vender)",
+    HELPER_NO_STATS = "no tiene ninguno de tus stats", HELPER_EMPTY_SLOT = "esa ranura está vacía: cualquier cosa es mejor",
+    HELPER_UPGRADE = "+%.0f%% sobre lo que llevas", HELPER_SMALL = "solo +%.0f%% (pediste %d%%)",
+    HELPER_WORSE = "%.0f%% peor que lo que llevas", HELPER_USABLE = "te sirve",
+    HELPER_NOT_MAIN_ARMOR = "no es tu tipo de armadura principal", HELPER_LATER = "(desde nivel %d)",
+    HELPER_BETTER_FOR = "le va mejor a %s (%s)", HELPER_LEAVE_FOR = "déjaselo a %s (%s)",
+    HELPER_OPT_ENABLED = "Aconsejar en las tiradas de grupo", HELPER_OPT_UPGRADE = "Necesidad solo si mejora lo que llevo",
+    HELPER_OPT_MINPCT = "Mínimo: +%d%%", HELPER_OPT_PARTY = "Respetar al grupo (si a otro le va mejor = Codicia / Pasar)",
+    HELPER_NOTE = "Solo aconseja: tú eliges siempre. Usa los stats marcados para tu clase en la ventana principal. La etiqueta sale en la ventana de tirada y en los tooltips del botín de aquí.",
+    ADDON_NAME = "Plan de Misiones", DUNGEON_PLAN = "Plan de Mazmorra", OPEN_DUNGEON_PLAN = "Plan de Mazmorra",
+    DP_LEVEL = "Nivel: %d", DP_MY_LEVEL = "Mi nivel", DP_CHECK_PARTY = "Comprobar mi grupo (muy bajo / superleveleado)",
+    DP_NEW = "Nuevas en Forever", DP_CLASSIC = "Classic", DP_PICK = "Elige una mazmorra a la izquierda.",
+    DP_RANGE = "Recomendado: %d-%d", DP_MOBS = "Bichos: nivel %d-%d", DP_ENTRANCE = "Entrada: %s",
+    DP_GO_ENTRANCE = "Entrada (TomTom)", DP_QUESTS = "Misiones (%d)", DP_LOOT = "Botín interesante (%d)",
+    DP_NO_QUESTS = "No se conocen misiones para esta mazmorra.", DP_NO_LOOT = "Ningún botín de los datos encaja con tus filtros (clase, armadura, stats).",
+    DP_LOADING = "Leyendo datos de mazmorras...", DP_REQ = "req. %d", DP_GIVER = "%s - %s",
+    DP_SHARED = "Misiones de toda la instancia (compartidas entre sus alas).",
+    DP_ME = "Tú", DP_LOW = "%s: nivel bajo (%d)", DP_GRAY = "%s: bichos en gris, sin XP (%d)", DP_PART_GRAY = "%s: algunos bichos en gris (%d)",
+    DP_OK = "todos encajan", DP_NO_PARTY = "No estás en grupo: solo se te comprueba a ti.",
+    DP_LOOT_FILTERS = "El botín usa la clase, armadura y stats elegidos en la ventana principal.",
+    DP_BOSS = "Jefe", DP_ELITE = "Élite", DP_ANNOUNCED = "anunciada",
+    DP_WHEEL = "Arrastra el slider para cambiar el nivel.",
+    DP_HINT_QUEST = "Clic: TomTom al siguiente paso (coger, hacer o entregar; en las cadenas, el paso en el que vas). Clic derecho: dónde se entrega.",
+    DP_DROPS = "Lo suelta: %s", DP_SOURCE = "Rangos: wowforevertalent.com (guía de Blizzard / tabla de la comunidad).",
+    WING_GY = "Cementerio", WING_LIB = "Biblioteca", WING_ARM = "Armería", WING_CATH = "Catedral",
+    WING_EAST = "Este", WING_WEST = "Oeste", WING_NORTH = "Norte", WING_LOWER = "Inferior", WING_UPPER = "Superior",
+    DP_HINT_ROW = "Clic: ver misiones y botín. Clic derecho: TomTom a la entrada.", DP_DONE = "hecha",
+    WING_MAIN = "Puerta principal", WING_SERVICE = "Entrada de servicio",
+    TAB_GEAR = "Equipo", TAB_REP = "Reputación", TAB_RARE = "Recompensas raras",
+    CLASS = "Clase", LEVEL = "Nivel %d", LEVEL_PICK_TT = "Nivel para el que buscar misiones: el tuyo u otro, para ir adelantando o ayudar a un amigo. - / + lo cambian (Mayús: de 5 en 5); \"Mi nivel\" vuelve al tuyo.", SHOW_AHEAD = "Mostrar próximos niveles", AHEAD_N = "+%d niveles",
+    HIDE_GRAY = "Ocultar misiones grises", ONLY_READY = "Solo disponibles ya (sin cadena pendiente)",
+    SLOT = "Ranura", ARMOR = "Armadura", ONLY_UPGRADES = "Solo mejoras sobre lo que llevo",
+    STATS = "Stats que me importan", PRESET = "Preset de clase", NONE = "Ninguno",
+    FACTION = "Facción", ALL_FACTIONS = "Todas las facciones", ONLY_USABLE = "Solo usable por mi clase",
+    RARE_BAG = "Bolsas", RARE_TRINKET = "Abalorios", RARE_PET = "Mascotas", RARE_MOUNT = "Monturas",
+    RARE_QUALITY = "Calidad rara / épica", RARE_RECIPE = "Recetas / patrones",
+    BAG_DOTS = "Puntos en objetos de misión de las bolsas",
+    GROUP_NOW = "Disponibles a tu nivel", GROUP_LEVEL = "Nivel %d",
+    RESULTS = "%d resultados", SEARCHING = "Buscando...", INDEXING = "Leyendo base de datos de Questie... %d%%",
+    LOADING_ITEMS = "cargando %d objetos del servidor", NO_QUESTIE = "Questie / QuestieDB no está cargado. Plan de Misiones lo necesita para los datos de misiones.",
+    NO_RESULTS = "Ninguna misión cumple estos filtros.",
+    QUEST_LEVEL = "Misión de nivel %d (requiere %d)", ZONE = "Zona", STARTS = "Empieza", ENDS = "Entrega",
+    REWARDS = "Recompensas", REP_REWARDS = "Reputación", PREREQ_MISSING = "Necesitas una misión previa de la cadena",
+    IN_LOG = "En tu registro de misiones", CLASS_QUEST = "Misión de clase", SCORE = "puntos %s", UPGRADE = "MEJORA",
+    EQUIPPED_SCORE = "equipado: %s", NOT_LOADED = "cargando...",
+    HINT_ROW = "|cff00ff00Clic|r: TomTom al siguiente paso (coger, hacer o entregar)   |cff00ff00Clic derecho|r: TomTom a la entrega de esta misión",
+    NEXT_LABEL = "Siguiente:", NEXT_TAG = "siguiente", NEXT_STEP_OF = "Paso %d/%d:",
+    NEXT_PICKUP = "coger [%d] %s", NEXT_OBJECTIVE = "[%d] %s ya la tienes en el registro: ve a hacer sus objetivos",
+    NEXT_TURNIN = "[%d] %s ya la tienes en el registro y completa: entrégala",
+    NEXT_NO_OBJECTIVE = "No sé dónde están sus objetivos: te pongo la flecha a la entrega.",
+    HINT_ICON = "|cff00ff00Mayús+clic|r: enlazar en el chat",
+    WAYPOINT_SET = "Flecha: %s", WAYPOINT_FAIL = "No conozco el mapa. Ve a: %s", NO_LOCATION = "No hay ubicación conocida para esta misión (%s).",
+    NO_TOMTOM = "TomTom no encontrado: uso el marcador del mapa del juego.",
+    STARTED_BY_ITEM = "empieza con un objeto: %s",
+    TT_HEADER = "Plan de Misiones", TT_ACTIVE = "%s (la tienes)", TT_NOT_ACTIVE = "%s (no la tienes)",
+    TT_DONE = "%s (completada)", TT_STARTS = "Empieza la misión: %s", TT_UNKNOWN = "Objeto de misión sin misión activa conocida",
+    STANDING = "Tu reputación: %s %d/%d", STANDING_NONE = "Aún no conoces esta facción",
+    FACTION_N = "Facción #%d",
+    LANG_SET = "Idioma: Español", HELP = "/pdm - abrir/cerrar   /pdm lang es|en   /pdm dots   /pdm questie (Questie discreto)   /pdm reset   /pdm desinstalar   /pdm tutorial   /pdm minimapa   /pdm mazmorra [tutorial|minimapa]",
+    RESET_DONE = "Posición y filtros reiniciados.", DOTS_ON = "Puntos en bolsas activados.", DOTS_OFF = "Puntos en bolsas desactivados.",
+    MINIMAP_TT = "Clic izquierdo: plan de misiones\nClic derecho: plan de mazmorra\nArrastrar: mover",
+    MINIMAP_DUNGEON_TT = "Clic izquierdo: plan de mazmorra\nClic derecho: plan de misiones\nArrastrar: mover",
+    TAG_LOG = "en registro", TAG_CHAIN = "cadena", TAG_CLASS = "clase",
+    TAG_OUTSIDE = "antes de la mazmorra", DP_CHAIN_HEAD = "Cadena de %d misiones · faltan %d", DP_CHAIN_DONE = "Cadena de %d misiones · todas hechas",
+    LANG_BUTTON_TT = "Cambiar idioma (Español / English)",
+    QUIET_QUESTIE = "Questie discreto (sin iconos ni rastreador)",
+    QUIET_ON = "Questie en modo discreto: Plan de Misiones sigue usando sus datos, pero se ocultan sus iconos del mapa, el rastreador y el botón del minimapa.",
+    QUIET_OFF = "Questie vuelve a la normalidad (iconos y rastreador).",
+    UNINSTALL = "Desinstalar",
+    UNINSTALL_TT = "Restaura Questie, borra los ajustes de Plan de Misiones, desactiva el addon y recarga la interfaz.",
+    UNINSTALL_ASK = "¿Desinstalar Plan de Misiones?\n\nSe restaurará Questie, se borrarán los ajustes de Plan de Misiones y se desactivará el addon; la interfaz se recargará.\n\nPara borrar también sus archivos, cierra el juego y ejecuta Desinstalar.bat del zip.",
+    RELOAD_ASK = "Plan de Misiones: ¿recargar la interfaz ahora para aplicar el cambio de Questie?",
+    MINIMAP_ON = "Botón visible en el minimapa.", MINIMAP_OFF = "Botón quitado del minimapa (/pdm minimapa vuelve a sacar el catalejo, /pdm mazmorra minimapa la calavera).",
+    MINIMAP_TT_SOLO = "Clic: plan de misiones\nArrastrar: mover",
+    TUTORIAL = "Tutorial", TUTORIAL_TT = "Cómo funciona, página a página.",
+    NO_DUNGEON_ADDON = "Plan de Mazmorra no está cargado (falta la carpeta PlanDeMazmorra o está desactivado).",
+}
+
+-- Names shown in dropdowns (independent of the client language).
+STR.enUS.CLASSES = { WARRIOR="Warrior", PALADIN="Paladin", HUNTER="Hunter", ROGUE="Rogue", PRIEST="Priest", SHAMAN="Shaman", MAGE="Mage", WARLOCK="Warlock", DRUID="Druid", DEATHKNIGHT="Death Knight", MONK="Monk" }
+STR.esES.CLASSES = { WARRIOR="Guerrero", PALADIN="Paladín", HUNTER="Cazador", ROGUE="Pícaro", PRIEST="Sacerdote", SHAMAN="Chamán", MAGE="Mago", WARLOCK="Brujo", DRUID="Druida", DEATHKNIGHT="Caballero de la Muerte", MONK="Monje" }
+
+STR.enUS.SLOTS = { ANY="Any gear", WEAPON="Any weapon", WEAPON1H="One-hand weapon", WEAPON2H="Two-hand weapon", RANGED="Ranged / relic", OFFHAND="Shield / off-hand", HEAD="Head", NECK="Neck", SHOULDER="Shoulder", BACK="Back", CHEST="Chest", WRIST="Wrist", HANDS="Hands", WAIST="Waist", LEGS="Legs", FEET="Feet", FINGER="Ring", TRINKET="Trinket", BAG="Bag" }
+STR.esES.SLOTS = { ANY="Cualquier equipo", WEAPON="Cualquier arma", WEAPON1H="Arma de una mano", WEAPON2H="Arma de dos manos", RANGED="A distancia / reliquia", OFFHAND="Escudo / mano izquierda", HEAD="Cabeza", NECK="Cuello", SHOULDER="Hombros", BACK="Espalda", CHEST="Pecho", WRIST="Muñecas", HANDS="Manos", WAIST="Cintura", LEGS="Piernas", FEET="Pies", FINGER="Anillo", TRINKET="Abalorio", BAG="Bolsa" }
+
+STR.enUS.STATNAMES = { STR="Strength", AGI="Agility", STA="Stamina", INT="Intellect", SPI="Spirit", AP="Attack power", SP="Spell power", HEAL="Healing", CRIT="Critical", HIT="Hit", MP5="Mana / 5s", DEF="Defense / block", ARMOR="Armor", DPS="Weapon DPS" }
+STR.esES.STATNAMES = { STR="Fuerza", AGI="Agilidad", STA="Aguante", INT="Intelecto", SPI="Espíritu", AP="Poder de ataque", SP="Poder hechizos", HEAL="Sanación", CRIT="Crítico", HIT="Golpe", MP5="Maná / 5s", DEF="Defensa / bloqueo", ARMOR="Armadura", DPS="DPS del arma" }
+
+STR.enUS.ARMORS = { AUTO = "Auto (my class)", [1] = "Cloth", [2] = "Leather", [3] = "Mail", [4] = "Plate", ANY = "Any I can wear" }
+STR.esES.ARMORS = { AUTO = "Auto (mi clase)", [1] = "Tela", [2] = "Cuero", [3] = "Mallas", [4] = "Placas", ANY = "Cualquiera que pueda llevar" }
+
+STR.enUS.STANDINGS = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+STR.esES.STANDINGS = { "Odiado", "Hostil", "Adverso", "Neutral", "Amistoso", "Honorable", "Reverenciado", "Exaltado" }
+
+ns.Strings = STR
+
+function ns.GetLang()
+    -- With Kaballaddon (the guild hub) the language is always its own (/kb idioma, Options page).
+    local K = rawget(_G, "Kaballaddon")
+    if type(K) == "table" and (K.lang == "es" or K.lang == "en") then return K.lang == "es" and "esES" or "enUS" end
+    local lang = PlanDeMisionesDB and PlanDeMisionesDB.lang or "auto"
+    if lang == "esES" or lang == "enUS" then return lang end
+    local client = GetLocale()
+    if client == "esES" or client == "esMX" then return "esES" end
+    return "enUS"
+end
+
+-- ns.L.KEY or ns.L("KEY") -> text in the active language (falls back to English, then the key).
+ns.L = setmetatable({}, {
+    __index = function(_, key)
+        local t = STR[ns.GetLang()]
+        local v = t and t[key]
+        if v == nil then v = STR.enUS[key] end
+        if v == nil then v = key end
+        return v
+    end,
+    __call = function(self, key) return self[key] end,
+})

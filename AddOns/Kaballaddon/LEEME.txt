@@ -1,0 +1,97 @@
+﻿KABALLADDON 1.7.1 (WoW Forever) · el addon de la hermandad Kaballabe
+=====================================================================
+Un solo addon con un módulo por apartado:
+  - Kaballaddon (el núcleo): novedades de cada versión, aviso de versiones nuevas, opciones.
+  - Plan de Oficios 4.4.0: cualquier profesión, nodos en el mapa, precios compartidos, recetas
+    para ganar oro, layer y, si eres encantador, qué vale más desencantar que vender.
+  - Plan de Encargos 1.0.1: el tablón de la hermandad (fabricar, conseguir, ayuda), guardado en
+    el calendario de la hermandad.
+  - Plan de Misiones 1.8.3: las misiones cuyas recompensas te convienen (equipo, reputación,
+    recompensas raras), pasos de las cadenas y puntos en las bolsas.
+  - Plan de Mazmorra 1.7.5: mazmorras por nivel, comprobar el grupo, misiones (las cadenas,
+    juntas) y botín de cada mazmorra (jefe, bicho o misión) y consejo en las tiradas de botín
+    (Interesting Drop Helper).
+  - Plan de Equipo 1.1.0: punto lila en la ficha de personaje (C) en la pieza que deberías
+    mejorar (solo la peor, o todas las que están por debajo de la media de tu equipo) y, con
+    Ctrl+clic en una pieza, dónde conseguir una mejora: misiones y mazmorras de tu nivel, lo
+    que puedes fabricar tú (recetas que sabes o que puedes aprender) y lo que te puede hacer
+    alguien de la hermandad (con un clic se lo pides en Plan de Encargos), con flechas ^ - v
+    según suba o baje el % y su propio botón en el minimapa.
+  Plan de Misiones, Plan de Mazmorra y Plan de Equipo los empezó un compañero de la hermandad.
+  Necesitan Questie; Plan de Mazmorra y Plan de Equipo se apoyan en Plan de Misiones (sus filtros
+  de clase, armadura y stats).
+
+INSTALAR (fácil)
+  1. Descomprime el zip entero en cualquier carpeta.
+  2. Doble clic en "Instalar.bat".
+     - Busca el juego solo (si no lo encuentra, te pide la carpeta "_forever_").
+     - Copia las carpetas de AddOns a Interface\AddOns (sustituye las versiones viejas; tus datos
+       están en la carpeta WTF y no se tocan). Borra QuestRadar si estaba.
+     - Si NO tienes Questie, te ofrece descargarlo de su GitHub oficial y lo deja en modo discreto
+       (sin iconos ni rastreador). Si YA lo tienes, no lo toca. Sin Questie, Plan de Misiones y
+       Plan de Mazmorra no se cargan, pero el resto sí.
+     - TomTom es opcional (flecha en pantalla). Si no lo tienes, te ofrece abrir su página.
+  3. Cierra el juego del todo y vuelve a abrirlo (/reload no detecta addons nuevos).
+     Si la lista de AddOns dice "desactualizado", marca "Cargar addons desactualizados".
+
+  Si Windows avisa de "editor desconocido", pulsa "Más información > Ejecutar de todas formas"
+  (el instalador es un script de texto que puedes leer).
+
+INSTALAR (a mano)
+  Copia el contenido de la carpeta "AddOns" del zip en
+    ...\World of Warcraft\_forever_\Interface\AddOns\
+  de forma que queden estas carpetas, cada una con su .toc dentro (sin carpetas dentro de carpetas):
+    Kaballaddon, Kaballaddon_Oficios, Kaballaddon_Encargos, PlanDeOficios, PlanDeMisiones, PlanDeMazmorra,
+    PlanDeEquipo
+  Para Plan de Misiones y Plan de Mazmorra hace falta Questie (CurseForge, WowUp o su GitHub).
+
+AL ENTRAR
+  - Sale el tutorial de Kaballaddon (al final puedes abrir el de cada módulo), después las
+    novedades y después, una sola vez, los tutoriales de Plan de Misiones y Plan de Mazmorra.
+  - Si un módulo no se carga (por ejemplo, falta Questie), su página en /kb dice por qué.
+
+CÓMO SE USA
+  - La caballa del minimapa: clic abre Kaballaddon (una página por módulo); clic derecho, menú
+    de módulos; arrastrar, la mueve. El catalejo (Plan de Misiones) y la calavera (Plan de
+    Mazmorra) también están en el minimapa; se pueden quitar desde sus páginas.
+  - /kb                    Kaballaddon (/kb oficios, /kb encargos, /kb misiones, /kb mazmorra, /kb equipo)
+  - /oficios               Plan de Oficios
+  - /encargos              el tablón de Plan de Encargos
+  - /pdm                   Plan de Misiones (/pdm tutorial, /pdm questie, /pdm minimapa)
+  - /mazmorra              Plan de Mazmorra (/mazmorra tutorial, /mazmorra minimapa)
+  - /equipo                Plan de Equipo (o el botón junto a la cabeza en la ficha de personaje;
+                           Ctrl+clic en una pieza de la ficha: sus mejoras)
+  - /kb tutorial · /kb novedades · /kb versiones · /kb opciones · /kb informe · /kb idioma es|en|auto
+
+DESINSTALAR
+  Cierra el juego y haz doble clic en "Desinstalar.bat". Borra todas las carpetas de Kaballaddon y
+  te pregunta si borrar también los datos guardados (por defecto se quedan). Sobre Questie: si lo
+  instaló Kaballaddon, te ofrece borrarlo; si ya lo tenías, lo deja (te pregunta).
+  Solo un módulo (por ejemplo, Plan de Encargos): en el juego, /kb opciones > Módulos > "Quitar".
+  Lo desactiva y recarga; tus ajustes se guardan y "Volver a poner" lo trae de vuelta.
+
+MISIONES DE QUESTIE ATASCADAS / SIN ICONOS
+  Cierra el juego y haz doble clic en "Reiniciar-Questie.bat": borra solo la configuración de
+  Questie (no tu progreso). Si no se ven las zonas de misión del juego en el mapa, escribe en el
+  chat  /console questPOI 1
+
+=====================================================================
+KABALLADDON 1.7.1 (WoW Forever) · the Kaballabe guild addon - English
+=====================================================================
+One addon with a module per feature: the core, Profession Plan 4.4.0 (professions, nodes, prices, disenchant or sell),
+Request Plan 1.0.1 (guild request board), Quest Plan 1.8.3 (quests whose rewards suit you,
+chain steps, bag dots), Dungeon Plan 1.7.5 (dungeons by level, party check, quests with chains together and loot
+per dungeon, loot roll advice) and Gear Plan 1.1.0 (new: a purple dot on the character sheet on
+the piece to improve; Ctrl+click a piece for quests, dungeons and crafts, yours or a guildmate's, that upgrade it). Quest Plan,
+Dungeon Plan and Gear Plan need Questie; the last two build on Quest Plan.
+
+INSTALL: extract the whole zip and double-click Instalar.bat (finds the game, copies every folder,
+offers Questie from its official GitHub in quiet mode if missing, and TomTom). Then restart the game.
+Manual: copy the contents of the zip's AddOns folder into _forever_\Interface\AddOns.
+
+USE: the minimap mackerel or /kb (/kb misiones, /kb mazmorra, /kb equipo...), /oficios, /encargos, /pdm,
+/mazmorra, /equipo.
+
+UNINSTALL: close the game and run Desinstalar.bat (asks before deleting saved data and Questie).
+Just one module: in game, /kb opciones > Modules > "Remove" (bring it back with "Bring back").
+Stuck Questie quests: Reiniciar-Questie.bat. Missing game quest areas: /console questPOI 1

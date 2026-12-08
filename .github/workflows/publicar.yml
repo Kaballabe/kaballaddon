@@ -1,0 +1,41 @@
+name: Publicar versión
+
+# Al subir una etiqueta vX.Y.Z (por ejemplo v1.8.0) se publica la versión:
+# se comprueba, se hace Kaballaddon-X.Y.Z.zip y se crea la "Release" con las novedades.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Lua 5.1 (la del juego)
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
+
+      - name: Comprobar el addon
+        run: python3 tools/comprobar.py
+
+      - name: La etiqueta coincide con la versión del núcleo
+        run: |
+          V="$(python3 tools/comprobar.py --version)"
+          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::La etiqueta es $GITHUB_REF_NAME pero K.VERSION es $V. Borra la etiqueta y crea v$V."
+            exit 1
+          fi
+          echo "V=$V" >> "$GITHUB_ENV"
+
+      - name: Hacer el zip y las notas
+        run: |
+          python3 tools/empaquetar.py dist
+          python3 tools/empaquetar.py --notas > notas.md
+
+      - name: Crear la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "dist/Kaballaddon-$V.zip" --title "Kaballaddon $V" --notes-file notas.md --latest

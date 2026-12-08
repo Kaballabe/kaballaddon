@@ -1,0 +1,14 @@
+# Zips hechos con tools/empaquetar.py (se publican en Releases, no en el código)
+dist/
+*.zip
+
+# Datos guardados del juego: nunca al repositorio
+WTF/
+SavedVariables/
+
+# Varios
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

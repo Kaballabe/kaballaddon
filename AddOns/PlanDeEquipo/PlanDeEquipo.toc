@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: |cffb84dffPlan de Equipo|r
+## Title-enUS: |cffb84dffGear Plan|r
+## Title-enGB: |cffb84dffGear Plan|r
+## Notes: Marks the equipped piece you should improve (purple dot on the character sheet) and, with Ctrl+click, where to get an upgrade: quests and dungeon loot for your level. Kaballaddon module; uses Plan de Misiones and Plan de Mazmorra.
+## Notes-esES: Marca la pieza equipada que deberías mejorar (punto lila en la ficha de personaje) y, con Ctrl+clic, dónde conseguir una mejora: misiones y botín de mazmorras de tu nivel. Módulo de Kaballaddon; usa Plan de Misiones y Plan de Mazmorra.
+## Notes-esMX: Marca la pieza equipada que deberías mejorar (punto lila en la ficha de personaje) y, con Ctrl+clic, dónde conseguir una mejora: misiones y botín de mazmorras de tu nivel. Módulo de Kaballaddon; usa Plan de Misiones y Plan de Mazmorra.
+## Author: Seladrin & Claude
+## Version: 1.1.0
+## Category: Items
+## IconTexture: Interface\Icons\INV_Chest_Plate06
+## Dependencies: PlanDeMisiones
+## OptionalDeps: PlanDeMazmorra, Kaballaddon, TomTom
+
+Equipo.lua
+UI.lua
+Kaballaddon.lua

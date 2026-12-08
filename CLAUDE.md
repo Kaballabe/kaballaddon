@@ -73,8 +73,9 @@ gh api repos/Kaballabe/kaballaddon/pulls/N                                      
 gh api repos/Kaballabe/kaballaddon/pulls/N/files --jq '.[].filename'                               # archivos
 gh api repos/Kaballabe/kaballaddon/commits/RAMA/check-runs --jq '.check_runs[] | {name,status,conclusion}'
 gh api -X PUT repos/Kaballabe/kaballaddon/pulls/N/merge -f merge_method=squash                     # juntar
-gh api -X DELETE repos/Kaballabe/kaballaddon/git/refs/heads/tu-rama                                # borrar la rama
 ```
+
+Borrar ramas o subir etiquetas tampoco se puede desde Claude: deja la rama tal cual después de juntarla (GitHub la borra sola si está activado *Settings → Automatically delete head branches*; si no, se borra con el botón *Delete branch* de la PR).
 
 ## Revisar la propuesta de otro
 

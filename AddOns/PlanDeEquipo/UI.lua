@@ -342,6 +342,7 @@ end
 ---------------------------------------------------------------------------
 local HEAD_H, NOTE_H, ITEM_H = 22, 18, 36
 local STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
+local GUILD_ICON = "Interface\\GossipFrame\\TabardGossipIcon" -- te la hace alguien de la hermandad
 local PLUS, MINUS = "Interface\\Buttons\\UI-PlusButton-Up", "Interface\\Buttons\\UI-MinusButton-Up"
 
 local function TrendText(kind, newPct, nowPct)
@@ -383,7 +384,8 @@ local function CraftTooltip(c)
             GameTooltip:AddLine((T("Con lo que llevas puedes hacer %d.", "You can make %d with what you carry.")):format(c.canMake), 1, 1, 1)
         end
     else
-        if c.guild and c.guild[1] then
+        local guild = c.guild and c.guild[1]
+        if guild then
             GameTooltip:AddLine(T("Te lo puede hacer alguien de la hermandad:", "A guildmate can make it for you:"), 0.4, 0.8, 1)
             for i, g in ipairs(c.guild) do
                 if i > 6 then
@@ -393,12 +395,12 @@ local function CraftTooltip(c)
                 GameTooltip:AddLine("  " .. E.CrafterText(g), 1, 1, 1)
             end
             if c.source then GameTooltip:AddLine(T("O apréndela tú:", "Or learn it yourself:"), 1, 0.69, 0.25) end
-        end
-        if not (c.guild and c.guild[1]) then
+        else
             GameTooltip:AddLine((T("Puedes aprender la receta (tienes %s).", "You can learn the recipe (you have %s).")):format(c.prof or "?"), 1, 0.69, 0.25, true)
         end
+        -- de dónde sale la receta: solo si es de tu profesión (si solo te la hace otro, no hace falta)
         if c.source and c.source.text then GameTooltip:AddLine(c.source.text, 1, 1, 1, true)
-        elseif not c.source then GameTooltip:AddLine(T("No se sabe dónde se consigue la receta: mira en la subasta o pregunta en la hermandad.", "Where to get the recipe is unknown: check the auction house or ask your guild."), 0.8, 0.8, 0.8, true) end
+        elseif not c.source and not guild then GameTooltip:AddLine(T("No se sabe dónde se consigue la receta: mira en la subasta o pregunta en la hermandad.", "Where to get the recipe is unknown: check the auction house or ask your guild."), 0.8, 0.8, 0.8, true) end
         if (c.skill or 0) > (c.rank or 0) then
             GameTooltip:AddLine((T("Pide %d en %s (tienes %d).", "Needs %d in %s (you have %d).")):format(c.skill, c.prof or "", c.rank or 0), 1, 0.6, 0.25)
         end
@@ -409,8 +411,8 @@ local function CraftTooltip(c)
     elseif c.known then
         GameTooltip:AddLine(T("Clic: abre Plan de Oficios.", "Click: open Profession Plan."), 0.7, 0.7, 0.7)
     elseif c.guild and c.guild[1] then
-        GameTooltip:AddLine(T("Clic: pedirlo en Plan de Encargos.", "Click: request it in Request Plan."), 0.7, 0.7, 0.7)
-        GameTooltip:AddLine((T("Mayús+clic: susurrar a %s.", "Shift+click: whisper %s.")):format(c.guild[1].name), 0.7, 0.7, 0.7)
+        GameTooltip:AddLine(T("Clic: elige a quién pedírsela (encargo en Plan de Encargos o susurro).", "Click: choose who to ask (a request in Request Plan or a whisper)."), 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine((T("Mayús+clic: susurrar a %s.", "Shift+click: whisper %s.")):format(c.guild[1].name or "?"), 0.7, 0.7, 0.7)
         if c.go then GameTooltip:AddLine(T("Clic derecho: flecha a donde se aprende.", "Right-click: waypoint to where it's learnt."), 0.7, 0.7, 0.7) end
     elseif c.go then
         GameTooltip:AddLine(T("Clic: flecha a donde se aprende.", "Click: waypoint to where it's learnt."), 0.7, 0.7, 0.7)
@@ -438,6 +440,39 @@ local function OpenOficios()
     if o and o.open then o.open() end
 end
 
+-- Menú pequeño junto al ratón: { title, text } | { divider } | { text, func }. El moderno del juego si
+-- existe; si no, el clásico.
+local classicMenu
+local function ShowMenu(owner, items)
+    if #items == 0 then return end
+    if MenuUtil and MenuUtil.CreateContextMenu then
+        MenuUtil.CreateContextMenu(owner, function(_, root)
+            for _, it in ipairs(items) do
+                if it.divider then root:CreateDivider()
+                elseif it.title then root:CreateTitle(it.text)
+                else root:CreateButton(it.text, function() it.func() end) end
+            end
+        end)
+        return
+    end
+    if not (UIDropDownMenu_Initialize and ToggleDropDownMenu and UIDropDownMenu_CreateInfo) then return end
+    classicMenu = classicMenu or CreateFrame("Frame", "PlanDeEquipoMenu", UIParent, "UIDropDownMenuTemplate")
+    UIDropDownMenu_Initialize(classicMenu, function(_, level)
+        for _, it in ipairs(items) do
+            local info = UIDropDownMenu_CreateInfo()
+            info.notCheckable = true
+            if it.divider then
+                info.text, info.disabled = "", true
+            else
+                info.text, info.isTitle = it.text, it.title
+                if it.func then info.func = function() it.func() end end
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end, "MENU")
+    ToggleDropDownMenu(1, nil, classicMenu, "cursor", 0, 0)
+end
+
 -- What a row does when clicked (also for followed upgrades)
 local function RowAction(row, button)
     local en = row.entry
@@ -447,7 +482,8 @@ local function RowAction(row, button)
         if c.known then OpenOficios()
         elseif c.nobody then E.AskBoard(c)
         elseif c.guild and c.guild[1] and not (button == "RightButton" and c.go) then
-            E.AskGuildCraft(c, IsShiftKeyDown and IsShiftKeyDown())
+            if IsShiftKeyDown and IsShiftKeyDown() then E.WhisperCrafter(c, c.guild[1])
+            else ShowMenu(row, E.GuildCraftMenu(c)) end
         elseif c.go then c.go()
         else OpenOficios() end
     elseif en.qid then
@@ -489,6 +525,12 @@ local function CreateListRow(parent)
     ib.tex = ib:CreateTexture(nil, "ARTWORK")
     ib.tex:SetAllPoints()
     ib.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    -- te la hace alguien de la hermandad: el icono del tabardo en la esquina
+    ib.guild = ib:CreateTexture(nil, "OVERLAY")
+    ib.guild:SetSize(16, 16)
+    ib.guild:SetPoint("BOTTOMRIGHT", 5, -5)
+    ib.guild:SetTexture(GUILD_ICON)
+    ib.guild:Hide()
     ib:SetScript("OnEnter", function(self)
         if self.data and Kit().ShowItemTooltip then Kit().ShowItemTooltip(self) end
     end)
@@ -1072,6 +1114,12 @@ local function CreateWindow()
                 elseif r.kind == "craft" then
                     en.craftLine = r.prof or T("Fabricado", "Crafted")
                     en.line2 = where .. " · " .. T("fabricado", "crafted") .. (r.prof and (": " .. r.prof) or "")
+                    -- si te la hace alguien de la hermandad: quién, y el mismo clic que en «Fabricado»
+                    local okG, gc = pcall(E.GuildCraftFor, t.id, r)
+                    if okG and gc then
+                        en.craft = gc
+                        en.line2 = en.line2 .. " · |cff66ccff" .. T("Te la hace", "Made by") .. ":|r " .. E.CrafterNames(gc.guild)
+                    end
                 else
                     en.line2 = where
                 end
@@ -1174,7 +1222,12 @@ local function CreateWindow()
                 end
                 -- Crafted
                 local crafts = u.crafts or {}
-                if Section("CRAFT", (T("Fabricado (%d)", "Crafted (%d)")):format(#crafts)) then
+                local fromGuild = 0
+                for _, it in ipairs(crafts) do if E.IsGuildCraft(it.craft) then fromGuild = fromGuild + 1 end end
+                local craftTitle = fromGuild > 0
+                    and (T("Fabricado (%d · %d de la hermandad)", "Crafted (%d · %d from your guild)")):format(#crafts, fromGuild)
+                    or (T("Fabricado (%d)", "Crafted (%d)")):format(#crafts)
+                if Section("CRAFT", craftTitle) then
                     if u.noOficios then Note(T("Plan de Oficios no está cargado.", "Profession Plan is not loaded."))
                     elseif #crafts == 0 then Note(u.craftPending and T("Cargando objetos...", "Loading items...")
                         or T("Nada que sepas hacer, puedas aprender o te haga la hermandad mejora esto.", "Nothing you can make, learn or get from your guild improves this.")) end
@@ -1189,9 +1242,7 @@ local function CreateWindow()
                             status = "|cff9d9d9d" .. T("Nadie aún", "Nobody yet") .. "|r"
                                 .. (c.priceText and (" |cff808080·|r " .. c.priceText) or "") .. " |cffffd100[" .. T("Tablón", "Board") .. "]|r"
                         elseif c.guild and c.guild[1] then
-                            local g = c.guild[1]
-                            local more = #c.guild > 1 and (" |cff808080+" .. (#c.guild - 1) .. "|r") or ""
-                            status = "|cff66ccff" .. T("Hermandad", "Guild") .. ":|r " .. (g.online and "|cff40ff40" or "|cffb0b0b0") .. g.name .. "|r" .. more
+                            status = "|cff66ccff" .. T("Te la hace", "Made by") .. ":|r " .. E.CrafterNames(c.guild)
                         else
                             local what = c.source and c.source.short and (" · " .. c.source.short) or ""
                             local skill = (c.skill or 0) > (c.rank or 0)
@@ -1201,7 +1252,7 @@ local function CreateWindow()
                         entries[#entries + 1] = ItemEntry("craft", inv, it.info, {
                             data = it, craft = c,
                             line2 = "|cffb0b0b0" .. (c.prof or "") .. "|r · " .. status,
-                            trackRec = { inv = inv, kind = "craft", prof = c.prof } })
+                            trackRec = { inv = inv, kind = "craft", prof = c.prof, line = c.line, known = c.known or nil } })
                     end
                 end
             end
@@ -1226,6 +1277,7 @@ local function CreateWindow()
             row.line2:SetText("")
             row.fold:Hide()
             row.icon:Hide()
+            row.icon.guild:Hide()
             row.icon.data = nil
             row.star:Hide()
             row.dp:Hide()
@@ -1244,6 +1296,7 @@ local function CreateWindow()
                     row.icon.tex:SetTexture(info.icon or 134400)
                     if kit.QualityColor then row.icon.border:SetColorTexture(kit.QualityColor(info.quality)) end
                     row.icon:Show()
+                    if E.IsGuildCraft(en.craft) then row.icon.guild:Show() end
                 end
                 local slotEntry = E.byInv and E.byInv[en.inv]
                 local kind, newPct, nowPct

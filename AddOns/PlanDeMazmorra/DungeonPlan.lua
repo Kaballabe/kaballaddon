@@ -169,13 +169,29 @@ function ns.BuildDungeonIndex(onReady)
     end)
 end
 
--- NPCs of a dungeon; wings that share an instance keep the mobs whose level fits the wing.
+-- Bosses whose wing is known: Questie puts every Scarlet Monastery wing in the same zone, and by level
+-- alone a boss like Houndmaster Loksey (34) fits all four wings.
+local BOSS_WING = {
+    [3983] = "SMGY", [4543] = "SMGY", [6488] = "SMGY", [6489] = "SMGY", [6490] = "SMGY",   -- Vishas, Thalnos, Ironspine, Fallen Champion, Azshir
+    [3974] = "SMLIB", [6487] = "SMLIB",                                                    -- Houndmaster Loksey, Arcanist Doan
+    [3975] = "SMARM",                                                                      -- Herod
+    [3976] = "SMCAT", [3977] = "SMCAT", [4542] = "SMCAT",                                  -- Mograine, Whitemane, Fairbanks
+}
+ns.BOSS_WING = BOSS_WING
+
+-- NPCs of a dungeon; wings that share an instance keep the mobs whose level fits the wing
+-- (and the known bosses only in their own wing).
 local function DungeonNpcs(d)
     local all = DI.npcs and DI.npcs[d.area] or {}
     if not d.wing then return all end
     local out = {}
     for _, n in ipairs(all) do
-        if n.max >= d.min - 4 and n.min <= d.max + 2 then out[#out + 1] = n end
+        local wing = BOSS_WING[n.id]
+        if wing then
+            if wing == d.key then out[#out + 1] = n end
+        elseif n.max >= d.min - 4 and n.min <= d.max + 2 then
+            out[#out + 1] = n
+        end
     end
     return out
 end
@@ -735,6 +751,8 @@ local function CreateWindow()
     local help = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
     help:SetSize(70, 18)
     help:SetPoint("TOPRIGHT", -30, -3)
+    F.helpButton, F.titleText = help, title
+    F.titlePoint = { title:GetPoint(1) }
     T(function() help:SetText("? " .. L.TUTORIAL) end)
     help:SetScript("OnClick", function() if ns.ShowDungeonTutorial then ns.ShowDungeonTutorial() end end)
 
@@ -747,6 +765,7 @@ local function CreateWindow()
     if type(lore.text) == "table" then lore.text:SetText("") end
     local loreText = lore:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     loreText:SetPoint("LEFT", lore, "RIGHT", 1, 1)
+    F.loreText = loreText
     T(function() loreText:SetText("|cffe6cc80" .. L.LORE .. "|r") end)
     lore:SetChecked(ns.LoreOn())
     lore:SetScript("OnClick", function(self) ns.SetLore(self:GetChecked() and true or false) end)
@@ -900,12 +919,13 @@ local function CreateWindow()
     T(function() go:SetText(L.DP_GO_ENTRANCE) end)
     go:SetScript("OnClick", function() if F.selected then ns.GoToDungeon(F.selected) end end)
 
-    -- Ask the guild for a group: a group request in Plan de Encargos, filled in
-    local ask = CreateFrame("Button", nil, detail, "UIPanelButtonTemplate")
+    -- Ask the guild for a group: a group request in Plan de Encargos, filled in.
+    -- Small, in the title bar next to the tutorial (the full name is in the tooltip).
+    local ask = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
     F.askButton = ask
-    ask:SetSize(150, 20)
-    ask:SetPoint("TOP", go, "BOTTOM", 0, -4)
-    T(function() ask:SetText(L.DP_ASK_GROUP) end)
+    ask:SetSize(84, 18)
+    ask:SetPoint("RIGHT", F.helpButton, "LEFT", -3, 0)
+    T(function() ask:SetText(ns.GetLang() == "esES" and "Pedir grupo" or "Ask group") end)
     ask:SetScript("OnClick", function() if F.selected then ns.AskDungeonGroup(F.selected) end end)
     ask:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -963,6 +983,17 @@ local function CreateWindow()
             self.status:SetPoint("BOTTOMLEFT", 14, 14)
         end
         self.detail:SetPoint("BOTTOMRIGHT", -12, 34)
+        -- Narrow window: the title moves next to «Lore Accurate» so it does not touch «Pedir grupo»
+        if self.titleText and self.loreText then
+            self.titleText:ClearAllPoints()
+            if shown and self.titlePoint[1] then
+                self.titleText:SetPoint(unpack(self.titlePoint))
+            elseif shown then
+                self.titleText:SetPoint("TOP", 0, -5)
+            else
+                self.titleText:SetPoint("LEFT", self.loreText, "RIGHT", 12, 0)
+            end
+        end
         self.status:SetWidth((shown and (W - DETAIL_X) or W_COLLAPSED) - 24)
         self:RenderChart()
         self:RenderDetail()

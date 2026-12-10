@@ -3,7 +3,7 @@ local ADDON = ...
 local ns = PlanDeMisiones
 local D = ns.Data
 
-ns.EQUIPO_VERSION = "1.2.0"
+ns.EQUIPO_VERSION = "1.3.0"
 ns.EQUIPO_ICON = "Interface\\Icons\\INV_Chest_Plate06"
 
 local E = {}
@@ -17,16 +17,37 @@ local T = E.T
 -- Settings (per character, inside Plan de Misiones' character data)
 ---------------------------------------------------------------------------
 local DEFAULTS = { mode = "WORST", dots = true, weapon = "ALL" } -- weapon: ALL | 1H | 2H (mano derecha)
+-- tablas: collapsed = apartados plegados { QUEST = true, ... }; tracked = mejoras que sigues { [objeto] = {...} }
+local TABLES = { "collapsed", "tracked" }
 
 function E.Settings()
     local c = ns.char
-    if not c then return DEFAULTS end
+    if not c then
+        local d = {}
+        for k, v in pairs(DEFAULTS) do d[k] = v end
+        for _, k in ipairs(TABLES) do d[k] = {} end
+        return d
+    end
     c.equipo = c.equipo or {}
     for k, v in pairs(DEFAULTS) do
         if c.equipo[k] == nil then c.equipo[k] = v end
     end
+    for _, k in ipairs(TABLES) do
+        if type(c.equipo[k]) ~= "table" then c.equipo[k] = {} end
+    end
     return c.equipo
 end
+
+---------------------------------------------------------------------------
+-- Funciones de objetos del juego: en clientes nuevos algunas solo existen dentro de C_Item
+---------------------------------------------------------------------------
+local function ItemFn(name)
+    local ci = rawget(_G, "C_Item")
+    if type(ci) == "table" and type(ci[name]) == "function" then return ci[name] end
+    local g = rawget(_G, name)
+    if type(g) == "function" then return g end
+end
+E.ItemFn = ItemFn
 
 ---------------------------------------------------------------------------
 -- Slots: inventory slot, the search filter that finds items for it, the paper doll button
@@ -44,8 +65,6 @@ E.SLOTS = {
     { inv = 8,  key = "FEET",     button = "CharacterFeetSlot",          g = "FEETSLOT",          es = "Pies",           en = "Feet" },
     { inv = 11, key = "FINGER",   button = "CharacterFinger0Slot",       g = "FINGER0SLOT",       es = "Dedo 1",         en = "Finger 1" },
     { inv = 12, key = "FINGER",   button = "CharacterFinger1Slot",       g = "FINGER1SLOT",       es = "Dedo 2",         en = "Finger 2" },
-    { inv = 13, key = "TRINKET",  button = "CharacterTrinket0Slot",      g = "TRINKET0SLOT",      es = "Abalorio 1",     en = "Trinket 1" },
-    { inv = 14, key = "TRINKET",  button = "CharacterTrinket1Slot",      g = "TRINKET1SLOT",      es = "Abalorio 2",     en = "Trinket 2" },
     { inv = 16, key = "MAINHAND", button = "CharacterMainHandSlot",      g = "MAINHANDSLOT",      es = "Mano derecha",   en = "Main hand" },
     { inv = 17, key = "OFFHAND",  button = "CharacterSecondaryHandSlot", g = "SECONDARYHANDSLOT", es = "Mano izquierda", en = "Off hand" },
     { inv = 18, key = "RANGED",   button = "CharacterRangedSlot",        g = "RANGEDSLOT",        es = "A distancia",    en = "Ranged" },
@@ -103,25 +122,29 @@ function E.ClassFit(stats, classFile)
 end
 
 local function ItemLevel(link)
-    if GetDetailedItemLevelInfo then
-        local ok, l = pcall(GetDetailedItemLevelInfo, link)
+    local detailed = ItemFn("GetDetailedItemLevelInfo")
+    if detailed then
+        local ok, l = pcall(detailed, link)
         if ok and type(l) == "number" and l > 0 then return l end
     end
-    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local get = ItemFn("GetItemInfo")
+    if not get then return nil end
     local ok, name, _, quality, ilvl = pcall(get, link)
     if ok and name then return ilvl end
 end
 
 local function ItemInfo(link)
-    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local get = ItemFn("GetItemInfo")
+    if not get then return nil end
     local ok, name, _, quality, ilvl, _, _, _, _, equipLoc, icon = pcall(get, link)
     if ok and name then return name, quality, ilvl, equipLoc, icon end
 end
 
 -- Where an item goes ("INVTYPE_2HWEAPON"...): GetItemInfoInstant works even before the item is cached
 local function EquipLoc(link)
-    if GetItemInfoInstant then
-        local ok, _, _, _, loc = pcall(GetItemInfoInstant, link)
+    local instant = ItemFn("GetItemInfoInstant")
+    if instant then
+        local ok, _, _, _, loc = pcall(instant, link)
         if ok and loc and loc ~= "" then return loc end
     end
     local _, _, _, loc = ItemInfo(link)
@@ -175,21 +198,37 @@ function E.Evaluate()
         out[#out + 1] = e
     end
     E.Mark(out)
+    E.lastList = out
     return out
 end
 
 -- Una pieza candidata medida igual que el % de la izquierda (nivel de objeto, calidad y si sus stats
 -- son de tu clase), comparada con lo que llevas en ese hueco:
 -- "up" (mejora más de un 3%), "same" (más o menos igual), "down" (empeora). También los dos %.
+-- Valor de una pieza candidata (el mismo que el de lo que llevas puesto). Sin datos del juego aún, usa el
+-- nivel de objeto de Questie. nil si no se sabe.
+function E.ItemValue(info)
+    if not info then return nil end
+    local quality, ilvl
+    local get = ItemFn("GetItemInfo")
+    if get then
+        local ok, name, _, q, l = pcall(get, info.link or info.id)
+        if ok and name then quality, ilvl = q, l end
+    end
+    if not ilvl and info.id and ns.HasQuestie and ns.HasQuestie() then
+        local ok, l = pcall(ns.IGet, info.id, "itemLevel")
+        if ok and type(l) == "number" and l > 0 then ilvl = l end
+    end
+    if not ilvl then return nil end
+    local fit = E.ClassFit(info.stats, PlayerClass())
+    return math.max(1, ilvl + (QUALITY_ADJ[quality or info.quality or 1] or 0)) * (fit and (0.7 + 0.3 * fit) or 0.85)
+end
+
 function E.Trend(info, e)
     if not (info and e) then return nil end
-    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-    local ok, name, _, quality, ilvl = pcall(get, info.link or info.id)
-    if not (ok and name and ilvl) then return nil end
-    local fit = E.ClassFit(info.stats, PlayerClass())
-    local value = math.max(1, ilvl + (QUALITY_ADJ[quality or info.quality or 1] or 0)) * (fit and (0.7 + 0.3 * fit) or 0.85)
-    local avg = (E.average and E.average > 0) and E.average or nil
-    local newPct = avg and math.floor(value / avg * 100 + 0.5) or nil
+    local value = E.ItemValue(info)
+    if not value then return nil end
+    local newPct = math.floor(value / E.Expected(UnitLevel("player")) * 100 + 0.5)
     if e.empty or not e.value or e.value <= 0 then return "up", newPct, nil end
     local nowPct = E.Percent(e)
     local r = value / e.value
@@ -238,10 +277,44 @@ function E.Mark(list)
     for _, e in ipairs(list) do E.byInv[e.slot.inv] = e end
 end
 
--- % of your own average (100 = average), for the window
+-- % of each piece on the same scale as the bar (100 = normal for your level), so its colour means the same
 function E.Percent(e)
-    if not (e and e.value and E.average and E.average > 0) or e.empty then return nil end
-    return math.floor(e.value / E.average * 100 + 0.5)
+    if not (e and e.value) or e.empty then return nil end
+    return math.floor(e.value / E.Expected(UnitLevel("player")) * 100 + 0.5)
+end
+
+-- Cómo va tu equipo comparado con lo normal a tu nivel (la barra de 4 tramos).
+-- Lo normal: una pieza verde de nivel de objeto = tu nivel + 2 con stats de tu clase. Las casillas vacías
+-- (las que cuentan) valen 0. Devuelve el % (100 = lo normal) y el tramo: UNDER, OK, SUPER o GOD.
+E.TIERS = {
+    { key = "UNDER", max = 70,  r = 0.62, g = 0.62, b = 0.62, es = "Flojo",    en = "Under" },
+    { key = "OK",    max = 90,  r = 0.12, g = 1,    b = 0,    es = "Bien",     en = "OK" },
+    { key = "SUPER", max = 105, r = 0,    g = 0.44, b = 0.87, es = "Muy bien", en = "Great" },
+    { key = "GOD",   max = 130, r = 1,    g = 0.5,  b = 0,    es = "Dios",     en = "Godlike" },
+}
+function E.Tier(pct)
+    for _, t in ipairs(E.TIERS) do
+        if (pct or 0) < t.max then return t end
+    end
+    return E.TIERS[#E.TIERS]
+end
+function E.Expected(level)
+    return math.max(1, (level or 1) + 2)
+end
+function E.Rating(list)
+    list = list or E.lastList
+    if not list then return nil end
+    local sum, n = 0, 0
+    for _, e in ipairs(list) do
+        if e.empty then
+            if not e.skip then n = n + 1 end
+        elseif not e.pending and e.value then
+            sum, n = sum + e.value, n + 1
+        end
+    end
+    if n == 0 then return nil end
+    local pct = math.floor(sum / n / E.Expected(UnitLevel("player")) * 100 + 0.5)
+    return pct, E.Tier(pct)
 end
 
 ---------------------------------------------------------------------------
@@ -288,7 +361,7 @@ end
 -- si faltan datos de algún objeto (el juego aún no los ha mandado) y si Plan de Oficios no está.
 -- Lo que se liga al recogerlo (BoP) no te lo puede hacer otro: eso no sale como «hermandad».
 local function BindOnPickup(id)
-    local gi = rawget(_G, "GetItemInfo")
+    local gi = ItemFn("GetItemInfo")
     if not gi then return false end
     local ok, name, _, _, _, _, _, _, _, _, _, _, _, _, bind = pcall(gi, id)
     if not ok or not name then return nil end -- aún no ha llegado
@@ -440,18 +513,243 @@ function E.AskBoard(c)
     end
 end
 
--- done({ quests = {...}, dungeons = { {d=, items={...}}, ... }, noDungeons = bool, crafts = {...} })
+---------------------------------------------------------------------------
+-- Drops: lo que sueltan los bichos fuera de las mazmorras (datos de Questie)
+---------------------------------------------------------------------------
+-- Índice: hueco del objeto -> objetos que suelta algún bicho. Se hace una vez, poco a poco.
+local DROP = { ready = false, building = false, waiting = {}, byLoc = {}, count = 0 }
+E.DROP = DROP
+
+function E.BuildDropIndex(onReady)
+    if DROP.ready then
+        if onReady then onReady() end
+        return
+    end
+    if onReady then DROP.waiting[#DROP.waiting + 1] = onReady end
+    local db = rawget(_G, "LibQuestieDB")
+    local instant = ItemFn("GetItemInfoInstant")
+    if DROP.building then return end
+    if not (ns.HasQuestie and ns.HasQuestie() and db.Item.GetAllIds and instant and ns.RunJob) then
+        DROP.ready, DROP.failed = true, true
+        local waiting = DROP.waiting
+        DROP.waiting = {}
+        for _, fn in ipairs(waiting) do pcall(fn) end
+        return
+    end
+    DROP.building = true
+    local byLoc, count = {}, 0
+    ns.RunJob("equipoDrops", function()
+        local ids = db.Item.GetAllIds()
+        for i = 1, #ids do
+            local id = ids[i]
+            local by = ns.IGet(id, "npcDrops")
+            if type(by) == "table" and by[1] then
+                local ok, _, _, _, loc = pcall(instant, id)
+                if ok and loc and loc ~= "" and D.INV_SLOTS[loc] then
+                    local list = byLoc[loc] or {}
+                    byLoc[loc] = list
+                    list[#list + 1] = id
+                    count = count + 1
+                end
+            end
+            if i % 300 == 0 then coroutine.yield() end
+        end
+    end, function()
+        DROP.byLoc, DROP.count = byLoc, count
+        DROP.ready, DROP.building = true, false
+        local waiting = DROP.waiting
+        DROP.waiting = {}
+        for _, fn in ipairs(waiting) do pcall(fn) end
+    end)
+end
+
+-- Zonas de mazmorra (sus bichos ya salen en «Mazmorras»)
+local dungeonAreas
+local function DungeonAreas()
+    if not dungeonAreas then
+        dungeonAreas = {}
+        for _, d in ipairs(ns.Dungeons or {}) do
+            if d.area then dungeonAreas[d.area] = true end
+        end
+    end
+    return dungeonAreas
+end
+
+local NPC_SCAN = 60   -- de un objeto que sueltan muchos bichos, se miran como mucho estos
+local DROP_MAX = 15   -- se enseñan como mucho estas (las mejores)
+E.DROP_MAX = DROP_MAX
+
+-- El mejor bicho para ir a por un objeto: con % conocido, raro o élite, y de tu nivel
+local function BestDropper(id, by, level, letter)
+    local areas = DungeonAreas()
+    local best, bestScore, valid = nil, nil, 0
+    for i, npcId in ipairs(by) do
+        if i > NPC_SCAN then break end
+        local zone = ns.NGet(npcId, "zoneID") or 0
+        local lo = ns.NGet(npcId, "minLevel") or 0
+        local hi = ns.NGet(npcId, "maxLevel") or lo
+        local friendly = ns.NGet(npcId, "friendlyToFaction")
+        local hostile = not (type(friendly) == "string" and friendly ~= "" and letter and friendly:find(letter, 1, true))
+        if not areas[zone] and hostile and hi > 0 and lo <= level + 5 then
+            valid = valid + 1
+            local rank = ns.NGet(npcId, "rank") or 0
+            local chance = ns.DropChance and ns.DropChance(id, npcId) or nil
+            local sc = (chance or 0) * 10 - math.abs(level - hi) + ((rank == 2 or rank == 4) and 15 or 0) + (rank == 1 and 5 or 0)
+            if not bestScore or sc > bestScore then
+                bestScore = sc
+                best = { id = npcId, name = ns.NGet(npcId, "name"), min = lo, max = hi, rank = rank, chance = chance, zone = zone }
+            end
+        end
+    end
+    return best, valid
+end
+
+-- done(lista, pendientes): las mejoras que sueltan bichos del mundo para este hueco, las mejores primero
+function E.WorldDrops(s, done)
+    E.BuildDropIndex(function()
+        local out, pending = {}, false
+        if DROP.failed then done(out, false, true) return end
+        local over = Over(s)
+        local ctx = ns.BuildContext(over)
+        local level = UnitLevel("player") or 1
+        local locs = D.SLOT_LOCS and D.SLOT_LOCS[ctx.slot]
+        local letter = ns.FactionLetter and ns.FactionLetter() or nil
+        local cands = {}
+        for loc, list in pairs(DROP.byLoc) do
+            if not locs or locs[loc] then
+                for _, id in ipairs(list) do cands[#cands + 1] = id end
+            end
+        end
+        ns.RunJob("equipoDropsSlot", function()
+            for i, id in ipairs(cands) do
+                local req = ns.IGet(id, "requiredLevel") or 0
+                if req <= level + 3 and req >= level - 15 then
+                    local info = ns.GetItem(id)
+                    if not info.stats and not info.link then
+                        pending = true
+                    elseif (info.reqLevel or 1) <= level + 3
+                        and (not ns.SlotMatches or ns.SlotMatches(info, ctx.slot))
+                        and ns.CanUse(ctx.class, info, level, ctx.armorMode) then
+                        local score, equipped, isUp
+                        score = ns.Score(info.stats, ctx.class, ctx.stats)
+                        if score and not (ctx.hasStats and score == 0) then
+                            equipped = D.INV_SLOTS[info.equipLoc] and ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats) or nil
+                            isUp = score > (equipped or 0)
+                        end
+                        do
+                            if isUp then
+                                local by = ns.IGet(id, "npcDrops") or {}
+                                local npc, valid = BestDropper(id, by, level, letter)
+                                if npc then
+                                    out[#out + 1] = { info = info, score = score, equipped = equipped, npc = npc,
+                                        many = #by > 10, droppers = valid }
+                                end
+                            end
+                        end
+                    end
+                end
+                if i % 25 == 0 then coroutine.yield() end
+            end
+        end, function()
+            table.sort(out, function(a, b) return a.score > b.score end)
+            local total = #out
+            for i = #out, DROP_MAX + 1, -1 do out[i] = nil end
+            done(out, pending, false, total)
+        end)
+    end)
+end
+
+-- Flecha al bicho (su primer sitio conocido, mejor en su propia zona)
+function E.GoToNpc(npc)
+    if not npc then return end
+    local spawns = ns.NGet(npc.id, "spawns")
+    if type(spawns) ~= "table" then return end
+    local zone = (type(spawns[npc.zone]) == "table" and spawns[npc.zone][1]) and npc.zone or nil
+    if not zone then
+        for z, list in pairs(spawns) do
+            if type(list) == "table" and list[1] then zone = z break end
+        end
+    end
+    local pt = zone and spawns[zone][1]
+    if not pt then return end
+    local map, x, y = ns.AreaToMap(zone, pt[1], pt[2])
+    if map then ns.SetWaypoint(map, x, y, npc.name or "?") end
+end
+
+function E.NpcZoneName(npc)
+    if not npc then return "" end
+    local spawns = ns.NGet(npc.id, "spawns")
+    local zone = npc.zone
+    if (not zone or zone == 0) and type(spawns) == "table" then
+        for z in pairs(spawns) do zone = z break end
+    end
+    return (zone and ns.ZoneName and ns.ZoneName(zone)) or ""
+end
+
+---------------------------------------------------------------------------
+-- Seguimiento: mejoras que quieres conseguir, guardadas por personaje hasta que te las pones
+-- tracked[objeto] = { inv = hueco, kind = "quest"|"dungeon"|"drop"|"craft", qid, dkey, npc, prof, line, t }
+---------------------------------------------------------------------------
+function E.IsTracked(id) return id and E.Settings().tracked[id] ~= nil end
+
+function E.Track(id, rec)
+    if not id then return end
+    rec.t = time and time() or 0
+    E.Settings().tracked[id] = rec
+end
+
+function E.Untrack(id)
+    if id then E.Settings().tracked[id] = nil end
+end
+
+function E.ToggleTrack(id, rec)
+    if E.IsTracked(id) then E.Untrack(id) else E.Track(id, rec) end
+end
+
+-- Lista ordenada (las más recientes primero): { { id, rec } }
+function E.TrackedList()
+    local out = {}
+    for id, rec in pairs(E.Settings().tracked) do out[#out + 1] = { id = id, rec = rec } end
+    table.sort(out, function(a, b)
+        if (a.rec.t or 0) ~= (b.rec.t or 0) then return (a.rec.t or 0) > (b.rec.t or 0) end
+        return a.id < b.id
+    end)
+    return out
+end
+
+-- Las que ya llevas puestas dejan de seguirse solas. Devuelve cuántas se quitaron.
+function E.PruneTracked()
+    local isEquipped = ItemFn("IsEquippedItem")
+    if not isEquipped then return 0 end
+    local n = 0
+    for id in pairs(E.Settings().tracked) do
+        local ok, on = pcall(isEquipped, id)
+        if ok and on then
+            E.Settings().tracked[id] = nil
+            n = n + 1
+        end
+    end
+    return n
+end
+
+function E.DungeonByKey(key)
+    for _, d in ipairs(ns.Dungeons or {}) do
+        if d.key == key then return d end
+    end
+end
+
+-- done({ quests = {...}, dungeons = { {d=, items={...}}, ... }, noDungeons = bool, drops = {...}, crafts = {...} })
 function E.FindUpgrades(s, done)
     local over = Over(s)
     local level = UnitLevel("player") or 1
-    local result = { quests = {}, dungeons = {} }
+    local result = { quests = {}, dungeons = {}, drops = {} }
     local okc, crafts, craftPending, noOficios = pcall(E.CraftedUpgrades, s)
     if okc then
         result.crafts, result.craftPending, result.noOficios = crafts, craftPending, noOficios
     else
         result.crafts = {}
     end
-    local pendingParts = 2
+    local pendingParts = 3
     local function finish()
         pendingParts = pendingParts - 1
         if pendingParts == 0 then done(result) end
@@ -467,15 +765,29 @@ function E.FindUpgrades(s, done)
     else
         finish()
     end
+    local okd = pcall(E.WorldDrops, s, function(list, pending, noData, total)
+        result.drops, result.dropPending, result.noDrops, result.dropTotal = list, pending, noData, total
+        finish()
+    end)
+    if not okd then
+        result.noDrops = true
+        finish()
+    end
     if ns.DungeonLootFor and ns.BuildDungeonIndex and ns.HasQuestie() then
         ns.BuildDungeonIndex(function()
+            -- wings of one instance share mobs: each item only once (in the first wing that has it)
+            local seen = {}
             for _, d in ipairs(E.DungeonsNear(level)) do
                 local ok, loot = pcall(ns.DungeonLootFor, d, math.max(level, d.min), over)
                 if ok and type(loot) == "table" then
                     local items = {}
                     for _, it in ipairs(loot) do
                         -- como en misiones: nada que pida más de tu nivel +3 para equiparlo
-                        if it.upgrade and (it.info.reqLevel or 1) <= level + 3 then items[#items + 1] = it end
+                        local id = it.info and it.info.id
+                        if it.upgrade and (it.info.reqLevel or 1) <= level + 3 and not (id and seen[id]) then
+                            items[#items + 1] = it
+                            if id then seen[id] = true end
+                        end
                         if #items >= 4 then break end
                     end
                     if #items > 0 then result.dungeons[#result.dungeons + 1] = { d = d, items = items } end
@@ -487,4 +799,39 @@ function E.FindUpgrades(s, done)
         result.noDungeons = true
         finish()
     end
+end
+
+---------------------------------------------------------------------------
+-- /equipo diag: por qué no sale algo (sobre todo «Fabricado»)
+---------------------------------------------------------------------------
+function E.Diag(inv)
+    local K = rawget(_G, "Kaballaddon")
+    local function P(msg)
+        if K and K.Print then K.Print(msg, "Plan de Equipo") else print("Plan de Equipo: " .. msg) end
+    end
+    local s = E.BY_INV[inv or 0]
+    if not s then
+        for _, e in ipairs(E.ordered or E.Evaluate()) do
+            if e.marked then s = e.slot break end
+        end
+        s = s or E.SLOTS[1]
+    end
+    P(("diag %s · %s"):format(ns.EQUIPO_VERSION, E.SlotName(s)))
+    P(("GetItemInfoInstant: %s · C_Item.GetItemInfoInstant: %s · GetItemInfo: %s"):format(
+        tostring(rawget(_G, "GetItemInfoInstant") ~= nil), tostring(type(rawget(_G, "C_Item")) == "table" and C_Item.GetItemInfoInstant ~= nil),
+        tostring(ItemFn("GetItemInfo") ~= nil)))
+    local o = K and K.Module and K.Module("oficios")
+    if not o then P("Plan de Oficios: no cargado") return end
+    local all = function() return true end
+    local function count(fn)
+        if not fn then return "-" end
+        local ok, list = pcall(fn, all)
+        if not ok then return "error: " .. tostring(list) end
+        return type(list) == "table" and #list or "?"
+    end
+    P(("Fabricado sin filtrar: tuyas %s · hermandad %s · nadie aún %s"):format(count(o.gear), count(o.guildGear), count(o.allGear)))
+    local ok, list, pending, noOficios = pcall(E.CraftedUpgrades, s)
+    P(ok and ("Fabricado que mejora %s: %d%s"):format(E.SlotName(s), #list, pending and " (faltan datos de objetos)" or "")
+        or ("Fabricado: error " .. tostring(list)))
+    P(("Drops: índice %s, %d objetos"):format(DROP.ready and (DROP.failed and "sin datos" or "listo") or "sin hacer", DROP.count or 0))
 end

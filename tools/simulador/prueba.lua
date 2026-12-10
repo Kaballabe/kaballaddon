@@ -102,6 +102,57 @@ ns.Equipo.Open()
 W.Advance(2)
 ok(ns.Equipo.UI and ns.Equipo.UI.kbSkinned, "Plan de Equipo con el mismo fondo")
 ok(ns.Equipo.UI.role:GetText():find("Rol"), "Plan de Equipo enseña el rol: " .. tostring(ns.Equipo.UI.role:GetText()))
+do
+    local Eq, F = ns.Equipo, ns.Equipo.UI
+    ok(F.slotButtons and F.slotButtons[1] and F.slotButtons[16] and F.slotButtons[4], "Plan de Equipo: piezas alrededor del muñeco (con camisa)")
+    ok(F.resizeGrip, "Plan de Equipo: esquina para cambiar el tamaño")
+    if F.model then
+        F.model:GetScript("OnMouseWheel")(F.model, 1)
+        ok(F.model.zoom > 0, "Plan de Equipo: la rueda acerca el muñeco")
+        F.model:ResetView()
+        ok(F.model.zoom == 0 and F.model.panX == 0, "Plan de Equipo: el muñeco vuelve a como estaba")
+    end
+    F:SetSize(1200, 700)
+    F.resizeGrip:GetScript("OnMouseUp")(F.resizeGrip)
+    local sz = PlanDeMisionesDB.equipoSize
+    ok(sz and sz[1] == 1200 and sz[2] == 700, "Plan de Equipo: guarda el tamaño")
+    F.resizeGrip:GetScript("OnDoubleClick")(F.resizeGrip)
+    ok(PlanDeMisionesDB.equipoSize == nil and F:GetWidth() == 920, "Plan de Equipo: doble clic vuelve al tamaño normal")
+    -- barra: lo normal a nivel 30 es 32; una lista con piezas de valor 32 da 100 % (Bien)
+    local pct, tier = Eq.Rating({ { value = 32 }, { value = 32 }, { empty = true, skip = true } })
+    ok(pct == 100 and tier.key == "SUPER", "barra: equipo normal para tu nivel = 100 % Muy bien (" .. tostring(pct) .. ")")
+    local _, tOk = Eq.Rating({ { value = 26 } })
+    ok(tOk.key == "OK", "barra: 81 % = Bien")
+    local p2, t2 = Eq.Rating({ { value = 32 }, { empty = true } })
+    ok(t2.key == "UNDER", "barra: una casilla vacía cuenta como 0 (" .. tostring(p2) .. "%)")
+    local _, t3 = Eq.Rating({ { value = 45 } })
+    ok(t3.key == "GOD", "barra: muy por encima = Dios")
+    -- seguir
+    Eq.Track(1234, { inv = 1, kind = "quest", qid = 7 })
+    ok(Eq.IsTracked(1234) and #Eq.TrackedList() == 1, "seguir una mejora")
+    F:Select(1)
+    W.Advance(3)
+    local first = F.listRows[1] and F.listRows[1].entry
+    ok(first and first.section == "TRACK", "«Siguiendo» sale arriba")
+    Eq.ToggleTrack(1234)
+    ok(not Eq.IsTracked(1234), "dejar de seguirla")
+    -- plegar (la base de Questie del simulador no tiene mazmorras: resultado vacío a mano)
+    F.loading, F.upgrades = false, { quests = {}, dungeons = {}, drops = {}, crafts = {} }
+    F:RenderDetail()
+    local quest
+    for _, r in ipairs(F.listRows) do if r:IsShown() and r.entry and r.entry.section == "QUEST" then quest = r end end
+    ok(quest ~= nil, "apartado Misiones con título")
+    if quest then
+        quest:GetScript("OnClick")(quest, "LeftButton")
+        ok(Eq.Settings().collapsed.QUEST, "clic en el título: se pliega y se recuerda")
+        quest:GetScript("OnClick")(quest, "LeftButton")
+        ok(not Eq.Settings().collapsed.QUEST, "otro clic: se despliega")
+    end
+    ok(not Eq.BY_INV[13] and not Eq.BY_INV[14] and Eq.BY_INV[1], "abalorios fuera del Plan de Equipo (no van por stats)")
+    ok(Eq.Tier(80).key == "OK" and Eq.Tier(100).key == "SUPER" and Eq.Tier(120).key == "GOD", "% de cada pieza con los tramos de la barra")
+    local okDiag = pcall(Eq.Diag, 1)
+    ok(okDiag, "/equipo diag sin errores")
+end
 ns.Equipo.UI:Hide()
 
 -- 4. Pedir grupo para una mazmorra

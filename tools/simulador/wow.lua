@@ -214,6 +214,7 @@ _G.C_Container = {
     GetContainerNumSlots = function() return 0 end, GetContainerItemID = function() return nil end,
     GetContainerItemInfo = function() return nil end,
 }
+_G.GetItemInfoInstant = function(id) local it = W.items and W.items[id]; return id, nil, nil, it and it.loc or "", 134400, it and it.class, it and it.subClass end
 _G.C_Item = { GetItemNameByID = function(id) local it = W.items and W.items[id]; return it and it.name end, RequestLoadItemDataByID = function() end }
 _G.C_Calendar = magic()
 _G.C_Club = magic()

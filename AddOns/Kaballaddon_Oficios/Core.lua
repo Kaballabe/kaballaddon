@@ -10,7 +10,7 @@ do
     ns.oldRunning = ok and isLoaded and not rawget(_G, "PlanDeOficios_Migracion") and rawget(_G, "SLASH_PLANDEOFICIOS1") ~= nil
 end
 
-ns.VERSION = "4.5.0"
+ns.VERSION = "4.5.1"
 ns.G = 10000 -- cobre por moneda de oro
 ns.DAY = 86400
 

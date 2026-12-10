@@ -1,24 +1,27 @@
-﻿KABALLADDON 1.8.0 (WoW Forever) · el addon de la hermandad Kaballabe
+﻿KABALLADDON 1.9.0 (WoW Forever) · el addon de la hermandad Kaballabe
 =====================================================================
 Un solo addon con un módulo por apartado:
   - Kaballaddon (el núcleo): novedades de cada versión, aviso de versiones nuevas con enlace de
     descarga (/kb versiones), idioma para todos los módulos, opciones.
-  - Plan de Oficios 4.5.0: cualquier profesión (también Pesca), nodos en el mapa, precios
+  - Plan de Oficios 4.6.0: cualquier profesión (también Pesca), nodos en el mapa, precios
     compartidos, recetas para ganar oro, layer y, si eres encantador, qué vale más desencantar que vender.
+    Pestaña «Oficio en Zona»: dónde subir Minería, Herboristería, Desuello y Pesca y qué misiones
+    hacer allí a la vez.
   - Plan de Encargos 1.1.0: el tablón de la hermandad (fabricar, conseguir, ayuda), guardado en
     el calendario de la hermandad.
-  - Plan de Misiones 1.9.0: las misiones cuyas recompensas te convienen (equipo para tu rol:
+  - Plan de Misiones 1.10.0: las misiones cuyas recompensas te convienen (equipo para tu rol:
     tanque, sanador o DPS; reputación, recompensas raras), pasos de las cadenas, puntos en las
-    bolsas y «Lore Accurate» (solo lo que encaja con tu raza, facción y clase).
-  - Plan de Mazmorra 1.8.0: mazmorras por nivel, comprobar el grupo, misiones (las cadenas,
+    bolsas, «Lore Accurate» (solo lo que encaja con tu raza, facción y clase) y «Mis misiones»
+    (qué hacer con cada misión de tu registro: entregar, hacer, más tarde o abandonar).
+  - Plan de Mazmorra 1.8.1: mazmorras por nivel, comprobar el grupo, misiones (las cadenas,
     juntas), botín de cada mazmorra para tu rol (jefe, bicho o misión), consejo en las tiradas
     de botín, «Lore Accurate» y pedir grupo a la hermandad (Plan de Encargos).
-  - Plan de Equipo 1.2.0: punto lila en la ficha de personaje (C) en la pieza que deberías
-    mejorar (solo la peor, o todas las que están por debajo de la media de tu equipo) y, con
-    Ctrl+clic en una pieza, dónde conseguir una mejora: misiones y mazmorras de tu nivel, lo
-    que puedes fabricar tú (recetas que sabes o que puedes aprender) y lo que te puede hacer
-    alguien de la hermandad (con un clic se lo pides en Plan de Encargos), con flechas ^ - v
-    según suba o baje el % y su propio botón en el minimapa.
+  - Plan de Equipo 1.4.0: tu personaje con el % de cada pieza, una barra con cómo va tu equipo
+    para tu nivel y, para cada pieza, dónde conseguir una mejora: misiones, mazmorras y drops de
+    bichos de tu nivel, lo que puedes fabricar tú (recetas que sabes o que puedes aprender) y lo
+    que te puede hacer alguien de la hermandad (con su icono y su nombre; un clic y se lo pides
+    con un encargo o un susurro). Estrella para seguir las mejoras que quieras, punto lila en la
+    ficha de personaje (C) y su propio botón en el minimapa.
   Plan de Misiones, Plan de Mazmorra y Plan de Equipo los empezó un compañero de la hermandad.
   Necesitan Questie; Plan de Mazmorra y Plan de Equipo se apoyan en Plan de Misiones (sus filtros
   de clase, armadura y stats).
@@ -78,13 +81,14 @@ MISIONES DE QUESTIE ATASCADAS / SIN ICONOS
   chat  /console questPOI 1
 
 =====================================================================
-KABALLADDON 1.8.0 (WoW Forever) · the Kaballabe guild addon - English
+KABALLADDON 1.9.0 (WoW Forever) · the Kaballabe guild addon - English
 =====================================================================
-One addon with a module per feature: the core, Profession Plan 4.5.0 (professions incl. Fishing, nodes, prices, disenchant or sell),
-Request Plan 1.1.0 (guild request board), Quest Plan 1.9.0 (quests whose rewards suit your role,
-chain steps, bag dots, Lore Accurate), Dungeon Plan 1.8.0 (dungeons by level, party check, quests with chains together and loot
-per dungeon, loot roll advice, ask the guild for a group) and Gear Plan 1.2.0 (a purple dot on the character sheet on
-the piece to improve; Ctrl+click a piece for quests, dungeons and crafts, yours or a guildmate's, that upgrade it). Quest Plan,
+One addon with a module per feature: the core, Profession Plan 4.6.0 (professions incl. Fishing, nodes, prices, disenchant or sell,
+and where to level gathering professions with quests on the way), Request Plan 1.1.0 (guild request board), Quest Plan 1.10.0
+(quests whose rewards suit your role, chain steps, bag dots, Lore Accurate, what to do with each quest in your log), Dungeon Plan 1.8.1
+(dungeons by level, party check, quests with chains together and loot per dungeon, loot roll advice, ask the guild for a group)
+and Gear Plan 1.4.0 (your character with each piece's %, and upgrades from quests, dungeons, mob drops and crafts, yours or a
+guildmate's, who you can ask with one click). Quest Plan,
 Dungeon Plan and Gear Plan need Questie; the last two build on Quest Plan.
 
 INSTALL: extract the whole zip and double-click Instalar.bat (finds the game, copies every folder,

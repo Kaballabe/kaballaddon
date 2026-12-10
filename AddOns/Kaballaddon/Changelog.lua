@@ -4,6 +4,19 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.9.0", d = "2026-12-10",
+        items = {
+            { "N", "Viene con Plan de Misiones 1.10.0: pestaña «Mis misiones» con las misiones de tu registro ordenadas por lo que conviene hacer con cada una (entregar, hacer, de paso, más tarde o abandonar). Clic: flecha al siguiente paso; la X la abandona (pregunta antes).",
+                "Comes with Quest Plan 1.10.0: «My quests» tab with the quests in your log sorted by what to do with each one (turn in, do, on the way, later or abandon). Click: arrow to the next step; the X abandons it (it asks first)." },
+            { "N", "Viene con Plan de Oficios 4.6.0: pestaña «Oficio en Zona» con las zonas donde subir Minería, Herboristería, Desuello y Pesca, su mapa y las misiones que puedes hacer allí a la vez. La ventana se estira por la esquina.",
+                "Comes with Profession Plan 4.6.0: «Profession in Zone» tab with the zones to level Mining, Herbalism, Skinning and Fishing, their map and the quests you can do there at the same time. The window stretches from the corner." },
+            { "N", "Viene con Plan de Equipo 1.4.0: ventana nueva con tu personaje y el % de cada pieza, barra «Tu equipo», drops de bichos y estrella para seguir mejoras. En «Fabricado», las piezas que te hace alguien de la hermandad llevan su icono y su nombre, y con un clic se las pides (encargo o susurro).",
+                "Comes with Gear Plan 1.4.0: new window with your character and each piece's %, «Your gear» bar, mob drops and a star to follow upgrades. In «Crafted», pieces a guildmate can make carry the guild icon and their name, and one click asks them (request or whisper)." },
+            { "A", "Viene con Plan de Mazmorra 1.8.1: en el Monasterio Escarlata cada jefe sale solo en su ala; «Pedir grupo» pasa a la barra de arriba.",
+                "Comes with Dungeon Plan 1.8.1: in Scarlet Monastery each boss shows only in its wing; «Ask for group» moves to the top bar." },
+        },
+    },
+    {
         v = "1.8.0", d = "2026-12-08",
         items = {
             { "N", "Viene con Plan de Misiones 1.9.0: elige el rol de tu build (Tanque, Sanador o DPS) y el mejor equipo se busca para ese rol; casilla «Lore Accurate» con las misiones que encajan con tu raza, facción y clase.",

@@ -79,6 +79,17 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.4.0", d = "2026-12-10",
+            items = {
+                { "N", "«Fabricado»: las piezas que te puede hacer alguien de la hermandad llevan el icono de la hermandad en la esquina y debajo «Te la hace:» con hasta 3 nombres (verde si está conectado). El título dice cuántas son de la hermandad.",
+                    "«Crafted»: pieces a guildmate can make for you have the guild icon in the corner and «Made by:» below with up to 3 names (green if online). The title says how many come from your guild." },
+                { "N", "Clic en una de esas piezas: un menú con cada compañero que sabe hacerla para pedirle un encargo (Plan de Encargos, ya rellenado a su nombre) o susurrarle «¿Me puedes fabricar [objeto]?» (lo mandas tú con Intro), o un encargo para toda la hermandad. Mayús+clic susurra al primero.",
+                    "Click one of those pieces: a menu with each guildmate who can make it to send them a request (Request Plan, already filled in with their name) or whisper them «Could you craft [item] for me?» (you send it with Enter), or a request for the whole guild. Shift+click whispers the first one." },
+                { "M", "Lo mismo en «Siguiendo»: las piezas fabricadas que sigues dicen quién de la hermandad te las hace y se piden con el mismo clic.",
+                    "Same under «Following»: crafted pieces you follow say which guildmate can make them and are requested with the same click." },
+            },
+        },
+        {
             v = "1.3.0", d = "2026-12-10",
             items = {
                 { "N", "Ventana nueva: tu personaje en el centro con todas las piezas alrededor, como en la ficha, y junto a cada una su % con los mismos colores que la barra (|cff9e9e9eFlojo|r, |cff1eff00Bien|r, |cff0070ddMuy bien|r, |cffff8000Dios|r); un |cff808080-|r gris si la casilla está vacía. El punto |cffb84dfflila|r sigue marcando lo que hay que mejorar. Clic en una pieza: sus mejoras a la derecha.",

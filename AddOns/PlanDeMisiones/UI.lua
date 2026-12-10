@@ -41,6 +41,7 @@ local function Check(parent, width, textFn, get, set)
     local function sync() cb:SetChecked(get() and true or false) end
     syncers[#syncers + 1] = sync
     sync()
+    cb.label = fs
     return cb
 end
 
@@ -181,14 +182,22 @@ local function ShowQuestTooltip(row)
     local rec = r.rec
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:AddLine(rec.name, 1, 0.82, 0)
+    -- «Mis misiones»: qué hacer con ella y por qué
+    if r.verdict then
+        GameTooltip:AddLine(L["MQ_G_" .. r.verdict]:gsub("%s*%(%%d%)", ""), 0.2, 0.8, 1)
+        for _, why in ipairs(r.reasons or {}) do
+            GameTooltip:AddLine("|cff" .. (why.color or "ffffff") .. "- " .. why.text .. "|r", 1, 1, 1, true)
+        end
+        GameTooltip:AddLine(" ")
+    end
     GameTooltip:AddLine(L.QUEST_LEVEL:format(r.questLevel, r.reqLevel), 1, 1, 1)
-    local zone = zoneCache[r.qid]
+    local zone = r.zoneText or zoneCache[r.qid]
     if zone and zone ~= "" then GameTooltip:AddDoubleLine(L.ZONE, zone, 0.8, 0.8, 0.8, 1, 1, 1) end
     local starts = DescribePoint(r.qid, "start")
     if starts then GameTooltip:AddDoubleLine(L.STARTS, starts, 0.8, 0.8, 0.8, 1, 1, 1) end
     local ends = DescribePoint(r.qid, "end")
     if ends then GameTooltip:AddDoubleLine(L.ENDS, ends, 0.8, 0.8, 0.8, 1, 1, 1) end
-    if r.onQuest then GameTooltip:AddLine(L.IN_LOG, 0.2, 1, 0.2) end
+    if r.onQuest and not r.verdict then GameTooltip:AddLine(L.IN_LOG, 0.2, 1, 0.2) end
     if not r.ready then GameTooltip:AddLine(L.PREREQ_MISSING, 1, 0.55, 0) end
     if r.classQuest then GameTooltip:AddLine(L.CLASS_QUEST, 0.64, 0.21, 0.93) end
     if r.lore and r.loreWhy then
@@ -239,7 +248,8 @@ local function ShowQuestTooltip(row)
     GameTooltip:AddLine(" ")
     -- en las cadenas el paso siguiente ya va marcado arriba (<< siguiente); aquí solo para misiones sueltas
     if step and (step.total or 1) <= 1 then GameTooltip:AddLine("|cff33ccff" .. L.NEXT_LABEL .. "|r " .. ns.NextStepText(step), 1, 1, 1, true) end
-    GameTooltip:AddLine(L.HINT_ROW, 0.7, 0.7, 0.7, true)
+    -- (otras ventanas que usan este tooltip ponen sus propios clics en row.hint)
+    GameTooltip:AddLine(row.hint or L.HINT_ROW, 0.7, 0.7, 0.7, true)
     GameTooltip:Show()
 end
 
@@ -369,6 +379,23 @@ local function CreateRow(index)
     row.header = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.header:SetPoint("LEFT", 6, 0)
 
+    -- «Mis misiones»: abandon (asks first)
+    local ab = CreateFrame("Button", nil, row)
+    ab:SetSize(18, 18)
+    ab:SetPoint("RIGHT", -2, 0)
+    ab:SetNormalTexture("Interface\\Buttons\\UI-StopButton")
+    ab:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    ab:SetScript("OnClick", function() if row.result then ns.AskAbandon(row.result) end end)
+    ab:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L.MQ_ABANDON, 1, 0.3, 0.3)
+        GameTooltip:AddLine(L.MQ_ABANDON_TT, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    ab:SetScript("OnLeave", GameTooltip_Hide)
+    ab:Hide()
+    row.abandon = ab
+
     row:SetScript("OnClick", RowClick)
     row:SetScript("OnEnter", ShowQuestTooltip)
     row:SetScript("OnLeave", GameTooltip_Hide)
@@ -376,7 +403,12 @@ local function CreateRow(index)
 end
 
 local function RightText(r, tab)
-    if tab == "REP" then
+    if tab == "MINE" then
+        if r.upgrade then return ("|cff00ff00%s|r +%d%%"):format(L.MQ_UPGRADE_SHORT, r.upgradePct or 0) end
+        if (r.xp or 0) > 0 and r.verdict ~= "ABANDON" then return ("|cff80c0ff%s%s XP|r"):format(r.xpExact and "" or "~", ns.XPText(r.xp)) end
+        if (r.money or 0) > 0 then return ns.MoneyText(r.money) end
+        return ""
+    elseif tab == "REP" then
         local name = ns.FactionName(r.repFaction)
         if #name > 18 then name = name:sub(1, 17) .. "." end
         return ("|cff4dff4d+%d|r %s"):format(r.sortValue or 0, name)
@@ -400,13 +432,16 @@ end
 
 local function RenderRow(row, entry, index, tab)
     row.bg:SetColorTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0)
+    row.abandon:Hide()
+    row.right:ClearAllPoints()
+    row.right:SetPoint("RIGHT", -4, 0)
     if entry.header then
         row.result = nil
         row.header:SetText(entry.header)
         row.header:Show()
         row.name:SetText("")
         row.zone:SetText("")
-        row.right:SetText("")
+        row.right:SetText(entry.right or "")
         for _, ib in ipairs(row.icons) do ib:Hide() end
         row.dungeonBtn:Hide()
         row.dungeonBtn.dungeon = nil
@@ -426,11 +461,20 @@ local function RenderRow(row, entry, index, tab)
     local star = (r.lore and r.lore >= 3 and not r.classQuest) and "|cffe6cc80*|r " or ""
     row.name:SetText(("%s|cff%s[%d]|r %s%s"):format(star, DifficultyHex(r.questLevel), r.questLevel, r.rec.name, tags))
 
-    if zoneCache[r.qid] == nil then zoneCache[r.qid] = ns.QuestZoneName(r.rec) or "" end
-    row.zone:SetText(zoneCache[r.qid])
+    if r.zoneText then
+        row.zone:SetText(r.zoneText)
+    else
+        if zoneCache[r.qid] == nil then zoneCache[r.qid] = ns.QuestZoneName(r.rec) or "" end
+        row.zone:SetText(zoneCache[r.qid])
+    end
     row.right:SetText(RightText(r, tab))
+    if tab == "MINE" and r.logIndex then
+        row.abandon:Show()
+        row.right:ClearAllPoints()
+        row.right:SetPoint("RIGHT", -24, 0)
+    end
 
-    local dungeon = ns.QuestDungeon and ns.QuestDungeon(r.qid, r.rec)
+    local dungeon = ns.QuestDungeon and r.qid and r.qid > 0 and ns.QuestDungeon(r.qid, r.rec)
     row.dungeonBtn.dungeon = dungeon
     if dungeon then
         if ns.SetDungeonTexture then ns.SetDungeonTexture(row.dungeonBtn.tex) else row.dungeonBtn.tex:SetTexture(ns.DUNGEON_ICON) end
@@ -507,6 +551,12 @@ local function BuildLeftPanel()
     end)
     roleSel:HookScript("OnLeave", GameTooltip_Hide)
 
+    -- Search filters (level, next levels, gray, ready): not used by «Mis misiones»
+    local tabLeft = left
+    left = CreateFrame("Frame", nil, tabLeft)
+    left:SetAllPoints(tabLeft)
+    UI.filters = left
+
     -- Level to search for: yours by default, or pick another one with - / + (Shift: 5 at a time)
     local levelLabel = left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     levelLabel:SetPoint("TOPLEFT", 2, -46)
@@ -577,6 +627,8 @@ local function BuildLeftPanel()
         c().onlyReady = v
         Refresh()
     end):SetPoint("TOPLEFT", 0, -134)
+
+    left = tabLeft
 
     -- Gear tab options
     local gear = CreateFrame("Frame", nil, left)
@@ -672,6 +724,16 @@ local function BuildLeftPanel()
         end):SetPoint("TOPLEFT", 0, -28 - (i - 1) * 22)
     end
 
+    -- «Mis misiones»: what it does
+    local mine = CreateFrame("Frame", nil, left)
+    mine:SetPoint("TOPLEFT", 0, -50)
+    mine:SetSize(LEFT_W, 300)
+    UI.panels.MINE = mine
+    local mineHelp = Label(mine, "GameFontHighlightSmall", function() return L.MQ_HELP end)
+    mineHelp:SetPoint("TOPLEFT", 2, 0)
+    mineHelp:SetWidth(LEFT_W - 8)
+    mineHelp:SetJustifyV("TOP")
+
     -- Always visible
     local dotsCheck = Check(UI, nil, function() return L.BAG_DOTS end, function() return PlanDeMisionesDB.bagDots end, function(v)
         PlanDeMisionesDB.bagDots = v
@@ -732,22 +794,39 @@ function ns.CreateUI()
 
     -- Tabs
     UI.tabs = {}
-    local tabKeys = { "GEAR", "REP", "RARE" }
-    for i, key in ipairs(tabKeys) do
+    local tabKeys = { "GEAR", "REP", "RARE", "MINE" }
+    -- each tab as wide as its text (it changes with the language), one after another
+    local function LayoutTabs()
+        local x = 12
+        for _, key in ipairs(tabKeys) do
+            local tb = UI.tabs[key]
+            if tb then
+                local fs = tb:GetFontString()
+                local w = math.max(76, math.floor((fs and fs:GetStringWidth() or 60) + 24))
+                tb:SetWidth(w)
+                tb:ClearAllPoints()
+                tb:SetPoint("TOPLEFT", x, -30)
+                x = x + w + 4
+            end
+        end
+    end
+    for _, key in ipairs(tabKeys) do
         local tb = CreateFrame("Button", nil, UI, "UIPanelButtonTemplate")
-        tb:SetSize(160, 24)
-        tb:SetPoint("TOPLEFT", 12 + (i - 1) * 166, -30)
-        T(function() tb:SetText(L["TAB_" .. key]) end)
+        tb:SetSize(110, 24)
+        UI.tabs[key] = tb
+        T(function()
+            tb:SetText(L["TAB_" .. key])
+            LayoutTabs()
+        end)
         tb:SetScript("OnClick", function()
             ns.char.tab = key
             UI:SyncWidgets()
             Refresh()
         end)
-        UI.tabs[key] = tb
     end
 
     local dungeonBtn = CreateFrame("Button", nil, UI, "UIPanelButtonTemplate")
-    dungeonBtn:SetSize(170, 24)
+    dungeonBtn:SetSize(140, 24)
     dungeonBtn:SetPoint("TOPRIGHT", -12, -30)
     T(function() dungeonBtn:SetText("|cffffd100" .. L.OPEN_DUNGEON_PLAN .. "|r") end)
     dungeonBtn:SetScript("OnClick", function() if ns.ToggleDungeonPlan then ns.ToggleDungeonPlan() end end)
@@ -755,8 +834,8 @@ function ns.CreateUI()
     dungeonBtn:SetShown(ns.ToggleDungeonPlan ~= nil)
 
     -- Lore Accurate: quests that fit your race, faction and class (shared with Plan de Mazmorra)
-    local lore = Check(UI, 150, function() return "|cffe6cc80" .. L.LORE .. "|r" end, ns.LoreOn, function(v) ns.SetLore(v) end)
-    lore:SetPoint("TOPLEFT", 516, -31)
+    local lore = Check(UI, 100, function() return "|cffe6cc80" .. L.LORE .. "|r" end, ns.LoreOn, function(v) ns.SetLore(v) end)
+    lore:SetPoint("LEFT", UI.tabs.MINE, "RIGHT", 6, 0)
     lore:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:AddLine(L.LORE, 1, 0.82, 0)
@@ -822,6 +901,7 @@ function ns.CreateUI()
         for _, fn in ipairs(syncers) do fn() end
         local tab = ns.char.tab
         for key, panel in pairs(self.panels) do panel:SetShown(key == tab) end
+        self.filters:SetShown(tab ~= "MINE")
         for key, tb in pairs(self.tabs) do
             if key == tab then tb:LockHighlight() else tb:UnlockHighlight() end
         end
@@ -849,6 +929,15 @@ function ns.CreateUI()
             end
             entries[#entries + 1] = { result = r }
         end
+        self:SetEntries(entries, tab, (#entries == 0 and ns.index.ready and ns.HasQuestie()) and L.NO_RESULTS or nil)
+    end
+
+    -- Rows already built (headers and quests). empty: text when there is nothing to show.
+    function UI:SetEntries(entries, tab, empty)
+        if self.scrollTab ~= tab then
+            self.scrollTab = tab
+            self.scroll:SetVerticalScroll(0)
+        end
         for i, entry in ipairs(entries) do
             local row = self.rows[i] or CreateRow(i)
             self.rows[i] = row
@@ -856,7 +945,7 @@ function ns.CreateUI()
         end
         for i = #entries + 1, #self.rows do self.rows[i]:Hide() end
         self.content:SetHeight(math.max(1, #entries * ROW_H))
-        self.empty:SetText((#entries == 0 and ns.index.ready and ns.HasQuestie()) and L.NO_RESULTS or "")
+        self.empty:SetText(#entries == 0 and (empty or "") or "")
         if GameTooltip:IsShown() then
             local owner = GameTooltip:GetOwner()
             if owner and owner.result ~= nil and owner:IsMouseOver() then ShowQuestTooltip(owner) end

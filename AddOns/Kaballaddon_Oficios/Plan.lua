@@ -283,6 +283,105 @@ local function GatherPlan(e, line, mode)
     e.action = "route"
 end
 
+-- Para la pestaña «Oficio en Zona»: por zona, lo que te da cada profesión de recoger
+-- (Minería, Herboristería, Desuello y Pesca) para SUBIRLA con tu habilidad de ahora.
+-- lines: { [línea] = true } con las que cuentan (nil = todas las que tienes).
+-- Devuelve { [mapa] = { map, name, min, max, side, profs = { [línea] = { pts (0-3), rank, names = {...},
+--   from, to (pesca), point = { map, x, y, name } } } }, y true si los bichos de Desuello aún se están cargando.
+function ns.LevelZones(lines)
+    local out = {}
+    if not (ns.char and ns.db) then return out, false end
+    local zinfo = {}
+    for _, z in ipairs(ns.ZONES) do zinfo[z.map] = z end
+    local function Zone(map)
+        local e = out[map]
+        if not e then
+            local z = zinfo[map]
+            e = { map = map, name = ns.MapName(map), min = z and z.min, max = z and z.max, side = z and z.side or "C", profs = {} }
+            out[map] = e
+        end
+        return e
+    end
+    local function Want(line) return ns.profs[line] and (not lines or lines[line]) and true or false end
+    -- recolección: cada nodo que te da puntos (naranja, amarillo, verde), por lo que abunda
+    local counts = NodeCounts()
+    for _, line in ipairs({ 186, 182 }) do
+        if Want(line) then
+            local s = ns.profs[line].rank or 1
+            local cands, top = {}, 0
+            for _, z in ipairs(ns.ZONES) do
+                if ns.SideOK(z.side) then
+                    local zc = counts[z.map]
+                    local keys, pts, seen = {}, 0, {}
+                    for k in pairs(z.nodes) do seen[k] = true end
+                    for k in pairs(zc or {}) do seen[k] = true end
+                    for k in pairs(seen) do
+                        local info = ns.NodeInfo(k)
+                        if info and info.prof == line and s >= (info.skill or 1) then
+                            local w, ch = Weight(z, k, zc), Chance(info.skill or 1, s)
+                            if w > 0 and ch > 0 then
+                                pts = pts + w * ch
+                                keys[#keys + 1] = { k = k, ch = ch, w = w }
+                            end
+                        end
+                    end
+                    if pts > 0 then
+                        cands[#cands + 1] = { z = z, pts = pts, keys = keys }
+                        if pts > top then top = pts end
+                    end
+                end
+            end
+            for _, c in ipairs(cands) do
+                table.sort(c.keys, function(a, b)
+                    if a.ch ~= b.ch then return a.ch > b.ch end
+                    return a.w > b.w
+                end)
+                local names = {}
+                for i = 1, math.min(3, #c.keys) do
+                    names[i] = ("|cff%s%s|r"):format(ChanceColor(c.keys[i].ch), ns.ItemName(c.keys[i].k))
+                end
+                Zone(c.z.map).profs[line] = { pts = 3 * c.pts / top, rank = s, names = names, point = ZonePoint(c.z, c.keys) }
+            end
+        end
+    end
+    -- desuello: las zonas con bichos de tu rango (los mismos que el plan de Desuello)
+    local loading = false
+    if Want(ns.SKIN_LINE) and ns.SkinRange and ns.SkinZones then
+        if ns.skinState ~= "cargado" then loading = true end
+        local R = ns.SkinRange()
+        local zones = R and ns.SkinZones(R, false) or {}
+        local top = zones[1] and zones[1].val or 0
+        for _, zz in ipairs(zones) do
+            if top > 0 and zz.best then
+                local names = {}
+                for i = 1, math.min(2, #zz.mobs) do
+                    local m = ns.skinMobs[zz.mobs[i].e]
+                    local lv = m and (m.min == m.max and tostring(m.min) or (m.min .. "-" .. m.max)) or "?"
+                    names[i] = ("%s (%s)"):format(ns.SkinMobName(zz.mobs[i].e), lv)
+                end
+                Zone(zz.map).profs[ns.SKIN_LINE] = { pts = 3 * zz.val / top, rank = R.s, names = names,
+                    point = { map = zz.map, x = zz.best.x / 100, y = zz.best.y / 100,
+                        name = ns.MapName(zz.map) .. ": " .. ns.SkinMobName(zz.best.e) } }
+            end
+        end
+    end
+    -- pesca: las zonas de tu tramo de habilidad (y, algo menos, las que ya se te quedan cortas)
+    if Want(356) then
+        local s = ns.profs[356].rank or 1
+        for _, fz in ipairs(ns.FISH_ZONES) do
+            if ns.SideOK(fz.side) and s >= fz.from then
+                local pts = (s < fz.to) and 3 or 1.5
+                local cur = out[fz.map] and out[fz.map].profs[356]
+                if not cur or cur.pts < pts then
+                    Zone(fz.map).profs[356] = { pts = pts, rank = s, names = {}, from = fz.from, to = fz.to,
+                        point = ZonePoint({ map = fz.map }) }
+                end
+            end
+        end
+    end
+    return out, loading
+end
+
 -- Qué nodos de tu zona merecen la pena (para la ruta y el minimapa): [objeto] = peso
 function ns.WantedNodes()
     local out = {}

@@ -14,8 +14,13 @@ W.quests = {}
 _G.LibQuestieDB = { Quest = { GetAll = function(id, keys)
     local q = W.quests[id]; if not q then return nil end
     local out = {}; for i, k in ipairs(keys) do out[i] = q[k] end; return out
-end, Get = function(id, k) return W.quests[id] and W.quests[id][k] end },
-    Npc = { Get = function() return nil end }, Item = { Get = function() return nil end } }
+end, Get = function(id, k) return W.quests[id] and W.quests[id][k] end,
+    GetAllIds = function() local t = {}; for id in pairs(W.quests) do t[#t + 1] = id end; table.sort(t); return t end },
+    Npc = { Get = function(id, k) return W.npcs and W.npcs[id] and W.npcs[id][k] end, GetAllIds = function() return {} end },
+    Item = { Get = function(id, k) return W.qitems and W.qitems[id] and W.qitems[id][k] end,
+        GetAllIds = function() local t = {}; for id in pairs(W.qitems or {}) do t[#t + 1] = id end; table.sort(t); return t end } }
+-- zonas de Questie (areaId -> mapa) para «Oficio en Zona»
+_G.QuestieLoader = { _modules = { ZoneDB = { GetUiMapIdByAreaId = function(_, a) return ({ [12] = 1429, [38] = 1432, [40] = 1436, [10] = 1431 })[a] end } } }
 W.talents = { 0, 5, 21 }  -- Sombras
 
 W.Load(ROOT, "Kaballaddon")
@@ -306,6 +311,240 @@ ns.DungeonUI.ApplyLanguage(ns.DungeonUI)
 ok(ns.DungeonName(D("DM")) == "Las Minas de la Muerte", "cliente inglés con español elegido: " .. ns.DungeonName(D("DM")))
 ok(ns.Equipo.SlotName(ns.Equipo.SLOTS[1]) == "Cabeza", "ranura en español con cliente inglés")
 W.locale = "esES"
+
+-- 12. «Mis misiones»: leer el registro y qué hacer con cada misión
+local function PumpJobs()
+    for _ = 1, 500 do
+        if not ns.jobRunner:IsShown() then return end
+        ns.jobRunner:GetScript("OnUpdate")(ns.jobRunner)
+    end
+end
+PumpJobs() -- el índice de Questie (vacío en el simulador)
+W.level = 30
+W.quests[101] = { name = "Lobos de Elwynn", questLevel = 30, requiredLevel = 25, zoneOrSort = 12 }
+W.quests[102] = { name = "El dragón", questLevel = 38, requiredLevel = 33, zoneOrSort = 12 }
+W.quests[103] = { name = "Recado viejo", questLevel = 12, requiredLevel = 8, zoneOrSort = 12 }
+W.quests[104] = { name = "Ya hecha", questLevel = 29, requiredLevel = 25, zoneOrSort = 38 }
+W.quests[105] = { name = "Túnica verde", questLevel = 24, requiredLevel = 20, zoneOrSort = 38 }
+W.quests[106] = { name = "Escolta fallida", questLevel = 30, requiredLevel = 25, zoneOrSort = 38 }
+W.quests[107] = { name = "Misión de clase vieja", questLevel = 15, requiredLevel = 10, zoneOrSort = 12, requiredClasses = 16 }
+W.items = W.items or {}
+W.items[9001] = { name = "Túnica de prueba", q = 2, req = 25, loc = "INVTYPE_CHEST", class = 4, subClass = 1,
+    stats = { ITEM_MOD_INTELLECT_SHORT = 10, ITEM_MOD_STAMINA_SHORT = 6 } }
+W.qitems = { [9001] = { questRewards = { 105 } } }
+ns.index.ready = false; ns.index.building = nil
+ns.BuildIndex()
+PumpJobs()
+ok(ns.index.ready and ns.index.rewardsByQuest[105], "índice con la recompensa de la misión 105")
+W.questLog = {
+    { header = true, title = "Elwynn" },
+    { title = "Lobos de Elwynn", level = 30, qid = 101, money = 3000 },
+    { title = "El dragón", level = 38, qid = 102 },
+    { title = "Recado viejo", level = 12, qid = 103 },
+    { title = "Misión de clase vieja", level = 15, qid = 107 },
+    { header = true, title = "Loch Modan", collapsed = true },
+    { title = "Ya hecha", level = 29, qid = 104, complete = 1 },
+    { title = "Túnica verde", level = 24, qid = 105 },
+    { title = "Escolta fallida", level = 30, qid = 106, complete = -1 },
+    { title = "Desconocida", level = 31, qid = 999 },
+}
+W.logSelected = 2
+local log = ns.ReadQuestLog()
+ok(#log == 8, "lee las 8 misiones, también las de la cabecera plegada (" .. #log .. ")")
+ok(W.questLog[6].collapsed == true, "la cabecera plegada vuelve a quedar plegada")
+ok(W.logSelected == 2, "vuelve a dejar seleccionada la misión que tenías")
+ok(log[1].money == 3000 and log[1].header == "Elwynn", "lee el dinero y la zona de la cabecera")
+local results = ns.MyQuestResults()
+local by = {}
+for _, r in ipairs(results) do by[r.qid] = r end
+ok(by[104].verdict == "TURNIN", "completa: entregar ya")
+ok(by[101].verdict == "DO", "amarilla de tu nivel: hazla")
+ok(by[102].verdict == "LATER", "roja (8 niveles más): para más tarde")
+ok(by[103].verdict == "ABANDON", "gris sin nada que te sirva: abandonar")
+ok(by[106].verdict == "ABANDON", "fallida: abandonar")
+ok(by[107].verdict == "OPTIONAL", "gris pero de clase: solo si te pilla de paso")
+ok(by[105].upgrade and by[105].verdict == "DO", "verde con recompensa que mejora tu equipo: hazla (" .. tostring(by[105].verdict) .. ")")
+ok(by[999] and by[999].verdict == "DO" and by[999].rec.name == "Desconocida", "misión que Questie no conoce: se juzga por su color")
+ok(results[1].verdict == "TURNIN" and results[#results].verdict == "ABANDON", "orden: entregar primero, abandonar al final")
+ok(by[101].xp > 0 and not by[101].xpExact, "experiencia aproximada sin Questie (" .. by[101].xp .. ")")
+ok(by[103].xp < by[101].xp, "la gris da menos experiencia")
+local entries = ns.MyQuestEntries(results)
+ok(entries[1].header and entries[1].header:find("1"), "cabecera con el número de misiones: " .. tostring(entries[1].header))
+-- en la ventana
+ns.char.tab = "MINE"
+ui:SyncWidgets()
+ok(ui.panels.MINE:IsShown() and not ui.filters:IsShown(), "pestaña Mis misiones: su panel, sin los filtros de búsqueda")
+ns.Refresh()
+local abandonRow
+for _, row in ipairs(ui.rows) do
+    if row:IsShown() and row.result and row.result.qid == 103 then abandonRow = row end
+end
+ok(abandonRow and abandonRow.abandon:IsShown(), "la fila lleva su botón de abandonar")
+-- abandonar: pregunta primero y solo abandona al aceptar
+abandonRow.abandon:GetScript("OnClick")(abandonRow.abandon)
+ok(W.popup and W.popup.which == "PLANDEMISIONES_ABANDON" and W.abandoned == nil, "abandonar pregunta antes y aún no abandona")
+StaticPopupDialogs.PLANDEMISIONES_ABANDON.OnAccept(nil, W.popup.data)
+ok(W.abandoned == "Recado viejo", "al aceptar abandona la misión correcta (" .. tostring(W.abandoned) .. ")")
+ok(#ns.ReadQuestLog() == 7, "ya no está en el registro")
+W.questLog = {}
+ns.Refresh()
+ok(ui.empty:GetText() == ns.L.MQ_EMPTY, "registro vacío: lo dice")
+
+-- 13. «Oficio en Zona»
+Ofi.profs = { [186] = { rank = 70, max = 75 }, [182] = { rank = 120, max = 150 }, [356] = { rank = 130, max = 150 } }
+local zones = Ofi.LevelZones()
+ok(zones[1432] and zones[1432].profs[186] and zones[1432].profs[186].pts > 0, "Plan de Oficios: Loch Modan da puntos de Minería con 70")
+ok(zones[1432].profs[186].names[1] ~= nil, "con nombre de lo que se recoge: " .. tostring(zones[1432].profs[186].names[1]))
+ok(not zones[1411], "zona de la Horda fuera para la Alianza")
+local anyHorde = false
+for map, z in pairs(zones) do if z.side == "H" and (z.profs[186] or z.profs[182]) then anyHorde = true end end
+ok(not anyHorde, "ninguna zona de la Horda para recoger")
+local zOnlyHerb = Ofi.LevelZones({ [182] = true })
+local mining = false
+for _, z in pairs(zOnlyHerb) do if z.profs[186] then mining = true end end
+ok(not mining, "si solo cuenta Herboristería, no sale Minería")
+local K2 = Kaballaddon.Module("oficios")
+ok(K2 and K2.levelZones, "Plan de Oficios ofrece levelZones a los demás módulos")
+-- puntuar: profesiones + misiones, sin zonas muy por encima de tu nivel (ahora en Plan de Oficios)
+local fake = {
+    [1] = { map = 1, name = "A", min = 20, max = 30, profs = { [186] = { pts = 3, rank = 70 } } },
+    [2] = { map = 2, name = "B", min = 25, max = 35, profs = { [186] = { pts = 2, rank = 70 }, [182] = { pts = 2, rank = 120 } } },
+    [3] = { map = 3, name = "C", min = 40, max = 50, profs = { [186] = { pts = 3, rank = 70 } } },
+}
+local qs = { [1] = { { qid = 1, questLevel = 30, onQuest = false } } }
+local list = Ofi.ScoreLevelZones(fake, qs, 30, 8)
+ok(#list == 2, "la zona de nivel 40 queda fuera a nivel 30")
+ok(list[1].zone.map == 2 and list[2].zone.map == 1, "manda la suma: dos profesiones (4) > una con una misión (3 + 0,5)")
+ok(list[1].danger == false, "zona de tu nivel sin aviso")
+-- misiones por zona: las da Plan de Misiones
+W.quests[201] = { name = "Minas de Loch Modan", questLevel = 29, requiredLevel = 22, zoneOrSort = 38, startedBy = { { 9001 } } }
+W.npcs = { [9001] = { name = "Capataz", spawns = { [38] = { { 35, 48 } } } } }
+W.quests[202] = { name = "Más minas", questLevel = 30, requiredLevel = 25, zoneOrSort = 38 }
+local byMap
+ns.InvalidateZoneQuests()
+ns.ZoneQuests(function(q) byMap = q end)
+PumpJobs()
+ok(byMap and byMap[1432] and #byMap[1432] >= 2, "Plan de Misiones da las misiones de Loch Modan (" .. tostring(byMap and byMap[1432] and #byMap[1432]) .. ")")
+local again
+ns.ZoneQuests(function(q) again = q end)
+ok(again == byMap and not ns.jobRunner:IsShown(), "la segunda vez usa lo guardado (sin volver a recorrer Questie)")
+-- la pestaña de Plan de Oficios
+ok(ns.char.tab ~= "PROF" and ui.tabs.PROF == nil, "Oficio en Zona ya no está en Plan de Misiones")
+Ofi.zonesData.at = 0
+local refreshed
+Ofi.RefreshZones(true, function() refreshed = true end)
+PumpJobs()
+ok(refreshed and Ofi.zonesData.list and #Ofi.zonesData.list > 0, "Plan de Oficios: zonas para subir (" .. #(Ofi.zonesData.list or {}) .. ")")
+local loch
+for _, it in ipairs(Ofi.zonesData.list or {}) do if it.zone.map == 1432 then loch = it end end
+ok(loch and #loch.quests >= 2, "Loch Modan con sus misiones (" .. tostring(loch and #loch.quests) .. ")")
+Ofi.ShowWindow()
+W.Advance(1)
+local J = _G.KbOficiosJournal
+ok(J and J.tab == "plan", "la ventana abre en Plan")
+ok(J:GetWidth() == 980 and J.grip and J.grip:IsShown(), "ventana grande con la esquina para estirarla (" .. tostring(J:GetWidth()) .. ")")
+ok(J.tabs.plan.selected and not J.tabs.zonas.selected, "la pestaña Plan, marcada")
+ok(J.tabs.zonas.label:GetText() == "Oficio en Zona", "la pestaña se llama Oficio en Zona")
+local cards = 0
+for _, c in ipairs(J.plan.cards) do if c:IsShown() then cards = cards + 1 end end
+local twoCols = false
+for _, c in ipairs(J.plan.cards) do
+    if c:IsShown() and (c.col or 1) > 1 then twoCols = true end
+end
+ok(cards < 2 or twoCols, "con la ventana ancha, las tarjetas del Plan van en columnas (" .. cards .. " tarjetas)")
+Ofi.ShowWindow("opciones")
+ok(J:GetWidth() == 980 and J.opts.twoCols, "Opciones: mismo tamaño y en dos columnas")
+Ofi.ShowWindow("zonas")
+ok(J.tab == "zonas" and J:GetWidth() == 980, "Oficio en Zona: mismo tamaño")
+local Zt = J.zones
+ok(Zt:IsShown() and Zt.left:IsShown(), "ajustes a la izquierda")
+Zt.toggleLeft:GetScript("OnClick")(Zt.toggleLeft)
+ok(not Zt.left:IsShown() and Ofi.char.zones.left == false, "esconder los ajustes (y se recuerda)")
+local wideMap = Zt.mapW
+Zt.toggleLeft:GetScript("OnClick")(Zt.toggleLeft)
+ok(Zt.left:IsShown() and Zt.mapW <= wideMap, "al mostrarlos, las columnas se estrechan")
+local ent = Ofi.ZoneEntries()
+ok(ent[1] and ent[1].kind == "zone" and ent[1].open, "la primera zona sale desplegada")
+local secondHeader
+for i, e in ipairs(ent) do
+    if e.kind == "zone" and e.index == 2 then secondHeader = i end
+end
+ok(ent[2] and (ent[2].kind == "prof"), "debajo, sus profesiones")
+ok(secondHeader and ent[secondHeader].open == false, "las demás, plegadas")
+local row1 = Zt.rows[1]
+row1:GetScript("OnClick")(row1, "LeftButton")
+ent = Ofi.ZoneEntries()
+ok(ent[1].open == false and ent[2].kind == "zone", "clic en la zona: se pliega")
+row1:GetScript("OnClick")(row1, "LeftButton")
+ok(Ofi.ZoneEntries()[1].open == true, "otro clic: se despliega")
+-- clic en una misión: se marca en el mapa
+local lochRow
+for _, r in ipairs(Zt.rows) do
+    if r:IsShown() and r.entry and r.entry.kind == "zone" and r.entry.it.zone.map == 1432 then lochRow = r end
+end
+if lochRow and not lochRow.entry.open then lochRow:GetScript("OnClick")(lochRow, "LeftButton") end
+local qrow
+for _, r in ipairs(Zt.rows) do
+    if r:IsShown() and r.entry and r.entry.kind == "quest" and r.entry.r.qid == 201 then qrow = r end
+end
+ok(qrow ~= nil, "Loch Modan desplegada con sus misiones")
+local smallNode, focusDot
+if qrow then
+    qrow:GetScript("OnClick")(qrow, "LeftButton")
+    ok(Ofi.zonesData.focus == qrow.entry.r.qid and Ofi.char.zones.sel == 1432, "clic en una misión: queda elegida y su zona sale en el mapa")
+    ok(Zt.map.focus:IsShown(), "y se marca en el mapa con el aro")
+    for _, d in ipairs(Zt.map.dots) do
+        if d:IsShown() and d.quest and d.quest.qid == qrow.entry.r.qid then focusDot = d end
+    end
+    ok(focusDot and focusDot:GetWidth() == 22, "la misión elegida, más grande en el mapa")
+    -- clic izquierdo: solo marca; clic derecho: punto en TomTom donde sale en el mapa
+    local tomtomPts = {}
+    local oldTT = rawget(_G, "TomTom")
+    _G.TomTom = { AddWaypoint = function(_, map, x, y, opts) tomtomPts[#tomtomPts + 1] = { map = map, x = x, y = y, title = opts and opts.title } end }
+    qrow:GetScript("OnClick")(qrow, "LeftButton")
+    ok(#tomtomPts == 0 and Zt.map.focus:IsShown(), "clic: se marca en el mapa, sin TomTom")
+    qrow:GetScript("OnClick")(qrow, "RightButton")
+    local tp = tomtomPts[1]
+    ok(tp and tp.map == 1432 and math.abs(tp.x - 0.35) < 0.001 and math.abs(tp.y - 0.48) < 0.001, "clic derecho: punto en TomTom donde sale la misión")
+    if focusDot then
+        focusDot:GetScript("OnClick")(focusDot, "RightButton")
+        ok(#tomtomPts == 2, "clic derecho en el mapa: también a TomTom")
+    end
+    _G.TomTom = oldTT
+end
+for _, d in ipairs(Zt.map.dots) do if d:IsShown() and not d.quest then smallNode = d end end
+ok(not smallNode or (smallNode:GetWidth() == 8 and smallNode.baseAlpha < 1), "los nodos, pequeños y medio transparentes")
+local zrow
+for _, r in ipairs(Zt.rows) do if r:IsShown() and r.entry and r.entry.kind == "zone" and r.entry.it.zone.map ~= 1432 then zrow = zrow or r end end
+zrow:GetScript("OnClick")(zrow, "LeftButton")
+ok(Ofi.char.zones.sel == zrow.entry.it.zone.map and Ofi.zonesData.focus == nil and not Zt.map.focus:IsShown(), "clic en otra zona: sale en el mapa y se quita la marca")
+-- quitar una profesión
+Ofi.char.zones.off[182] = true
+Ofi.RefreshZones(true)
+PumpJobs()
+local herb = false
+for _, it in ipairs(Ofi.zonesData.list) do if it.zone.profs[182] then herb = true end end
+ok(not herb, "sin Herboristería marcada no cuenta")
+Ofi.char.zones.off[182] = nil
+-- estirar y volver
+J:SetSize(1300, 800)
+J:GetScript("OnSizeChanged")(J)
+W.Advance(1)
+ok(Zt.mapW > wideMap - 1, "al estirar, el mapa crece (" .. tostring(Zt.mapW) .. ")")
+J.grip:GetScript("OnMouseUp")(J.grip)
+ok(Ofi.char.journalSize and Ofi.char.journalSize[1] == 1300, "guarda el tamaño")
+Ofi.ShowWindow("plan")
+ok(J:GetWidth() == 1300, "Plan con el mismo tamaño")
+J.grip:GetScript("OnDoubleClick")(J.grip)
+ok(J:GetWidth() == 980 and Ofi.char.journalSize == nil, "doble clic: tamaño normal")
+J:Hide()
+Ofi.lang = "en"
+ok(Ofi.L("Oficio en Zona") ~= "Oficio en Zona" and Ofi.L("« Ocultar ajustes") ~= "« Ocultar ajustes", "textos de Oficio en Zona en inglés")
+Ofi.lang = "es"
+-- textos en los dos idiomas
+for _, key in ipairs({ "TAB_MINE", "MQ_HELP", "MQ_G_DO", "MQ_ABANDON_ASK" }) do
+    ok(ns.Strings.esES[key] and ns.Strings.enUS[key] and ns.Strings.esES[key] ~= ns.Strings.enUS[key], "texto " .. key .. " en español e inglés")
+end
 
 ok(#W.errors == 0, "sin errores al final (" .. #W.errors .. ")")
 for _, e in ipairs(W.errors) do print("  " .. e) end

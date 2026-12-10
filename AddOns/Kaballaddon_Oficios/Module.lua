@@ -23,6 +23,8 @@ K.RegisterModule({
     guildCrafters = function(id) return ns.GuildCrafters(id) end,
     -- y todas las que se fabrican en el juego (con su precio en la subasta)
     allGear = function(accept) return ns.AllGearRecipes(accept) end,
+    -- y, por zona, lo que dan para subir Minería, Herboristería, Desuello y Pesca (pestaña «Oficio en Zona»)
+    levelZones = function(lines) return ns.LevelZones(lines) end,
     profs = function()
         local t = {}
         for line, p in pairs(ns.profs or {}) do t[line] = p.rank or 0 end
@@ -60,6 +62,8 @@ K.RegisterModule({
         return {
             { text = ns.L("Abrir el plan"), func = function() ns.ShowWindow("plan") end,
                 tip = ns.L("Una tarjeta por profesión con lo que toca ahora y sus botones (lo mismo que /oficios).") },
+            { text = ns.L("Oficio en Zona"), func = function() ns.ShowWindow("zonas") end,
+                tip = ns.L("Zonas donde subir Minería, Herboristería, Desuello y Pesca, con el mapa y las misiones que puedes hacer allí.") },
             { text = ns.L("Tutorial de Plan de Oficios"), func = function() ns.ShowTutorial(1) end },
             { text = ns.L("Mostrar u ocultar el recuadro"), keepOpen = true, func = function() ns.ToggleTracker() end },
             { text = ns.MinimapButtonShown() and ns.L("Botón en el minimapa: sí") or ns.L("Botón en el minimapa: no"), keepOpen = true,
@@ -86,6 +90,7 @@ K.RegisterModule({
         if ns.oldRunning or not ns.char then return nil end
         return {
             { text = ns.L("Abrir el plan"), func = function() ns.ShowWindow("plan") end },
+            { text = ns.L("Oficio en Zona"), func = function() ns.ShowWindow("zonas") end },
             { text = ns.L("Opciones"), func = function() ns.ShowWindow("opciones") end },
             { text = ns.L("Mostrar u ocultar el recuadro"), func = function() ns.ToggleTracker() end },
             { text = ns.L("Tutorial"), func = function() ns.ShowTutorial(1) end },
@@ -104,6 +109,19 @@ K.RegisterModule({
         return out
     end,
     changelog = {
+        {
+            v = "4.6.0", d = "2026-12-10",
+            items = {
+                { "N", "Pestaña nueva «Oficio en Zona»: las zonas donde subir Minería, Herboristería, Desuello y Pesca con tu habilidad de ahora, y las misiones que puedes hacer allí a la vez (con Plan de Misiones y Questie).",
+                    "New «Profession in Zone» tab: the zones where you can level Mining, Herbalism, Skinning and Fishing with your current skill, and the quests you can do there at the same time (with Quest Plan and Questie)." },
+                { "N", "En el centro, el mapa de la zona con las menas, hierbas y bichos que te dan puntos (pequeños y medio transparentes) y las misiones; debajo eliges qué se ve. Clic en una misión: se marca en el mapa, aunque esté en otra zona. Clic derecho: punto en TomTom.",
+                    "In the middle, the zone map with the ores, herbs and mobs that give you points (small and semi-transparent) and the quests; below, you choose what shows. Click a quest: it is marked on the map, even if it is in another zone. Right-click: TomTom waypoint." },
+                { "N", "Cada zona se despliega o se pliega con un clic, y los ajustes de la izquierda se pueden esconder para dejar sitio.",
+                    "Each zone expands or collapses with a click, and the settings on the left can be hidden to make room." },
+                { "M", "La ventana es nueva: las tres pestañas (Plan, Oficio en Zona y Opciones) tienen el mismo tamaño y aspecto, se estira por la esquina (doble clic: tamaño normal) y siempre abre en Plan. Con la ventana ancha, las tarjetas del Plan y las Opciones van en columnas.",
+                    "New window: the three tabs (Plan, Profession in Zone and Options) share size and look, it stretches from the corner (double click: normal size) and always opens on Plan. With a wide window, the Plan cards and the Options go in columns." },
+            },
+        },
         {
             v = "4.5.1", d = "2026-12-10",
             items = {

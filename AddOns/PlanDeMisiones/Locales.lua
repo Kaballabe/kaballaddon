@@ -218,6 +218,47 @@ STR.esES.ROLES = { TANK = "Tanque", HEAL = "Sanador", MELEE = "DPS (cuerpo a cue
 
 STR.esES.STANDINGS = { "Odiado", "Hostil", "Adverso", "Neutral", "Amistoso", "Honorable", "Reverenciado", "Exaltado" }
 
+-- «Mis misiones» tab (1.10.0)
+for k, v in pairs({
+    TAB_MINE = "My quests",
+    MQ_HELP = "Your quest log, sorted by what to do with each quest: turn in, do, only if you pass by, leave for later or abandon.\n\nIt weighs the colour (quest level against yours, that is, the experience), whether the reward improves your gear for your class and role, and the money.\n\n|cff00ff00Click|r: arrow to the next step.\n|cffff5050X|r: abandon (it asks first).",
+    MQ_G_TURNIN = "Turn in now (%d)", MQ_G_DO = "Do them (%d)", MQ_G_OPTIONAL = "Only if you pass by (%d)",
+    MQ_G_LATER = "Leave for later (%d)", MQ_G_ABANDON = "Abandon (%d)",
+    MQ_R_COMPLETE = "You have everything: go and turn it in.", MQ_R_FAILED = "It failed: it can no longer be completed.",
+    MQ_R_RED = "Quest level %d and you are %d: still too hard.", MQ_R_ORANGE = "A bit hard (level %d): lots of experience.",
+    MQ_R_YELLOW = "Right for your level: good experience.", MQ_R_GREEN = "Easy: less experience.",
+    MQ_R_GRAY = "Gray: it hardly gives any experience now.", MQ_R_MAXLEVEL = "You are at max level: only money and gear count.",
+    MQ_R_GROUP = "Group quest (%d players): better with company.", MQ_R_DUNGEON = "It is done in %s: go from level %d, in a group.",
+    MQ_R_IN_DUNGEON = "It is done in a dungeon: %s.", MQ_R_UPGRADE = "Its reward improves your gear: %s (+%d%%).",
+    MQ_R_USABLE = "Its reward suits you, but does not beat what you wear.", MQ_R_XP = "Experience: %s",
+    MQ_R_MONEY = "Money: %s", MQ_R_CLASS = "Class quest: it usually gives something important.",
+    MQ_R_CHAIN = "It opens the next one in the chain: %s.", MQ_R_UNKNOWN = "Questie does not know this quest: I can only tell its colour.",
+    MQ_ABANDON = "Abandon", MQ_ABANDON_TT = "Abandon this quest (it asks first).",
+    MQ_ABANDON_ASK = "Abandon «%s»?\n\nIt leaves your quest log and you lose its progress (you can pick it up again from whoever gives it).",
+    MQ_ABANDONED = "quest abandoned: %s", MQ_ABANDON_FAIL = "I could not abandon «%s»: do it from the quest log.",
+    MQ_EMPTY = "Your quest log is empty.", MQ_STATUS = "%d quests in your log", MQ_UPGRADE_SHORT = "UPGRADE",
+}) do STR.enUS[k] = v end
+
+for k, v in pairs({
+    TAB_MINE = "Mis misiones",
+    MQ_HELP = "Tu registro de misiones, ordenado por lo que conviene hacer con cada una: entregar, hacer, solo si te pilla de paso, dejar para más tarde o abandonar.\n\nCuenta el color (nivel de la misión frente al tuyo, o sea, la experiencia), si la recompensa te mejora el equipo para tu clase y rol, y el dinero.\n\n|cff00ff00Clic|r: flecha al siguiente paso.\n|cffff5050X|r: abandonar (pregunta antes).",
+    MQ_G_TURNIN = "Entregar ya (%d)", MQ_G_DO = "Hazlas (%d)", MQ_G_OPTIONAL = "Solo si te pillan de paso (%d)",
+    MQ_G_LATER = "Para más tarde (%d)", MQ_G_ABANDON = "Abandonar (%d)",
+    MQ_R_COMPLETE = "Ya lo tienes todo: ve a entregarla.", MQ_R_FAILED = "Ha fallado: ya no se puede completar.",
+    MQ_R_RED = "Es de nivel %d y tú eres %d: aún es muy difícil.", MQ_R_ORANGE = "Algo difícil (nivel %d): da mucha experiencia.",
+    MQ_R_YELLOW = "Va con tu nivel: buena experiencia.", MQ_R_GREEN = "Fácil: da menos experiencia.",
+    MQ_R_GRAY = "Gris: ya casi no da experiencia.", MQ_R_MAXLEVEL = "Estás al nivel máximo: solo cuentan el dinero y el equipo.",
+    MQ_R_GROUP = "Misión de grupo (%d jugadores): mejor acompañado.", MQ_R_DUNGEON = "Se hace en %s: ve a partir del nivel %d, en grupo.",
+    MQ_R_IN_DUNGEON = "Se hace en una mazmorra: %s.", MQ_R_UPGRADE = "Su recompensa te mejora el equipo: %s (+%d%%).",
+    MQ_R_USABLE = "Su recompensa te sirve, pero no mejora lo que llevas.", MQ_R_XP = "Experiencia: %s",
+    MQ_R_MONEY = "Dinero: %s", MQ_R_CLASS = "Misión de clase: suele dar algo importante.",
+    MQ_R_CHAIN = "Abre la siguiente de la cadena: %s.", MQ_R_UNKNOWN = "Questie no conoce esta misión: solo te puedo decir su color.",
+    MQ_ABANDON = "Abandonar", MQ_ABANDON_TT = "Abandonar esta misión (pregunta antes).",
+    MQ_ABANDON_ASK = "¿Abandonar «%s»?\n\nSale de tu registro y pierdes lo que llevas hecho (la puedes volver a coger de quien la da).",
+    MQ_ABANDONED = "misión abandonada: %s", MQ_ABANDON_FAIL = "No he podido abandonar «%s»: hazlo desde el registro de misiones.",
+    MQ_EMPTY = "Tu registro de misiones está vacío.", MQ_STATUS = "%d misiones en tu registro", MQ_UPGRADE_SHORT = "MEJORA",
+}) do STR.esES[k] = v end
+
 ns.Strings = STR
 
 function ns.GetLang()

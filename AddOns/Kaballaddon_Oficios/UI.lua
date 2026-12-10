@@ -6,8 +6,9 @@
 --       clic derecho  la ventana, en la pestaña Opciones
 --       ratón encima  el detalle (qué hacer, qué te falta, cuánto cuesta)
 --   * Botón de layer en la cabecera del recuadro.
---   * /oficios abre la ventana: pestaña Plan (una tarjeta por profesión) y pestaña Opciones
---     (también desde el engranaje del recuadro y el botón del minimapa).
+--   * /oficios abre la ventana, siempre en la pestaña Plan (una tarjeta por profesión). Las otras pestañas:
+--     Oficio en Zona (Zones.lua) y Opciones (también desde el engranaje del recuadro y el botón del minimapa).
+--     Las tres comparten tamaño y aspecto: la ventana se estira por la esquina y lo recuerda.
 local ADDON, ns = ...
 
 local BACKDROP = {
@@ -859,11 +860,14 @@ local function PaintTracker()
 end
 
 ---------------------------------------------------------------------------
--- La ventana de Plan de Oficios: pestaña Plan (una tarjeta por profesión) y pestaña Opciones
+-- La ventana de Plan de Oficios: pestañas Plan, Oficio en Zona y Opciones, con el mismo tamaño y aspecto
 ---------------------------------------------------------------------------
 local journal
-local WIN_W, WIN_H = 480, 560
-local INNER_W = 432
+local WIN_W, WIN_H = 980, 620                         -- tamaño normal (doble clic en la esquina)
+local MIN_W, MIN_H, MAX_W, MAX_H = 760, 460, 1800, 1100
+local CONTENT_TOP, CONTENT_BOTTOM = 66, 28            -- todas las pestañas: barra arriba y contenido debajo
+local INNER_W = 432                                   -- ancho de una columna de Opciones
+local CARD_MIN_W = 380                                -- las tarjetas del Plan van en columnas de al menos esto
 local CARD_BACKDROP = {
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -948,16 +952,89 @@ local function Check(parent, label, get, set)
     return cb
 end
 
+-- Recuadro oscuro con un borde dorado suave: el fondo de cada zona de contenido, igual en todas las pestañas
+local function Inset(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.28)
+    local function Edge(a, b, horizontal)
+        local e = f:CreateTexture(nil, "BORDER")
+        e:SetColorTexture(0.83, 0.63, 0.09, 0.3)
+        e:SetPoint(a, f, a, 0, 0)
+        e:SetPoint(b, f, b, 0, 0)
+        if horizontal then e:SetHeight(1) else e:SetWidth(1) end
+    end
+    Edge("TOPLEFT", "TOPRIGHT", true)
+    Edge("BOTTOMLEFT", "BOTTOMRIGHT", true)
+    Edge("TOPLEFT", "BOTTOMLEFT")
+    Edge("TOPRIGHT", "BOTTOMRIGHT")
+    return f
+end
+
+-- Ancho útil dentro del recuadro de contenido (sin la barra de desplazamiento)
+local function ContentWidth()
+    return math.max(200, (journal and journal:GetWidth() or WIN_W) - 46)
+end
+
 local function ScrollArea(parent)
+    local inset = Inset(parent)
+    inset:SetPoint("TOPLEFT", 12, -CONTENT_TOP)
+    inset:SetPoint("BOTTOMRIGHT", -12, CONTENT_BOTTOM)
     local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 12, -64)
-    scroll:SetPoint("BOTTOMRIGHT", -32, 30)
+    scroll:SetPoint("TOPLEFT", 16, -(CONTENT_TOP + 6))
+    scroll:SetPoint("BOTTOMRIGHT", -32, CONTENT_BOTTOM + 6)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(INNER_W, 10)
     scroll:SetScrollChild(child)
     scroll.child = child
+    scroll.inset = inset
     return scroll
 end
+
+-- Pestaña de la ventana: la elegida, con borde dorado y texto blanco
+local TAB_BACKDROP = {
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 10,
+    insets = { left = 2, right = 2, top = 2, bottom = 2 },
+}
+local function TabButton(parent)
+    local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    b:SetSize(90, 24)
+    if b.SetBackdrop then b:SetBackdrop(TAB_BACKDROP) end
+    b.label = Text(b, 12)
+    b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
+    b.label:SetJustifyH("CENTER")
+    b.label:SetJustifyV("MIDDLE")
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetPoint("TOPLEFT", 3, -3)
+    hl:SetPoint("BOTTOMRIGHT", -3, 3)
+    hl:SetColorTexture(1, 1, 1, 0.08)
+    function b:SetLabel(text)
+        self.label:SetText(text)
+        self:SetWidth(math.max(70, (self.label:GetStringWidth() or 60) + 26))
+    end
+    function b:SetSelected(on)
+        self.selected = on
+        if self.SetBackdropColor then
+            if on then
+                self:SetBackdropColor(0.22, 0.17, 0.05, 0.95)
+                self:SetBackdropBorderColor(0.83, 0.63, 0.09, 1)
+            else
+                self:SetBackdropColor(0.08, 0.08, 0.1, 0.9)
+                self:SetBackdropBorderColor(0.4, 0.35, 0.25, 0.8)
+            end
+        end
+        if on then self.label:SetTextColor(1, 1, 1) else self.label:SetTextColor(0.75, 0.7, 0.55) end
+    end
+    b:SetSelected(false)
+    return b
+end
+
+-- Piezas para otras pestañas en su propio archivo (Zones.lua: «Oficio en Zona»)
+ns.Kit = { Panel = Panel, Text = Text, Button = Button, Check = Check, Seg = Seg, Inset = Inset,
+    CONTENT_TOP = CONTENT_TOP, CONTENT_BOTTOM = CONTENT_BOTTOM }
 
 ---------------------------------------------------------------- Plan: tarjetas
 local function CardButton(card)
@@ -1031,9 +1108,7 @@ local function NewCard(parent)
     c.bar.bg:SetColorTexture(0.2, 0.2, 0.22, 0.9)
     c.now = Text(c, 12)
     c.now:SetPoint("TOPLEFT", 40, -36)
-    c.now:SetWidth(INNER_W - 50)
     c.detail = Text(c, 11, 0.72, 0.72, 0.72)
-    c.detail:SetWidth(INNER_W - 50)
     if c.detail.SetSpacing then c.detail:SetSpacing(2) end
     c.btns = {}
     for i = 1, 3 do c.btns[i] = CardButton(c) end
@@ -1086,10 +1161,13 @@ local function CardActions(e)
     return list
 end
 
-local function PaintCard(c, e, y, combat)
+local function PaintCard(c, e, x, y, w)
     c.entry = e
     c:ClearAllPoints()
-    c:SetPoint("TOPLEFT", 0, -y)
+    c:SetPoint("TOPLEFT", x, -y)
+    c:SetWidth(w)
+    c.now:SetWidth(w - 50)
+    c.detail:SetWidth(w - 50)
     c.icon:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     if e.kind == "gold" then
         c.name:SetText(ns.L("Oro"))
@@ -1192,20 +1270,32 @@ local function PaintPlanTab()
     -- en combate no se tocan las tarjetas (llevan un botón seguro): se repintan al salir
     local combat = InCombatLockdown()
     if combat then return end
-    local y = 0
+    -- las tarjetas, en tantas columnas como quepan; cada una va a la columna más corta
+    local W = ContentWidth()
+    local GAP = 8
+    local cols = math.max(1, math.floor((W + GAP) / (CARD_MIN_W + GAP)))
+    local cw = math.floor((W - GAP * (cols - 1)) / cols)
+    local colY = {}
+    for i = 1, cols do colY[i] = 0 end
     local n = 0
     for _, e in ipairs(ns.plan) do
         n = n + 1
         local c = t.cards[n]
         if not c then
-            if combat then break end  -- las tarjetas con botón seguro se crean fuera de combate
             c = NewCard(t.scroll.child)
             t.cards[n] = c
         end
-        y = y + PaintCard(c, e, y, combat) + 6
+        local k = 1
+        for i = 2, cols do if colY[i] < colY[k] then k = i end end
+        c.col = k
+        colY[k] = colY[k] + PaintCard(c, e, (k - 1) * (cw + GAP), colY[k], cw) + GAP
     end
     for i = n + 1, #t.cards do t.cards[i]:Hide() end
+    local y = 0
+    for i = 1, cols do y = math.max(y, colY[i]) end
+    t.scroll.child:SetWidth(W)
     t.scroll.child:SetHeight(math.max(10, y))
+    t.empty:SetWidth(W - 8)
     t.empty:SetShown(n == 0)
     journal.status:SetText(StatusLine())
     PlaceOpenButtons()
@@ -1372,25 +1462,93 @@ local function PaintOptionsTab()
     t.afterProf:ClearAllPoints()
     t.afterProf:SetPoint("TOPLEFT", 0, -y)
     y = y + t.afterH
+    -- con la ventana ancha, el resto va en una segunda columna; si no, debajo
+    local W = ContentWidth()
     t.rest:ClearAllPoints()
-    t.rest:SetPoint("TOPLEFT", 0, -y)
-    child:SetHeight(y + t.restH)
+    if W >= INNER_W * 2 + 24 then
+        t.rest:SetPoint("TOPLEFT", INNER_W + 24, 0)
+        t.twoCols = true
+        child:SetHeight(math.max(y, t.restH))
+    else
+        t.rest:SetPoint("TOPLEFT", 0, -y)
+        t.twoCols = false
+        child:SetHeight(y + t.restH)
+    end
+    child:SetWidth(W)
     for _, w in ipairs(t.widgets) do w:Update() end
     journal.status:SetText(StatusLine())
 end
 
 ---------------------------------------------------------------- la ventana
+local function TabKey(tab)
+    if tab == "opciones" or tab == "zonas" then return tab end
+    return "plan"
+end
+
 local function SelectTab(tab)
-    journal.tab = tab == "opciones" and "opciones" or "plan"
+    journal.tab = TabKey(tab)
     journal.plan:SetShown(journal.tab == "plan")
     journal.opts:SetShown(journal.tab == "opciones")
-    for key, b in pairs(journal.tabs) do
-        if key == journal.tab then b:LockHighlight() else b:UnlockHighlight() end
+    if journal.zones then journal.zones:SetShown(journal.tab == "zonas") end
+    for key, b in pairs(journal.tabs) do b:SetSelected(key == journal.tab) end
+end
+
+-- La esquina de abajo a la derecha estira la ventana (las tres pestañas a la vez) y guarda el tamaño
+local function AddGrip()
+    if not journal.SetResizable then return end
+    journal:SetResizable(true)
+    if journal.SetResizeBounds then
+        journal:SetResizeBounds(MIN_W, MIN_H, MAX_W, MAX_H)
+    else
+        if journal.SetMinResize then journal:SetMinResize(MIN_W, MIN_H) end
+        if journal.SetMaxResize then journal:SetMaxResize(MAX_W, MAX_H) end
     end
+    local grip = CreateFrame("Button", nil, journal)
+    journal.grip = grip
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", -3, 3)
+    grip:SetFrameLevel(journal:GetFrameLevel() + 20)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" and not InCombatLockdown() then journal:StartSizing("BOTTOMRIGHT") end
+    end)
+    grip:SetScript("OnMouseUp", function()
+        journal:StopMovingOrSizing()
+        local w, h = journal:GetWidth(), journal:GetHeight()
+        if w and h and w > 0 and h > 0 then ns.char.journalSize = { math.floor(w + 0.5), math.floor(h + 0.5) } end
+        local point, _, rel, x, y = journal:GetPoint()
+        ns.char.pos.journal = { point, rel, x, y }
+        ns.PaintJournal()
+    end)
+    grip:SetScript("OnDoubleClick", function()
+        ns.char.journalSize = nil
+        journal:SetSize(WIN_W, WIN_H)
+        ns.PaintJournal()
+    end)
+    grip:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+        GameTooltip:AddLine(ns.L("Arrastra para cambiar el tamaño."), 1, 1, 1)
+        GameTooltip:AddLine(ns.L("Doble clic: tamaño normal."), 0.7, 0.7, 0.7)
+        GameTooltip:Show()
+    end)
+    grip:SetScript("OnLeave", GameTooltip_Hide)
+    -- al estirarla se recolocan las columnas (como mucho unas pocas veces por segundo)
+    local pending
+    journal:SetScript("OnSizeChanged", function()
+        if pending then return end
+        pending = true
+        ns.After(0.05, function()
+            pending = nil
+            ns.PaintJournal()
+        end)
+    end)
 end
 
 local function BuildJournal()
-    journal = Panel("KbOficiosJournal", WIN_W, WIN_H)
+    local sz = ns.char.journalSize
+    journal = Panel("KbOficiosJournal", sz and sz[1] or WIN_W, sz and sz[2] or WIN_H)
     journal:SetFrameStrata("HIGH")
     Movable(journal, "journal")
     journal:Hide()
@@ -1407,17 +1565,27 @@ local function BuildJournal()
     journal.titleText = title
     local close = CreateFrame("Button", nil, journal, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -2, -2)
-    journal.tabs = {}
-    local tOpts = Button(journal, "", 90, 22)
-    tOpts:SetPoint("TOPRIGHT", -34, -8)
+    -- pestañas, de izquierda a derecha: Plan · Oficio en Zona · Opciones
+    local tOpts = TabButton(journal)
+    tOpts:SetPoint("TOPRIGHT", -34, -7)
     tOpts:SetScript("OnClick", function() SelectTab("opciones"); ns.PaintJournal() end)
-    local tPlan = Button(journal, "", 80, 22)
-    tPlan:SetPoint("RIGHT", tOpts, "LEFT", -4, 0)
+    local tZones = TabButton(journal)
+    tZones:SetPoint("RIGHT", tOpts, "LEFT", -4, 0)
+    tZones:SetScript("OnClick", function() SelectTab("zonas"); ns.PaintJournal() end)
+    local tPlan = TabButton(journal)
+    tPlan:SetPoint("RIGHT", tZones, "LEFT", -4, 0)
     tPlan:SetScript("OnClick", function() SelectTab("plan"); ns.PaintJournal() end)
-    journal.tabs = { plan = tPlan, opciones = tOpts }
+    journal.tabs = { plan = tPlan, opciones = tOpts, zonas = tZones }
+    -- línea dorada bajo el título y las pestañas
+    local rule = journal:CreateTexture(nil, "ARTWORK")
+    rule:SetColorTexture(0.83, 0.63, 0.09, 0.45)
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", 10, -33)
+    rule:SetPoint("TOPRIGHT", -10, -33)
     journal.status = Text(journal, 11, 0.6, 0.6, 0.6)
-    journal.status:SetPoint("BOTTOMLEFT", 14, 10)
-    journal.status:SetWidth(WIN_W - 28)
+    journal.status:SetPoint("BOTTOMLEFT", 14, 9)
+    journal.status:SetPoint("BOTTOMRIGHT", -26, 9)
+    journal.status:SetWordWrap(false)
 
     -- pestaña Plan
     local plan = CreateFrame("Frame", nil, journal)
@@ -1439,10 +1607,15 @@ local function BuildJournal()
     -- pestaña Opciones
     local opts = CreateFrame("Frame", nil, journal)
     opts:SetAllPoints()
+    opts.head = Text(opts, 12, 0.85, 0.85, 0.85)
+    opts.head:SetPoint("TOPLEFT", 16, -42)
     opts.scroll = ScrollArea(opts)
-    opts.scroll:SetPoint("TOPLEFT", 12, -40)
     BuildOptionsTab(opts)
     journal.opts = opts
+
+    -- pestaña Oficio en Zona (Zones.lua)
+    if ns.BuildZonesTab then journal.zones = ns.BuildZonesTab(journal) end
+    AddGrip()
 
     journal:SetScript("OnShow", function() ns.PaintJournal() end)
     journal:SetScript("OnHide", HideOpenButtons)
@@ -1460,16 +1633,23 @@ end
 
 local function PaintJournal()
     if not (journal and journal:IsShown()) then return end
-    journal.tabs.plan:SetText(ns.L("Plan"))
-    journal.tabs.opciones:SetText(ns.L("Opciones"))
-    if journal.tab == "opciones" then PaintOptionsTab(); PlaceOpenButtons() else PaintPlanTab() end
+    journal.tabs.plan:SetLabel(ns.L("Plan"))
+    journal.tabs.zonas:SetLabel(ns.L("Oficio en Zona"))
+    journal.tabs.opciones:SetLabel(ns.L("Opciones"))
+    if journal.tab == "opciones" then
+        journal.opts.head:SetText(ns.L("Cómo se ve y cómo funciona Plan de Oficios."))
+        PaintOptionsTab(); PlaceOpenButtons()
+    elseif journal.tab == "zonas" then
+        HideOpenButtons()
+        if ns.PaintZonesTab then ns.PaintZonesTab(journal) end
+    else PaintPlanTab() end
 end
 ns.PaintJournal = function() ns.Safe("ventana", PaintJournal) end
 
--- Abre la ventana en una pestaña; si ya estaba abierta en esa pestaña, la cierra
+-- Abre la ventana en una pestaña (sin decir cuál, en Plan); si ya estaba abierta en esa pestaña, la cierra
 function ns.ShowWindow(tab, toggle)
     if not journal then BuildJournal() end
-    tab = tab == "opciones" and "opciones" or "plan"
+    tab = TabKey(tab)
     if toggle and journal:IsShown() and journal.tab == tab then journal:Hide(); return end
     SelectTab(tab)
     journal:Show()

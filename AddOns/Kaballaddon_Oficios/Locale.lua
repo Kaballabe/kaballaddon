@@ -634,6 +634,53 @@ for es, en in pairs({
     ["de día"] = "by day",
 }) do EN[es] = EN[es] or en end
 
+-- Oficio en Zona y la ventana nueva (4.6.0)
+for es, en in pairs({
+    ["Oficio en Zona"] = "Profession in Zone",
+    ["|cff00ff00Clic|r: marcarla en el mapa   |cff00ff00Clic derecho|r: TomTom hasta ella"] = "|cff00ff00Click|r: mark it on the map   |cff00ff00Right-click|r: TomTom to it",
+    ["Cómo se ve y cómo funciona Plan de Oficios."] = "How Profession Plan looks and works.",
+    ["(la misión está fuera de %s)"] = "(the quest is outside %s)",
+    ["(no sé dónde está esa misión en el mapa)"] = "(I don't know where that quest is on the map)",
+    ["Arrastra para cambiar el tamaño."] = "Drag to resize.",
+    ["Doble clic: tamaño normal."] = "Double click: normal size.",
+    [" (nivel %d-%d)"] = " (level %d-%d)",
+    ["Requiere %s %d"] = "Requires %s %d",
+    ["Nivel %s · %d juntos"] = "Level %s · %d together",
+    ["Clic: flecha hasta aquí."] = "Click: arrow to here.",
+    ["Profesiones: %.1f · misiones: %.1f"] = "Professions: %.1f · quests: %.1f",
+    ["Clic: desplegar o plegar, y verla en el mapa."] = "Click: expand or collapse, and show it on the map.",
+    ["Clic derecho: flecha a la zona."] = "Right-click: arrow to the zone.",
+    ["Clic: flecha al mejor sitio."] = "Click: arrow to the best spot.",
+    ["Ojo: la zona es de nivel %d-%d y tú eres %d. Ve con cuidado o acompañado."] = "Careful: the zone is level %d-%d and you are %d. Go carefully or with company.",
+    ["Sin Plan de Misiones (y Questie) no veo las misiones de la zona."] = "Without Quest Plan (and Questie) I can't see the zone's quests.",
+    ["Aquí no hay misiones para ti ahora mismo: vas solo por la profesión."] = "No quests for you here right now: you go just for the profession.",
+    ["... y %d misiones más en esta zona"] = "... and %d more quests in this zone",
+    ["%d misiones"] = "%d quests",
+    ["zona para Pesca %d-%d"] = "zone for Fishing %d-%d",
+    ["en registro"] = "in log",
+    ["« Ocultar ajustes"] = "« Hide settings",
+    ["» Mostrar ajustes"] = "» Show settings",
+    ["Aún no tienes Minería, Herboristería, Desuello ni Pesca (o no las he leído: abre tus profesiones una vez)."] = "You have no Mining, Herbalism, Skinning or Fishing yet (or I haven't read them: open your professions once).",
+    ["Marca al menos una profesión en los ajustes."] = "Tick at least one profession in the settings.",
+    ["Buscando misiones..."] = "Looking for quests...",
+    ["buscando misiones..."] = "looking for quests...",
+    ["No encuentro ninguna zona para tus profesiones y tu nivel."] = "I can't find any zone for your professions and level.",
+    ["Nivel %d"] = "Level %d",
+    ["%d zonas para tus profesiones"] = "%d zones for your professions",
+    ["cargando los bichos de desuello..."] = "loading skinning mobs...",
+    ["%s (no la tienes)"] = "%s (not learned)",
+    ["Profesiones que cuentan:"] = "Professions that count:",
+    ["Zonas donde subir tus profesiones de recoger con tu habilidad de ahora, y las misiones que puedes hacer allí a la vez.\n\nClic en una zona: se despliega o se pliega y sale en el mapa.\nClic en una profesión o en el mapa: flecha a ese sitio.\nClic en una misión: se marca en el mapa.\nClic derecho en una misión: punto en TomTom."] =
+        "Zones to level your gathering professions with your current skill, and the quests you can do there at the same time.\n\nClick a zone: it expands or collapses and shows on the map.\nClick a profession or the map: arrow to that spot.\nClick a quest: it is marked on the map.\nRight-click a quest: TomTom waypoint.",
+    ["En el mapa:"] = "On the map:",
+    ["Mapa no disponible"] = "Map not available",
+    ["Menas"] = "Ores",
+    ["Hierbas"] = "Herbs",
+    ["Bichos de Desuello"] = "Skinning mobs",
+    ["Misiones"] = "Quests",
+    ["Zonas donde subir Minería, Herboristería, Desuello y Pesca, con el mapa y las misiones que puedes hacer allí."] = "Zones to level Mining, Herbalism, Skinning and Fishing, with the map and the quests you can do there.",
+}) do EN[es] = EN[es] or en end
+
 -- El texto en el idioma elegido (si falta la traducción, sale en español)
 function ns.L(text)
     if ns.lang == "en" and text ~= nil then return EN[text] or text end

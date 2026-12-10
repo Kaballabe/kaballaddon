@@ -3,7 +3,7 @@ local ADDON = ...
 local ns = PlanDeMisiones
 local D = ns.Data
 
-ns.EQUIPO_VERSION = "1.3.0"
+ns.EQUIPO_VERSION = "1.4.0"
 ns.EQUIPO_ICON = "Interface\\Icons\\INV_Chest_Plate06"
 
 local E = {}
@@ -487,19 +487,112 @@ function E.CrafterText(g)
     return (g.name or "?") .. "|cff808080" .. prof .. "|r · " .. when
 end
 
--- Pedírselo: abre «Nuevo encargo» de Plan de Encargos ya rellenado (a esa persona si solo lo sabe
--- hacer una). Sin Plan de Encargos, o con Mayús, se abre un susurro a quien lo hace.
-function E.AskGuildCraft(c, whisper)
-    local g = c.guild and c.guild[1]
-    if not g then return end
+-- Los que te la hacen, en una línea: «Ana, Luis, Pepe +2» (verde si está conectado, gris si no)
+local NAMES_MAX = 3
+function E.CrafterNames(list, max)
+    max = max or NAMES_MAX
+    list = list or {}
+    local parts = {}
+    for i, g in ipairs(list) do
+        if i > max then break end
+        parts[#parts + 1] = (g.online and "|cff40ff40" or "|cffb0b0b0") .. (g.name or "?") .. "|r"
+    end
+    local more = #list - max
+    return table.concat(parts, "|cff808080, |r") .. (more > 0 and (" |cff808080+" .. more .. "|r") or "")
+end
+
+-- Si te la puede hacer alguien de la hermandad (no la sabes hacer tú y no se liga al recogerla)
+function E.IsGuildCraft(c)
+    return c and not c.known and not c.nobody and c.guild and c.guild[1] and true or false
+end
+
+local function Encargos()
     local K = rawget(_G, "Kaballaddon")
     local enc = K and K.Module and K.Module("encargos")
-    if not whisper and enc and enc.request then
-        enc.request({ type = "fab", item = c.item, prof = c.line, target = #c.guild == 1 and g.name or nil })
-        return
+    return enc and enc.request and enc or nil
+end
+
+-- Para «Siguiendo»: quién de la hermandad te hace una pieza fabricada que sigues.
+-- nil si la sabes hacer tú, si se liga al recogerla o si nadie la sabe hacer.
+function E.GuildCraftFor(id, rec)
+    if not id or (rec and rec.known) then return nil end
+    local K = rawget(_G, "Kaballaddon")
+    local o = K and K.Module and K.Module("oficios")
+    if not (o and o.guildCrafters) then return nil end
+    local ok, list = pcall(o.guildCrafters, id)
+    if not ok or type(list) ~= "table" or not list[1] then return nil end
+    if BindOnPickup(id) == true then return nil end
+    return { item = id, line = list[1].line, prof = list[1].prof, guild = list, known = false,
+        name = (ns.GetItem(id) or {}).name }
+end
+
+-- Susurro: deja escrito en el chat «¿Me puedes fabricar [objeto]?» para esa persona; lo mandas tú con Intro
+function E.WhisperCrafter(c, g)
+    if not (c and g and g.name) then return false end
+    local info = ns.GetItem(c.item) or {}
+    local what = info.link or info.name or c.name or "?"
+    local text = (T("¿Me puedes fabricar %s?", "Could you craft %s for me?")):format(what)
+    local tell, insert = rawget(_G, "ChatFrame_SendTell"), rawget(_G, "ChatEdit_InsertLink")
+    if tell and insert then
+        tell(g.name)
+        insert(text)
+        return true
     end
-    local tell = rawget(_G, "ChatFrame_SendTell")
-    if tell then tell(g.name) end
+    local open = rawget(_G, "ChatFrame_OpenChat")
+    if open then
+        open("/w " .. g.name .. " " .. text)
+        return true
+    end
+    if tell then tell(g.name) return true end
+    return false
+end
+
+-- Encargo: abre «Nuevo encargo» de Plan de Encargos ya rellenado, para esa persona (g) o para toda la
+-- hermandad (g = nil). Se publica con el botón del formulario (un clic tuyo). Sin Plan de Encargos, susurro.
+function E.AskGuildCraft(c, g)
+    if not c then return false end
+    local enc = Encargos()
+    if enc then
+        enc.request({ type = "fab", item = c.item, prof = (g and g.line) or c.line, target = g and g.name or nil })
+        return true
+    end
+    if g then return E.WhisperCrafter(c, g) end
+    local K = rawget(_G, "Kaballaddon")
+    if K and K.Print then
+        K.Print(T("Para pedirlo en el Tablón hace falta Plan de Encargos.", "Asking on the board needs Request Plan."), "Plan de Equipo")
+    end
+    return false
+end
+
+-- Lo que sale al hacer clic en una pieza que te hace alguien de la hermandad: a quién y cómo pedírsela
+local MENU_MAX = 5
+function E.GuildCraftMenu(c)
+    local items = {}
+    if not E.IsGuildCraft(c) then return items end
+    local enc = Encargos()
+    items[#items + 1] = { title = true, text = c.name or (ns.GetItem(c.item) or {}).name or T("Pedir que te la hagan", "Ask for it") }
+    for i, g in ipairs(c.guild) do
+        if i > MENU_MAX then
+            items[#items + 1] = { title = true, text = (T("y %d más", "and %d more")):format(#c.guild - MENU_MAX) }
+            break
+        end
+        if enc then
+            items[#items + 1] = { text = T("Encargo a ", "Request to ") .. E.CrafterText(g), func = function() E.AskGuildCraft(c, g) end }
+            items[#items + 1] = { text = "    " .. (T("Susurrar a %s", "Whisper %s")):format(g.name or "?"), func = function() E.WhisperCrafter(c, g) end }
+        else
+            items[#items + 1] = { text = T("Susurrar a ", "Whisper ") .. E.CrafterText(g), func = function() E.WhisperCrafter(c, g) end }
+        end
+    end
+    items[#items + 1] = { divider = true }
+    if enc then
+        items[#items + 1] = { text = T("Encargo a toda la hermandad", "Request to the whole guild"), func = function() E.AskGuildCraft(c, nil) end }
+    else
+        items[#items + 1] = { title = true, text = T("Con Plan de Encargos podrías dejarlo en el Tablón.", "With Request Plan you could post it on the board.") }
+    end
+    if c.go then
+        items[#items + 1] = { text = T("Flecha a donde se aprende la receta", "Waypoint to where the recipe is learnt"), func = c.go }
+    end
+    return items
 end
 
 -- «Nadie aún»: un encargo para toda la hermandad en el Tablón (Plan de Encargos), por si alguien la aprende

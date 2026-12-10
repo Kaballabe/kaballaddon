@@ -157,6 +157,82 @@ do
     ok(Eq.Tier(80).key == "OK" and Eq.Tier(100).key == "SUPER" and Eq.Tier(120).key == "GOD", "% de cada pieza con los tramos de la barra")
     local okDiag = pcall(Eq.Diag, 1)
     ok(okDiag, "/equipo diag sin errores")
+
+    -- Fabricado que te hace alguien de la hermandad: icono, nombres y menú para pedírselo
+    W.items = W.items or {}
+    W.items[90001] = { name = "Túnica de prueba", loc = "INVTYPE_CHEST", stats = { INT = 10, STA = 10 }, req = 25 }
+    local c = { item = 90001, line = 197, prof = "Sastrería", name = "Túnica de prueba", known = false,
+        guild = { { name = "Ana", online = true, line = 197, prof = "Sastrería", rank = 150 },
+            { name = "Luis", online = false, line = 197, prof = "Sastrería", rank = 140 },
+            { name = "Pepe", online = false }, { name = "Rosa", online = false } } }
+    local names = Eq.CrafterNames(c.guild)
+    ok(names:find("Ana") and names:find("Pepe") and not names:find("Rosa") and names:find("+1", 1, true), "quién la hace, hasta 3 nombres: " .. names)
+    ok(Eq.IsGuildCraft(c) and not Eq.IsGuildCraft({ known = true, guild = c.guild }) and not Eq.IsGuildCraft({ nobody = true }),
+        "solo se marca si no la sabes hacer tú")
+    local encMod = K.Module("encargos")
+    local origReq, asked = encMod.request, nil
+    encMod.request = function(pre) asked = pre end
+    local told, typed
+    _G.ChatFrame_SendTell = function(n) told = n end
+    _G.ChatEdit_InsertLink = function(t) typed = t end
+    F.loading, F.upgrades = false, { quests = {}, dungeons = {}, drops = {}, crafts = { { info = ns.GetItem(90001), score = 10, craft = c } } }
+    F:RenderDetail()
+    local crow, ctitle
+    for _, r in ipairs(F.listRows) do
+        if r:IsShown() and r.entry then
+            if r.entry.craft == c then crow = r end
+            if r.entry.section == "CRAFT" then ctitle = r.entry.text end
+        end
+    end
+    ok(ctitle and ctitle:find("1 de la hermandad"), "título de Fabricado con las de la hermandad: " .. tostring(ctitle))
+    ok(crow and crow.icon.guild:IsShown(), "icono de la hermandad en la esquina de la pieza")
+    ok(crow and crow.line2:GetText():find("Te la hace") and crow.line2:GetText():find("Ana"), "debajo, quién te la hace: " .. tostring(crow and crow.line2:GetText()))
+    local function MenuItem(pat)
+        for _, m in ipairs(W.menu or {}) do if m.text and m.text:find(pat, 1, true) then return m end end
+    end
+    W.menu = nil
+    if crow then crow:GetScript("OnClick")(crow, "LeftButton") end
+    local mEnc, mWhisper, mAll = MenuItem("Encargo a Ana"), MenuItem("Susurrar a Luis"), MenuItem("Encargo a toda la hermandad")
+    ok(mEnc and mWhisper and mAll, "clic: menú con encargo, susurro y encargo a toda la hermandad")
+    if mEnc then mEnc.pick() end
+    ok(asked and asked.target == "Ana" and asked.item == 90001 and asked.prof == 197 and asked.type == "fab", "encargo a Ana ya rellenado")
+    asked = nil
+    if mAll then mAll.pick() end
+    ok(asked and asked.target == nil and asked.item == 90001, "encargo para toda la hermandad")
+    if mWhisper then mWhisper.pick() end
+    ok(told == "Luis" and typed and typed:find("Me puedes fabricar") and typed:find("item:90001"), "susurro a Luis con el objeto: " .. tostring(typed))
+    told = nil
+    _G.IsShiftKeyDown = function() return true end
+    if crow then crow:GetScript("OnClick")(crow, "LeftButton") end
+    _G.IsShiftKeyDown = function() return false end
+    ok(told == "Ana", "Mayús+clic: susurro al primero")
+    -- sin Plan de Encargos: solo susurros
+    encMod.request = nil
+    local menuNoEnc = Eq.GuildCraftMenu(c)
+    local hasEnc = false
+    for _, m in ipairs(menuNoEnc) do if m.text and m.text:find("Encargo a") then hasEnc = true end end
+    ok(not hasEnc and menuNoEnc[2] and menuNoEnc[2].text:find("Susurrar a Ana"), "sin Plan de Encargos, el menú solo susurra")
+    encMod.request = function(pre) asked = pre end
+    -- en «Siguiendo»: llega por la hermandad que Marta sabe hacerla (Plan de Oficios) y sale con su nombre
+    Ofi.Net.channel = "GUILD"
+    Ofi.Net.handlers.R("Marta-Forever", Ofi.B36(time()), Ofi.B36(197), Ofi.B36(150), Ofi.B36(90001))
+    ok(Eq.GuildCraftFor(90001, { kind = "craft" }) and not Eq.GuildCraftFor(90001, { kind = "craft", known = true }),
+        "Siguiendo: la hermandad sabe hacerla (y no se marca si la sabes hacer tú)")
+    Eq.Track(90001, { inv = 5, kind = "craft", prof = "Sastrería", line = 197 })
+    F:RenderDetail()
+    local trow
+    for _, r in ipairs(F.listRows) do
+        if r:IsShown() and r.entry and r.entry.tracked and r.entry.id == 90001 then trow = r end
+    end
+    ok(trow and trow.icon.guild:IsShown() and trow.line2:GetText():find("Marta"), "Siguiendo: icono y quién te la hace: " .. tostring(trow and trow.line2:GetText()))
+    W.menu = nil
+    if trow then trow:GetScript("OnClick")(trow, "LeftButton") end
+    local mMarta = MenuItem("Encargo a Marta")
+    if mMarta then mMarta.pick() end
+    ok(asked and asked.target == "Marta", "Siguiendo: el clic pide el encargo a Marta")
+    Eq.Untrack(90001)
+    encMod.request = origReq
+    _G.ChatFrame_SendTell, _G.ChatEdit_InsertLink = nil, nil
 end
 ns.Equipo.UI:Hide()
 

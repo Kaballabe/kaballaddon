@@ -101,7 +101,8 @@ function ns.DECheck(link, bound, id)
     if not yield then return nil end
     local de = ns.DEValue(yield)
     if not de or de <= 0 then return nil end
-    local instant = rawget(_G, "GetItemInfoInstant")
+    local ci = rawget(_G, "C_Item")
+    local instant = (type(ci) == "table" and ci.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
     id = id or (instant and instant(link))
     local sell, src
     if bound then

@@ -304,18 +304,27 @@ end
 
 ---------------------------------------------------------------------------
 -- Para Plan de Equipo: piezas de equipo que puedes fabricar tú, porque ya sabes la receta o porque la
--- puedes aprender (instructor, vendedor, misión, subasta...). Solo de tus profesiones y hasta 25 puntos
--- por encima de tu habilidad. Plan de Equipo decide cuáles mejoran lo que llevas.
+-- puedes aprender (instructor, vendedor, misión, botín, subasta...). De todas tus profesiones y a cualquier
+-- habilidad (skill > rank = aún te falta subir). Sin fuente conocida, source = nil.
+-- Plan de Equipo decide cuáles mejoran lo que llevas.
 -- { { item, line, prof, name, known, skill, rank, cost, canMake, missing = { {id, n, name} },
 --     source = { kind, short, text, cost } , go = función (flecha a donde se aprende) } }
 ---------------------------------------------------------------------------
-local AHEAD = 25
 local NOT_GEAR = { [""] = true, INVTYPE_AMMO = true, INVTYPE_BAG = true, INVTYPE_QUIVER = true,
     INVTYPE_TABARD = true, INVTYPE_BODY = true }
 
+-- GetItemInfoInstant: en clientes nuevos solo existe como C_Item.GetItemInfoInstant (sin él, Plan de Equipo
+-- no veía ninguna pieza fabricada)
+local function InstantFn()
+    local ci = rawget(_G, "C_Item")
+    if type(ci) == "table" and type(ci.GetItemInfoInstant) == "function" then return ci.GetItemInfoInstant end
+    return rawget(_G, "GetItemInfoInstant")
+end
+ns.ItemInfoInstantFn = InstantFn
+
 -- El hueco del objeto si es una pieza de equipo (nil si no lo es o no se sabe)
 function ns.IsGearItem(id)
-    local instant = rawget(_G, "GetItemInfoInstant")
+    local instant = InstantFn()
     if not (instant and id) then return nil end
     local ok, _, _, _, loc = pcall(instant, id)
     if ok and loc and not NOT_GEAR[loc] then return loc end
@@ -325,7 +334,7 @@ end
 -- accept(objeto, hueco): opcional, para descartar pronto lo que no va en el hueco que se mira
 function ns.GearRecipes(accept)
     local d = ns.CraftData()
-    local instant = rawget(_G, "GetItemInfoInstant")
+    local instant = InstantFn()
     local out = {}
     if not instant then return out end
     for line, p in pairs(ns.profs or {}) do
@@ -338,10 +347,10 @@ function ns.GearRecipes(accept)
                     local ok, _, _, _, l = pcall(instant, rec.p)
                     loc = ok and l or nil
                 end
-                if loc and not NOT_GEAR[loc] and (rec.k or 1) <= rank + AHEAD and (not accept or accept(rec.p, loc)) then
+                if loc and not NOT_GEAR[loc] and (not accept or accept(rec.p, loc)) then
                     local known = ns.KnowsRecipe(line, rec) and true or false
                     local src = (not known) and ns.RecipeSource(rec) or nil
-                    if known or src then
+                    do
                         local cost, unknown, canMake, missing = ns.Mats(rec.r)
                         local miss = {}
                         for _, m in ipairs(missing or {}) do

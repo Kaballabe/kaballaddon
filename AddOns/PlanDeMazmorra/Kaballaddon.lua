@@ -96,6 +96,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.8.1", d = "2026-12-10",
+            items = {
+                { "M", "«Pedir grupo» pasa a la barra de arriba, junto a «? Tutorial», más pequeño y con el texto más corto.",
+                    "«Ask group» moves to the top bar, next to «? Tutorial», smaller and with a shorter label." },
+                { "A", "Monasterio Escarlata: cada jefe sale solo en su ala (Houndmaster Loksey y Arcanist Doan en la Biblioteca, Herod en la Armería…). Antes, por nivel, algunos salían en las cuatro alas con su botín repetido.",
+                    "Scarlet Monastery: each boss shows only in its own wing (Houndmaster Loksey and Arcanist Doan in the Library, Herod in the Armory…). Before, going by level, some showed in all four wings with their loot repeated." },
+            },
+        },
+        {
             v = "1.8.0", d = "2026-12-08",
             items = {
                 { "N", "Botón «Lore Accurate» (arriba a la izquierda): oculta las mazmorras de la otra facción (Sima Ígnea, Las Mazmorras) y marca con una estrella las ligadas a la historia de tu raza o tu clase. Lo comparte con Plan de Misiones.",

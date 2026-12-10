@@ -105,6 +105,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.5.1", d = "2026-12-10",
+            items = {
+                { "A", "Plan de Equipo vuelve a ver las piezas que se pueden fabricar (las tuyas, las de la hermandad y las que nadie sabe hacer aún): en algunos clientes no salía ninguna.",
+                    "Gear Plan sees craftable pieces again (yours, your guild's and the ones nobody can make yet): on some clients none showed up." },
+                { "M", "Plan de Equipo te avisa de todas las recetas de equipo de tus profesiones que puedes aprender, aunque aún te falte mucha habilidad (antes solo hasta 25 puntos por encima).",
+                    "Gear Plan tells you about every gear recipe of your professions you can learn, even if you still need a lot of skill (before, only up to 25 points above yours)." },
+            },
+        },
+        {
             v = "4.5.0", d = "2026-12-08",
             items = {
                 { "N", "Pesca en el plan: en Subir te dice en qué zona pescar para tu nivel de Pesca (la más cercana que te venga bien), con el cebo y la flecha; en Oro, el pescado que más vale en tu subasta de lo que ya pescas bien (Pez Desviado, Bocanegra aceitosa, Anguila escamapiedra, Pargo aleta de noche...) y dónde sale. Antes la Pesca no salía en el plan.",

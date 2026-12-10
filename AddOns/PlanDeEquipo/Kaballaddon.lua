@@ -39,8 +39,8 @@ K.RegisterModule({
     key = "equipo", title = "Plan de Equipo", folder = ADDON, version = ns.EQUIPO_VERSION,
     icon = ns.EQUIPO_ICON,
     desc = {
-        "Punto lila en la pieza que deberías mejorar y, con Ctrl+clic, dónde conseguir una mejora (misiones y mazmorras de tu nivel).",
-        "A purple dot on the piece you should improve and, with Ctrl+click, where to get an upgrade (quests and dungeons for your level).",
+        "Tu personaje con el % de cada pieza, una barra con cómo va tu equipo para tu nivel y, para cada pieza, dónde conseguir una mejora (misiones, mazmorras, drops de bichos y fabricado). Sigue las que quieras con la estrella.",
+        "Your character with each piece's %, a bar with how good your gear is for your level and, for each piece, where to get an upgrade (quests, dungeons, mob drops and crafted). Follow the ones you want with the star.",
     },
     status = function()
         local m = Marked()
@@ -78,6 +78,33 @@ K.RegisterModule({
         return { { text = T("Plan de Equipo", "Gear Plan"), func = function() E.Open() end } }
     end,
     changelog = {
+        {
+            v = "1.3.0", d = "2026-12-10",
+            items = {
+                { "N", "Ventana nueva: tu personaje en el centro con todas las piezas alrededor, como en la ficha, y junto a cada una su % con los mismos colores que la barra (|cff9e9e9eFlojo|r, |cff1eff00Bien|r, |cff0070ddMuy bien|r, |cffff8000Dios|r); un |cff808080-|r gris si la casilla está vacía. El punto |cffb84dfflila|r sigue marcando lo que hay que mejorar. Clic en una pieza: sus mejoras a la derecha.",
+                    "New window: your character in the middle with every piece around it, like the character sheet, and next to each one its % in the same colours as the bar (|cff9e9e9eUnder|r, |cff1eff00OK|r, |cff0070ddGreat|r, |cffff8000Godlike|r); a grey |cff808080-|r if the slot is empty. The |cffb84dffpurple|r dot still marks what to improve. Click a piece: its upgrades on the right." },
+                { "N", "La ventana se puede hacer más grande: arrastra la esquina de abajo a la derecha (la lista de mejoras crece) y se acuerda del tamaño. Doble clic en la esquina la deja como estaba.",
+                    "The window can be made bigger: drag the bottom right corner (the upgrade list grows) and it remembers the size. Double click the corner to put it back." },
+                { "M", "El muñeco funciona como en la ficha de personaje: arrastra para girarlo, rueda para acercarlo y clic derecho arrastrando para moverlo (doble clic lo deja como estaba). Y queda centrado en su panel.",
+                    "The model works like on the character sheet: drag to turn it, wheel to zoom and right drag to move it (double click resets it). And it sits centred in its panel." },
+                { "A", "Mazmorras: el mismo objeto ya no sale repetido una vez por cada ala (Monasterio Escarlata).",
+                    "Dungeons: the same item no longer shows once per wing (Scarlet Monastery)." },
+                { "N", "Barrita «Tu equipo» arriba a la derecha con 4 tramos: |cff9e9e9eFlojo|r (menos del 70%), |cff1eff00Bien|r (70-90%), |cff0070ddMuy bien|r (90-105%) y |cffff8000Dios|r (105% o más). Compara tu equipo con lo normal a tu nivel (piezas verdes de tu nivel con stats de tu clase); las casillas vacías cuentan como 0.",
+                    "Small «Your gear» bar at the top right with 4 parts: |cff9e9e9eUnder|r (below 70%), |cff1eff00OK|r (70-90%), |cff0070ddGreat|r (90-105%) and |cffff8000Godlike|r (105% or more). It compares your gear with what is normal at your level (green pieces of your level with stats for your class); empty slots count as 0." },
+                { "N", "Nuevo apartado «Drops»: lo que sueltan los bichos fuera de las mazmorras y mejora esa pieza (las 15 mejores), con el bicho que más te conviene, su nivel, zona y probabilidad si se sabe. Clic: flecha al bicho.",
+                    "New «Drops» section: what mobs outside dungeons drop that improves that piece (the best 15), with the mob that suits you best, its level, zone and drop chance if known. Click: waypoint to the mob." },
+                { "N", "Estrella en cada mejora para seguirla: sale arriba en «Siguiendo», aunque mires otra pieza, y se guarda. Se quita sola cuando te la pones.",
+                    "Star on every upgrade to follow it: it shows at the top under «Following», even while you look at another piece, and it's saved. It goes away by itself once you wear it." },
+                { "M", "Misiones, Mazmorras, Drops y Fabricado se pliegan y despliegan con un clic en su título (se recuerda). Cada mejora ocupa dos líneas: el objeto con cuánto sube o baja ese hueco (+5%, -2%) y debajo de dónde sale. Las de mazmorra llevan un botón para abrirlas en Plan de Mazmorra.",
+                    "Quests, Dungeons, Drops and Crafted fold and unfold with a click on their title (it's remembered). Each upgrade takes two lines: the item with how much it raises or lowers that slot (+5%, -2%) and below where it comes from. Dungeon ones have a button to open them in Dungeon Plan." },
+                { "M", "En «Fabricado», las recetas de tus profesiones que aún no sabes salen como «Puedes aprender la receta», de dónde se saca (instructor, vendedor, botín, subasta...) y cuánta habilidad pide si te falta. Antes, si te faltaban más de 25 puntos salían como «Nadie aún».",
+                    "In «Crafted», recipes of your professions you don't know yet show as «You can learn the recipe», where to get it (trainer, vendor, drop, auction house...) and the skill it needs if you're short. Before, if you were more than 25 points short they showed as «Nobody yet»." },
+                { "M", "Los abalorios ya no cuentan: lo que valen está en su efecto de «Uso:» o «Equipar:», no en las stats, así que ni se marcan, ni bajan la barra, ni se buscan mejoras para ellos.",
+                    "Trinkets no longer count: their worth is in their «Use:» or «Equip:» effect, not in stats, so they are not marked, do not lower the bar and no upgrades are searched for them." },
+                { "A", "«Fabricado» no salía en algunos clientes (ni lo tuyo): ya se ven tus piezas, las de la hermandad y las que nadie sabe hacer aún. Si algo sigue sin salir, «/equipo diag» dice por qué.",
+                    "«Crafted» was empty on some clients (even your own): your pieces, your guild's and the ones nobody can make yet show again. If something still doesn't show, «/equipo diag» says why." },
+            },
+        },
         {
             v = "1.2.0", d = "2026-12-08",
             items = {

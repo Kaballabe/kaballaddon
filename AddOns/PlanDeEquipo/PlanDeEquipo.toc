@@ -6,7 +6,7 @@
 ## Notes-esES: Marca la pieza equipada que deberías mejorar (punto lila en la ficha de personaje) y, con Ctrl+clic, dónde conseguir una mejora: misiones y botín de mazmorras de tu nivel. Módulo de Kaballaddon; usa Plan de Misiones y Plan de Mazmorra.
 ## Notes-esMX: Marca la pieza equipada que deberías mejorar (punto lila en la ficha de personaje) y, con Ctrl+clic, dónde conseguir una mejora: misiones y botín de mazmorras de tu nivel. Módulo de Kaballaddon; usa Plan de Misiones y Plan de Mazmorra.
 ## Author: Seladrin & Claude
-## Version: 1.2.0
+## Version: 1.3.0
 ## Category: Items
 ## IconTexture: Interface\Icons\INV_Chest_Plate06
 ## Dependencies: PlanDeMisiones

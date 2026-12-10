@@ -129,6 +129,8 @@ local function BaseFilter(qid, ctx)
     }
 end
 
+ns.BaseFilter = function(qid, ctx) return BaseFilter(qid, ctx) end
+
 local function SlotMatches(info, slot)
     if slot == "BAG" then
         return info.classID == 1 or info.equipLoc == "INVTYPE_BAG"
@@ -172,6 +174,7 @@ local function EvalGear(res, ctx)
     res.upgrade = passed[1].upgrade
     return true
 end
+ns.EvalGear = EvalGear
 
 local function RareKinds(info)
     local kinds = {}
@@ -297,6 +300,9 @@ function ns.Refresh()
         end)
         return
     end
+
+    -- «Mis misiones» va por su cuenta (MyQuests.lua)
+    if ns.char.tab == "MINE" then return ns.RefreshMyQuests() end
 
     ns.UI:SetStatus(L.SEARCHING)
     local ctx = ns.BuildContext({ level = ns.PlanLevel() })

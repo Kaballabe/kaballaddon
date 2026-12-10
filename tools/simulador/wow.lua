@@ -219,6 +219,41 @@ _G.C_Item = { GetItemNameByID = function(id) local it = W.items and W.items[id];
 _G.C_Calendar = magic()
 _G.C_Club = magic()
 _G.C_QuestLog = { IsQuestFlaggedCompleted = function() return false end }
+-- Registro de misiones: W.questLog = { { header = true, title, collapsed }, { title, level, group, complete, qid, money }, ... }
+local function VisibleLog()
+    local out, hide = {}, false
+    for _, e in ipairs(W.questLog or {}) do
+        if e.header then out[#out + 1] = e; hide = e.collapsed
+        elseif not hide then out[#out + 1] = e end
+    end
+    return out
+end
+W.logSelected = 0
+_G.GetNumQuestLogEntries = function() local n = 0; for _, e in ipairs(VisibleLog()) do if not e.header then n = n + 1 end end; return #VisibleLog(), n end
+_G.GetQuestLogTitle = function(i)
+    local e = VisibleLog()[i]
+    if not e then return nil end
+    if e.header then return e.title, 0, 0, true, e.collapsed and true or false, nil, 0, 0 end
+    return e.title, e.level, e.group or 0, false, false, e.complete, 0, e.qid
+end
+_G.GetQuestLogSelection = function() return W.logSelected end
+_G.SelectQuestLogEntry = function(i) W.logSelected = i end
+_G.GetQuestLogRewardMoney = function() local e = VisibleLog()[W.logSelected]; return e and e.money or 0 end
+_G.ExpandQuestHeader = function(i)
+    W.logExpands = (W.logExpands or 0) + 1
+    if i == 0 then for _, e in ipairs(W.questLog or {}) do if e.header then e.collapsed = false end end
+    else local e = VisibleLog()[i]; if e and e.header then e.collapsed = false end end
+end
+_G.CollapseQuestHeader = function(i) local e = VisibleLog()[i]; if e and e.header then e.collapsed = true end end
+_G.SetAbandonQuest = function() W.abandonPending = VisibleLog()[W.logSelected] end
+_G.AbandonQuest = function()
+    local e = W.abandonPending
+    if not e then return end
+    for k, x in ipairs(W.questLog) do if x == e then table.remove(W.questLog, k) break end end
+    W.abandoned = e.title
+    W.abandonPending = nil
+end
+_G.StaticPopup_Show = function(which, text, _, data) W.popup = { which = which, text = text, data = data } end
 _G.GetQuestDifficultyColor = function() return { r = 1, g = 1, b = 0 } end
 _G.RAID_CLASS_COLORS = setmetatable({}, { __index = function() return { r = 1, g = 1, b = 1 } end })
 _G.ITEM_QUALITY_COLORS = setmetatable({}, { __index = function() return { r = 1, g = 1, b = 1 } end })

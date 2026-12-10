@@ -80,6 +80,8 @@ K.RegisterModule({
         return {
             { text = T("Abrir Plan de Misiones", "Open Quest Plan"), func = function() OpenTab(ns.char.tab or "GEAR") end,
                 tip = T("Las misiones que te convienen: equipo, reputación y recompensas raras.", "Quests that suit you: gear, reputation and rare rewards.") },
+            { text = T("Mis misiones", "My quests"), func = function() OpenTab("MINE") end,
+                tip = T("Qué hacer con cada misión de tu registro: entregar, hacer, dejar para más tarde o abandonar.", "What to do with each quest in your log: turn in, do, leave for later or abandon.") },
             { text = T("Tutorial de Plan de Misiones", "Quest Plan tutorial"), func = function() ns.ShowTutorial(1) end },
             { text = T("Rol: ", "Role: ") .. ns.RoleName(ns.ChosenRole(me), me), keepOpen = true,
                 func = function()
@@ -130,9 +132,21 @@ K.RegisterModule({
     menu = function()
         return {
             { text = T("Misiones que te convienen", "Quests that suit you"), func = function() OpenTab(ns.char.tab or "GEAR") end },
+            { text = T("Mis misiones", "My quests"), func = function() OpenTab("MINE") end },
         }
     end,
     changelog = {
+        {
+            v = "1.10.0", d = "2026-12-10",
+            items = {
+                { "N", "Pestaña «Mis misiones»: las misiones de tu registro, ordenadas por lo que conviene hacer con cada una (entregar ya, hacerlas, solo si te pillan de paso, para más tarde o abandonar). Cuenta su color (nivel frente al tuyo), si la recompensa te mejora el equipo para tu clase y rol, la experiencia y el dinero. Pasa el ratón para ver por qué.",
+                    "«My quests» tab: the quests in your log, sorted by what to do with each one (turn in now, do them, only if you pass by, leave for later or abandon). It counts their colour (level against yours), whether the reward improves your gear for your class and role, the experience and the money. Hover to see why." },
+                { "N", "En «Mis misiones», la X de cada misión la abandona (te pregunta antes) y el clic pone la flecha en su siguiente paso.",
+                    "In «My quests», the X on each quest abandons it (it asks first) and a click points the arrow at its next step." },
+                { "N", "Plan de Oficios usa las misiones de aquí en su pestaña nueva «Oficio en Zona»: qué misiones puedes hacer en cada zona donde subes tus profesiones, y dónde están en el mapa.",
+                    "Profession Plan uses the quests from here in its new «Profession in Zone» tab: which quests you can do in each zone where you level your professions, and where they are on the map." },
+            },
+        },
         {
             v = "1.9.0", d = "2026-12-08",
             items = {

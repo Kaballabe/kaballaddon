@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 _G.PlanDeMisiones = ns
-ns.VERSION = "1.9.0"
+ns.VERSION = "1.10.0"
 
 local L = ns.L
 local D = ns.Data
@@ -226,6 +226,7 @@ end
 local jobs = {}
 local runner = CreateFrame("Frame")
 runner:Hide()
+ns.jobRunner = runner -- (para las pruebas)
 runner:SetScript("OnUpdate", function(self)
     local job = jobs[1]
     if not job then self:Hide() return end
@@ -271,6 +272,10 @@ end
 
 local function DB() return rawget(_G, "LibQuestieDB") end
 function ns.QGet(id, key) return DB().Quest.Get(id, key) end
+function ns.AllQuestIds()
+    local ok, ids = pcall(DB().Quest.GetAllIds)
+    return (ok and type(ids) == "table") and ids or {}
+end
 function ns.IGet(id, key) return DB().Item.Get(id, key) end
 function ns.NGet(id, key) return DB().Npc.Get(id, key) end
 function ns.OGet(id, key)
@@ -937,6 +942,7 @@ events:RegisterEvent("QUEST_TURNED_IN")
 events:RegisterEvent("QUEST_ACCEPTED")
 events:RegisterEvent("UPDATE_FACTION")
 events:RegisterEvent("PLAYER_LOGOUT")
+events:RegisterEvent("QUEST_LOG_UPDATE")
 for _, e in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED" }) do
     pcall(events.RegisterEvent, events, e)
 end
@@ -952,6 +958,9 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         PlanDeMisionesCharDB = PlanDeMisionesCharDB or {}
         ApplyDefaults(PlanDeMisionesCharDB, CHAR_DEFAULTS)
         ns.char = PlanDeMisionesCharDB
+        -- «Oficio en Zona» was a tab here while it was being tested; it lives in Plan de Oficios now
+        if ns.char.tab ~= "GEAR" and ns.char.tab ~= "REP" and ns.char.tab ~= "RARE" and ns.char.tab ~= "MINE" then ns.char.tab = "GEAR" end
+        ns.char.profOff = nil
         -- 1.0.0 had an "only my armor type" checkbox
         if ns.char.onlyMyArmor ~= nil then
             ns.char.armorType = ns.char.onlyMyArmor and "AUTO" or "ANY"
@@ -998,7 +1007,11 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         end
         if ns.UI and ns.UI.UpdateLevel then ns.UI:UpdateLevel() end
         if event == "PLAYER_LEVEL_UP" then ns.ResetTalentRole() end
+        if ns.InvalidateZoneQuests and event ~= "UPDATE_FACTION" then ns.InvalidateZoneQuests() end
         ns.RequestRefresh(0.5)
+    elseif event == "QUEST_LOG_UPDATE" then
+        -- «Mis misiones» sigue al registro (no cuando lo lee el propio addon: abre y cierra cabeceras)
+        if ns.char and ns.char.tab == "MINE" and not ns.ReadingLog() then ns.RequestRefresh(1) end
     elseif event == "PLAYER_EQUIPMENT_CHANGED" then
         ns.ResetEquippedCache()
         ns.RequestRefresh(0.5)

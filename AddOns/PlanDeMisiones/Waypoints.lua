@@ -50,6 +50,7 @@ local function UiMapForArea(areaId)
     if ok and map then return map end
     return nil
 end
+ns.UiMapForArea = UiMapForArea
 
 -- AreaId + coords (0-100) -> uiMapId + coords. Dungeons map to their entrance.
 function ns.AreaToMap(areaId, x, y)

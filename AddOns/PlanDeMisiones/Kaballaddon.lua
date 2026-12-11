@@ -137,6 +137,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.10.1", d = "2026-12-11",
+            items = {
+                { "A", "«Mis misiones»: la X ya abandona la misión, también si está bajo una zona plegada del registro. Si el juego no la deja abandonar, lo dice (y por qué) en vez de dar la misión por abandonada.",
+                    "«My quests»: the X abandons the quest again, also when it's under a collapsed zone in the log. If the game won't let it, it says so (and why) instead of claiming it was abandoned." },
+            },
+        },
+        {
             v = "1.10.0", d = "2026-12-10",
             items = {
                 { "N", "Pestaña «Mis misiones»: las misiones de tu registro, ordenadas por lo que conviene hacer con cada una (entregar ya, hacerlas, solo si te pillan de paso, para más tarde o abandonar). Cuenta su color (nivel frente al tuyo), si la recompensa te mejora el equipo para tu clase y rol, la experiencia y el dinero. Pasa el ratón para ver por qué.",

@@ -1,13 +1,12 @@
 local ADDON = ...
 local ns = PlanDeMisiones
 local E = ns.Equipo
-local T = E.T
 local D = ns.Data
 
 ---------------------------------------------------------------------------
 -- Al pasar el ratón por una pieza que te puedes poner (bolsas, botín, vendedor, recompensas de misión,
--- enlaces del chat): cuánto sube o baja ese hueco junto al nombre (el mismo % que la ventana) y debajo
--- con cuánto se quedaría. No en lo que llevas puesto ni en la ventana de Plan de Equipo (ya lo dicen).
+-- enlaces del chat): abajo del todo, "Plan de Equipo: +12%", cuánto sube o baja ese hueco (el mismo % que
+-- la ventana). No en lo que llevas puesto ni en la ventana de Plan de Equipo (ya lo dicen).
 ---------------------------------------------------------------------------
 local COLOR = { up = "40ff40", same = "ff9933", down = "ff4040" }
 
@@ -92,28 +91,9 @@ local function AddTooltip(tooltip, link, show)
     if tooltip.IsForbidden and tooltip:IsForbidden() then return end
     local owner = tooltip.GetOwner and tooltip:GetOwner()
     if InOurWindow(owner) or IsEquipped(link) then return end
-    local kind, newPct, nowPct, e, reqLevel = E.CompareLink(link)
+    local kind, newPct, nowPct = E.CompareLink(link)
     if not kind then return end
-    local name = tooltip.GetName and tooltip:GetName()
-    local first = name and _G[name .. "TextLeft1"]
-    local diff = DiffText(kind, newPct, nowPct)
-    if first and first.GetText then
-        local txt = first:GetText()
-        if txt and not txt:find("|cff%x%x%x%x%x%x[%+%-]%d+%%|r$") then first:SetText(txt .. "  " .. diff) end
-    end
-    local head = (kind == "up" and T("Mejora tu %s", "Improves your %s"))
-        or (kind == "same" and T("Más o menos igual que tu %s", "About the same as your %s"))
-        or T("Peor que tu %s", "Worse than your %s")
-    tooltip:AddLine(" ")
-    tooltip:AddLine("|cffb84dffPlan de Equipo:|r " .. head:format(E.SlotName(e.slot):lower()) .. " " .. diff, 1, 0.82, 0)
-    local tier = E.Tier(newPct)
-    local hex = ("%02x%02x%02x"):format(tier.r * 255, tier.g * 255, tier.b * 255)
-    local line = nowPct and (T("Con esta pieza: |cff%s%d%%|r (ahora %d%%)", "With this piece: |cff%s%d%%|r (now %d%%)")):format(hex, newPct, nowPct)
-        or (T("Con esta pieza: |cff%s%d%%|r (ahora vacío)", "With this piece: |cff%s%d%%|r (now empty)")):format(hex, newPct)
-    tooltip:AddLine(line, 1, 1, 1)
-    if (reqLevel or 1) > (UnitLevel("player") or 1) then
-        tooltip:AddLine((T("Te la podrás poner a nivel %d.", "You can wear it at level %d.")):format(reqLevel), 1, 0.53, 0)
-    end
+    tooltip:AddLine("|cffb84dffPlan de Equipo:|r " .. DiffText(kind, newPct, nowPct))
     if show then tooltip:Show() end
 end
 

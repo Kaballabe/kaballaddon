@@ -14,5 +14,5 @@
 
 Equipo.lua
 UI.lua
-Bolsas.lua
+Tooltip.lua
 Kaballaddon.lua

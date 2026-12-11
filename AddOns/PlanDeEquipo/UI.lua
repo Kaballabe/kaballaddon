@@ -1471,9 +1471,9 @@ SlashCmdList.PLANDEEQUIPO = function(msg)
         E.Settings().mode = "WORST"; E.RefreshDots()
     elseif msg == "media" or msg == "below" then
         E.Settings().mode = "BELOW"; E.RefreshDots()
-    elseif msg == "bolsas" or msg == "bags" then
-        E.SetBagsShown(not E.Settings().bags)
-        print("|cffb84dffPlan de Equipo:|r " .. (E.Settings().bags and T("% de mejora en las bolsas: sí", "% upgrade in bags: on") or T("% de mejora en las bolsas: no", "% upgrade in bags: off")))
+    elseif msg == "info" then
+        E.SetTooltipShown(not E.Settings().tooltip)
+        print("|cffb84dffPlan de Equipo:|r " .. (E.Settings().tooltip and T("% de mejora al pasar el ratón: sí", "% upgrade on hover: on") or T("% de mejora al pasar el ratón: no", "% upgrade on hover: off")))
     elseif msg == "diag" then
         E.Diag(F and F.selected)
     else

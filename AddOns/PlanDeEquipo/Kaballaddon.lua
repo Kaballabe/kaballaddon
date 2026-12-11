@@ -64,9 +64,9 @@ K.RegisterModule({
                 E.RefreshDots()
                 Refresh()
             end }
-        list[#list + 1] = { text = T("% de mejora en las bolsas: ", "% upgrade in bags: ") .. YesNo(s.bags), keepOpen = true,
+        list[#list + 1] = { text = T("% de mejora al pasar el ratón: ", "% upgrade on hover: ") .. YesNo(s.tooltip), keepOpen = true,
             func = function()
-                E.SetBagsShown(not E.Settings().bags)
+                E.SetTooltipShown(not E.Settings().tooltip)
                 Refresh()
             end }
         list[#list + 1] = { text = T("Botón en el minimapa: ", "Minimap button: ") .. YesNo(not E.MinimapSettings().hide), keepOpen = true,
@@ -86,12 +86,10 @@ K.RegisterModule({
         {
             v = "1.5.0", d = "2026-12-11",
             items = {
-                { "N", "Bolsas: las piezas que mejoran lo que llevas puesto llevan en la esquina del icono cuánto sube ese hueco, en verde (|cff40ff40+12%|r). Es el mismo % que en la ventana de Plan de Equipo.",
-                    "Bags: pieces that improve what you wear show in the icon's corner how much that slot goes up, in green (|cff40ff40+12%|r). It's the same % as in the Gear Plan window." },
                 { "N", "Al pasar el ratón por cualquier pieza (bolsas, botín, vendedor, recompensas de misión) sale ese % junto al nombre: |cff40ff40verde|r si mejora, |cffff9933naranja|r si es más o menos igual y |cffff4040rojo|r si es peor. Debajo, con cuánto se quedaría ese hueco y el nivel que pide si aún no te la puedes poner.",
                     "Hovering any piece (bags, loot, vendor, quest rewards) shows that % next to its name: |cff40ff40green|r if it's better, |cffff9933orange|r if it's about the same and |cffff4040red|r if it's worse. Below, what that slot would be at and the level it needs if you can't wear it yet." },
-                { "M", "Se quita y se pone en la página de Plan de Equipo en Kaballaddon o con «/equipo bolsas».",
-                    "Turn it on or off on Gear Plan's page in Kaballaddon or with «/equipo bags»." },
+                { "M", "Se quita y se pone en la página de Plan de Equipo en Kaballaddon o con «/equipo info».",
+                    "Turn it on or off on Gear Plan's page in Kaballaddon or with «/equipo info»." },
             },
         },
         {

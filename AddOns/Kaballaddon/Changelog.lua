@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.11.0", d = "2026-12-12",
+        items = {
+            { "N", "Viene con Plan de Oficios 4.8.0: la recolección se elige por HORA. Mide cuántos nodos se recogen de verdad en cada zona (tú y la hermandad) y elige por oro por hora o puntos por hora, en vez de suponer que todos los nodos están siempre ahí.",
+                "Comes with Profession Plan 4.8.0: gathering is chosen per HOUR. It measures how many nodes are really gathered in each zone (you and the guild) and picks by gold or points per hour, instead of assuming every node is always up." },
+        },
+    },
+    {
         v = "1.10.1", d = "2026-12-12",
         items = {
             { "A", "Viene con Plan de Oficios 4.7.1: las zonas «seguras» ya lo son de verdad. Antes solo se miraba que la zona empezara cerca de tu nivel y con nivel 39 te mandaba a Tierras del Interior (40-50); ahora ni su parte más alta puede pasar de 4 niveles por encima de ti.",

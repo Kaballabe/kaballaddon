@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 _G.PlanDeMisiones = ns
-ns.VERSION = "1.10.0"
+ns.VERSION = "1.10.1"
 
 local L = ns.L
 local D = ns.Data

@@ -5,7 +5,7 @@
 ## Notes: Finds the quests whose rewards suit you (gear by class and stats, reputation, rare rewards) and marks quest items in your bags. Kaballaddon module; Plan de Mazmorra (PlanDeMazmorra) builds on it.
 ## Notes-esES: Encuentra las misiones cuyas recompensas te convienen (equipo por clase y stats, reputación, recompensas raras) y marca los objetos de misión de tus bolsas. Módulo de Kaballaddon; Plan de Mazmorra (PlanDeMazmorra) se apoya en él.
 ## Notes-esMX: Encuentra las misiones cuyas recompensas te convienen (equipo por clase y stats, reputación, recompensas raras) y marca los objetos de misión de tus bolsas. Módulo de Kaballaddon; Plan de Mazmorra (PlanDeMazmorra) se apoya en él.
-## Version: 1.10.0
+## Version: 1.10.1
 ## Category: Quests
 ## IconTexture: Interface\Icons\INV_Misc_Spyglass_02
 ## Dependencies: Questie

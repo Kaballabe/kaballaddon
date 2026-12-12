@@ -1,10 +1,10 @@
-﻿KABALLADDON 1.10.0 (WoW Forever) · el addon de la hermandad Kaballabe
+﻿KABALLADDON 1.10.1 (WoW Forever) · el addon de la hermandad Kaballabe
 =====================================================================
 Un solo addon con un módulo por apartado:
   - Kaballaddon (el núcleo): novedades de cada versión, aviso de versiones nuevas con enlace de
     descarga (/kb versiones), idioma para todos los módulos, opciones. Todos los planes se ven
     igual (título dorado, pestañas y recuadros) y, si quieres, puedes tener varios abiertos a la vez.
-  - Plan de Oficios 4.7.0: cualquier profesión (también Pesca), nodos en el mapa, precios
+  - Plan de Oficios 4.7.1: cualquier profesión (también Pesca), nodos en el mapa, precios
     compartidos, recetas para ganar oro, layer y, si eres encantador, qué vale más desencantar que vender.
     Pestaña «Oficio en Zona»: dónde subir Minería, Herboristería, Desuello y Pesca y qué misiones
     hacer allí a la vez (con sus recompensas y cadenas). Libro de entrenador: a quién ir para el
@@ -85,9 +85,9 @@ MISIONES DE QUESTIE ATASCADAS / SIN ICONOS
   chat  /console questPOI 1
 
 =====================================================================
-KABALLADDON 1.10.0 (WoW Forever) · the Kaballabe guild addon - English
+KABALLADDON 1.10.1 (WoW Forever) · the Kaballabe guild addon - English
 =====================================================================
-One addon with a module per feature: the core, Profession Plan 4.7.0 (professions incl. Fishing, nodes, prices, disenchant or sell,
+One addon with a module per feature: the core, Profession Plan 4.7.1 (professions incl. Fishing, nodes, prices, disenchant or sell,
 where to level gathering professions with quests on the way, and the trainer for your next rank), Request Plan 1.1.0 (guild request board), Quest Plan 1.11.0
 (quests whose rewards suit your role, chain steps, bag dots, Lore Accurate, what to do with each quest in your log), Dungeon Plan 1.9.0
 (dungeons by level, party check, quests with chains together and loot per dungeon, loot roll advice, ask the guild for a group)

@@ -4,7 +4,7 @@
 ## Notes-esMX: El addon de la hermandad Kaballabe: un solo addon con todos los módulos, novedades de cada versión y aviso cuando sale una versión nueva.
 ## Notes: The Kaballabe guild addon: one addon with every module, release notes for each version and a notice when a new version is out.
 ## Author: Seladrin & Claude
-## Version: 1.10.1
+## Version: 1.11.0
 ## SavedVariables: KaballaddonDB
 ## IconTexture: Interface\AddOns\Kaballaddon\Media\logo
 

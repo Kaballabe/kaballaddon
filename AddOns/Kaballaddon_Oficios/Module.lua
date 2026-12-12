@@ -111,6 +111,17 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.7.1", d = "2026-12-12",
+            items = {
+                { "A", "Zonas «seguras» que no lo eran: solo se miraba que la zona empezara cerca de tu nivel, no hasta dónde llega. Con nivel 39 te mandaba a Tierras del Interior (40-50), con leones de 47. Ahora una zona es segura si ni su parte más alta pasa de 4 niveles por encima de ti (recolección, pesca, oro y la pestaña de zonas para subir).",
+                    "«Safe» zones that weren't: only the zone's lowest level was checked, not how high it goes. At level 39 it sent you to the Hinterlands (40-50), with level 47 lions. Now a zone is safe only if not even its highest part is more than 4 levels above you (gathering, fishing, gold and the zones-to-level tab)." },
+                { "M", "Desuello en modo seguro: las zonas con partes de mucho más nivel van al final, y avisa si alrededor de tus bichos hay otros más fuertes.",
+                    "Skinning in safe mode: zones with much higher parts go last, and it warns if there are stronger mobs around yours." },
+                { "M", "Si no hay ninguna zona segura para lo que buscas, lo dice claramente en vez de mandarte sin avisar.",
+                    "If there's no safe zone for what you need, it says so plainly instead of sending you there without warning." },
+            },
+        },
+        {
             v = "4.7.0", d = "2026-12-12",
             items = {
                 { "M", "Las pestañas Plan y Oficio en Zona van debajo del título, a la izquierda, como en Plan de Misiones, y Opciones arriba a la derecha, junto a la X; Objetivo y Zonas pasan a la derecha. Sus opciones ya no son puntos redondos: son botones dorados unidos, el elegido con borde dorado (también en Opciones).",

@@ -713,6 +713,13 @@ for es, en in pairs({
     ["Zonas donde subir Minería, Herboristería, Desuello y Pesca, con el mapa y las misiones que puedes hacer allí."] = "Zones to level Mining, Herbalism, Skinning and Fishing, with the map and the quests you can do there.",
 }) do EN[es] = EN[es] or en end
 
+-- Zonas seguras (4.7.1)
+for es, en in pairs({
+    ["|cffff7040Ojo:|r en partes de la zona hay bichos de hasta nivel %d (tú eres %d): quédate donde son de tu nivel."] = "|cffff7040Careful:|r parts of the zone have mobs up to level %d (you're %d): stay where they're your level.",
+    ["Ojo: en partes de la zona hay bichos de hasta nivel %d (tú eres %d): quédate donde son de tu nivel."] = "Careful: parts of the zone have mobs up to level %d (you're %d): stay where they're your level.",
+    ["|cffff7040No hay ninguna zona segura de tu nivel para esto:|r esta es la menos mala. Sube algún nivel o ve acompañado."] = "|cffff7040There's no safe zone at your level for this:|r this is the least bad one. Level up a bit or bring company.",
+}) do EN[es] = EN[es] or en end
+
 -- El texto en el idioma elegido (si falta la traducción, sale en español)
 function ns.L(text)
     if ns.lang == "en" and text ~= nil then return EN[text] or text end

@@ -139,17 +139,33 @@ local function Weight(z, k, counts)
     return d
 end
 
+-- ¿Es segura la zona para tu nivel? Que ni su parte más alta pase de 4 niveles por encima de ti.
+-- Antes bastaba con que la zona EMPEZARA cerca de tu nivel: Tierras del Interior (40-50) salía
+-- «segura» con nivel 39, y tiene leones de 47.
+local SAFE_MARGIN = 4
+local function ZoneSafe(z, level)
+    if not (z and z.max) then return true end
+    return z.max <= level + SAFE_MARGIN
+end
+ns.ZoneSafe = function(z, level) return ZoneSafe(z, level or Level()) end
+ns.SAFE_MARGIN = SAFE_MARGIN
+
 local function LevelFit(z, level, mode)
     if z.learned then return z.map == ns.PlayerZone() end
     if ZoneMode() == "max" then return true end
-    if mode == "subir" then return z.max >= level - 6 and z.min <= level + 2 end
-    return z.min <= level + 2
+    if not ZoneSafe(z, level) then return false end
+    -- subir: tampoco zonas muy bajas, donde ya no hay lo de tu nivel de profesión
+    if mode == "subir" then return z.max >= level - 6 end
+    return true
 end
 
--- Aviso si la zona es de más nivel que tú (modo maximizado)
+-- Aviso si la zona (o parte de ella) es de más nivel que tú
 local function DangerLine(z, level)
-    if z and z.min and z.min > level + 2 then
+    if not (z and z.min and z.max) then return end
+    if z.min > level + 2 then
         return (ns.L("|cffff7040Ojo:|r la zona es de nivel %d-%d y tú eres %d. Ve con cuidado o acompañado.")):format(z.min, z.max, level)
+    elseif z.max > level + 2 then
+        return (ns.L("|cffff7040Ojo:|r en partes de la zona hay bichos de hasta nivel %d (tú eres %d): quédate donde son de tu nivel.")):format(z.max, level)
     end
 end
 
@@ -213,7 +229,7 @@ local function GatherPlan(e, line, mode)
     if mode == "subir" and ZoneMode() == "seguro" and cands[1] and cands[1].pts == 0 then
         local best
         for _, c in ipairs(cands) do
-            if c.pts > 0 and (c.z.min or 1) <= level + 2 and (not best or c.pts > best.pts) then best = c end
+            if c.pts > 0 and ZoneSafe(c.z, level) and (not best or c.pts > best.pts) then best = c end
         end
         if best then
             note = ns.L("En las zonas de tu nivel ya no ganas puntos: te conviene una zona más baja.")
@@ -246,6 +262,9 @@ local function GatherPlan(e, line, mode)
     if pick.keys[1] then e.short = e.short .. " · " .. ns.ItemName(pick.keys[1].k) end
     e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.ZoneTag(z.map), ZoneLevelText(z))
     if note then e.lines[#e.lines + 1] = "|cffffa040" .. note .. "|r" end
+    if ZoneMode() == "seguro" and not pick.fits and not z.learned then
+        e.lines[#e.lines + 1] = ns.L("|cffff7040No hay ninguna zona segura de tu nivel para esto:|r esta es la menos mala. Sube algún nivel o ve acompañado.")
+    end
     local danger = DangerLine(z, level)
     if danger then e.lines[#e.lines + 1] = danger end
     local parts = {}
@@ -474,6 +493,10 @@ local function SkinPlan(e, line, mode)
         local m = ns.skinMobs[pick.best.e]
         if m and m.max > level + 2 then
             e.lines[#e.lines + 1] = (ns.L("|cffff7040Ojo:|r son bichos de nivel %d y tú eres %d. Ve con cuidado o acompañado.")):format(m.max, level)
+        elseif zinfo then
+            -- tus bichos son de tu nivel, pero los de alrededor pueden no serlo
+            local danger = DangerLine(zinfo, level)
+            if danger then e.lines[#e.lines + 1] = danger end
         end
         e.target = { map = pick.map, x = pick.best.x / 100, y = pick.best.y / 100,
             name = ns.MapName(pick.map) .. ": " .. ns.SkinMobName(pick.best.e) }

@@ -84,11 +84,17 @@ function ns.ScoreLevelZones(zones, quests, level, green)
                 if (a.questLevel or 0) ~= (b.questLevel or 0) then return (a.questLevel or 0) > (b.questLevel or 0) end
                 return (a.qid or 0) < (b.qid or 0)
             end)
+            -- peligrosa: empieza por encima de ti o alguna parte pasa de 4 niveles por encima (Tierras del
+            -- Interior, 40-50, con nivel 39: leones de 47)
+            local danger = (z.min and z.min > level) or (z.max and not ns.ZoneSafe(z, level))
             list[#list + 1] = { zone = z, pts = profPts + qPts, profPts = profPts, questPts = qPts, quests = qs,
-                danger = (z.min and z.min > level) and true or false }
+                danger = danger and true or false }
         end
     end
+    -- en modo seguro, las peligrosas al final
+    local safeMode = ns.ZoneMode() == "seguro"
     table.sort(list, function(a, b)
+        if safeMode and a.danger ~= b.danger then return not a.danger end
         if a.pts ~= b.pts then return a.pts > b.pts end
         return a.zone.map < b.zone.map
     end)
@@ -684,7 +690,10 @@ local function Entries()
         out[#out + 1] = { kind = "zone", it = it, open = open, point = point, index = i }
         if open then
             if it.danger then
-                out[#out + 1] = { kind = "note", text = "|cffff7040" .. (ns.L("Ojo: la zona es de nivel %d-%d y tú eres %d. Ve con cuidado o acompañado.")):format(z.min, z.max, level) .. "|r" }
+                local warn = (z.min and z.min > level + 2)
+                    and (ns.L("Ojo: la zona es de nivel %d-%d y tú eres %d. Ve con cuidado o acompañado.")):format(z.min, z.max, level)
+                    or (ns.L("Ojo: en partes de la zona hay bichos de hasta nivel %d (tú eres %d): quédate donde son de tu nivel.")):format(z.max or 0, level)
+                out[#out + 1] = { kind = "note", text = "|cffff7040" .. warn .. "|r" }
             end
             -- sección «Oficios»
             local kO = z.map .. ":oficios"

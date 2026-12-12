@@ -174,9 +174,26 @@ end
 ns.NearestNpc = Nearest
 
 -- Dónde está (zona y coordenadas) para el texto
+-- Nombre de una zona para la línea «Zona:» de la tarjeta; apunta su mapa para poner delante el
+-- iconito que abre el mapa del juego en esa zona
+ns.zoneByName = {}
+function ns.ZoneTag(map)
+    local name = ns.MapName(map)
+    if name and map and not ns.zoneByName[name] then
+        ns.zoneByName[name] = map
+        ns.linkDirty = true
+    end
+    return name
+end
+
+-- (apunta cada sitio para que la tarjeta le ponga detrás el botón del mapa)
+ns.placeByText = {}
 function ns.PlaceText(pt)
     if not pt then return "" end
-    return ("%s (%.0f, %.0f)"):format(ns.MapName(pt.map), pt.x, pt.y)
+    local text = ("%s (%.0f, %.0f)"):format(ns.MapName(pt.map), pt.x, pt.y)
+    if not ns.placeByText[text] then ns.linkDirty = true end
+    ns.placeByText[text] = { map = pt.map, x = pt.x, y = pt.y, name = pt.name or text }
+    return text
 end
 
 ---------------------------------------------------------------------------

@@ -1,15 +1,14 @@
 -- Plan de Oficios · pestaña «Oficio en Zona»: zonas donde subir Minería, Herboristería, Desuello y Pesca
 -- con tu habilidad de ahora, y las misiones que puedes hacer allí a la vez (de Plan de Misiones, si está).
---   izquierda (se puede esconder): qué profesiones cuentan
---   centro: el mapa de la zona elegida con lo que recoges y las misiones; debajo, qué se ve en el mapa
---   derecha: las zonas («+ Zona (nivel)»), que se despliegan y se pliegan con un clic
+--   arriba, en pequeño: qué profesiones cuentan (solo las que tienes) y «Ocultar grises»
+--   izquierda: el mapa de la zona elegida con lo que recoges y las misiones; debajo, qué se ve en el mapa
+--   derecha: las zonas («+ Zona (nivel)»), cada una con sus secciones «Oficios» y «Misiones» plegables
 -- Clic en una misión: se marca en el mapa (aunque esté en otra zona). Clic derecho: punto en TomTom.
 -- El tamaño de la ventana es el de las tres pestañas (UI.lua).
 local ADDON, ns = ...
 
 ns.ZONE_LINES = { 186, 182, 393, 356 }
 
-local LEFT_W = 200
 local NODE_SIZE, NODE_ALPHA = 8, 0.55   -- lo que se recoge: pequeño y medio transparente, para que se lean las misiones
 local QUEST_SIZE, FOCUS_SIZE = 16, 22
 local ROW_H = 20
@@ -17,6 +16,8 @@ local MAX_ZONES = 10
 local MAX_QUESTS = 8
 local QUEST_ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 local ACTIVE_ICON = "Interface\\GossipFrame\\ActiveQuestIcon"
+local CHILD_ICON = "|TInterface\\ChatFrame\\ChatFrameExpandArrow:10:10|t"   -- paso de una cadena
+local MAX_REWARDS = 3
 local PLUS = "Interface\\Buttons\\UI-PlusButton-Up"
 local MINUS = "Interface\\Buttons\\UI-MinusButton-Up"
 
@@ -28,7 +29,10 @@ local function S()
     z.open = z.open or {}     -- [mapa] = true | false: desplegada o plegada (nil: solo la primera)
     z.show = z.show or {}     -- qué se ve en el mapa
     for _, k in ipairs({ "n186", "n182", "skin", "quests" }) do if z.show[k] == nil then z.show[k] = true end end
-    if z.left == nil then z.left = true end
+    z.closed = z.closed or {} -- ["mapa:oficios" | "mapa:misiones"] = true: sección plegada
+    z.hide = z.hide or {}     -- filtro del mapa: ["n:objeto" | "m:bicho" | "q:log" | "q:avail"] = true: no se ve
+    z.fopen = z.fopen or {}   -- secciones del filtro del mapa: [clave] = true | false (nil: según cuántas cosas tenga)
+    z.left = nil             -- (la columna de ajustes ya no existe: van arriba en línea)
     z.size = nil -- (el tamaño ya es el de toda la ventana)
     return z
 end
@@ -103,6 +107,7 @@ function ns.GatherRanksNow()
 end
 
 local data = { at = 0 }
+local ZoneGroups -- (más abajo: las misiones de una zona en cadenas, ya filtradas)
 ns.zonesData = data -- (para las pruebas)
 
 -- Rehace los datos (zonas de aquí + misiones de Plan de Misiones) y repinta. force: aunque sean recientes.
@@ -134,6 +139,8 @@ function ns.RefreshZones(force, done)
         data.list = ns.ScoreLevelZones(zones, quests or {}, level, green)
         data.at = GetTime and GetTime() or 0
         data.points = {}
+        data.green = green
+        data.chains = {}   -- las cadenas se vuelven a mirar (puede que hayas entregado un paso)
         if loading and ns.After then
             -- los bichos de Desuello se cargan al entrar: se vuelve a mirar en un momento
             ns.After(4, function() data.at = 0; if ns.PaintJournal then ns.PaintJournal() end end)
@@ -149,16 +156,33 @@ end
 local tab, journalRef
 
 -- La zona que se ve en el mapa: la elegida si sigue en la lista, si no la primera
+-- La misión elegida manda: se busca su zona aunque la lista cambie de orden (p. ej. al desmarcar un oficio).
+-- La zona que se ve se queda fija (S().sel) para que no salte a otra cuando se reordena la lista.
 local function SelectedZone()
     local list = data.list or {}
     local sel = S().sel
-    for _, it in ipairs(list) do if it.zone.map == sel then return it end end
+    local selIt
+    for _, it in ipairs(list) do if it.zone.map == sel then selIt = it end end
+    if data.focus then
+        local function Has(it)
+            for _, r in ipairs(it.quests) do if r.qid == data.focus then return true end end
+        end
+        if selIt and Has(selIt) then return selIt end
+        for _, it in ipairs(list) do
+            if Has(it) then S().sel = it.zone.map; return it end
+        end
+    end
+    if selIt then return selIt end
+    if list[1] then S().sel = list[1].zone.map end
     return list[1]
 end
 
 local function IsOpen(it, i)
     local v = S().open[it.zone.map]
-    if v == nil then return i == 1 end
+    if v == nil then
+        local cur = SelectedZone()
+        return cur ~= nil and cur.zone.map == it.zone.map
+    end
     return v
 end
 
@@ -166,8 +190,16 @@ local function ProfName(line)
     return ns.ProfName and ns.ProfName(line) or ns.Loc(ns.PROFS[line]) or "?"
 end
 
+-- Flecha de TomTom si lo tienes; si no, un punto (pin) en el mapa del juego.
+-- Con Plan de Misiones se usa el suyo, que también sabe poner el pin en el mapa de arriba si en este no se puede.
 local function Waypoint(pt)
-    if pt and pt.map then ns.SetWaypoint(pt) end
+    if not (pt and pt.map) then return end
+    local M = rawget(_G, "PlanDeMisiones")
+    if type(M) == "table" and M.SetWaypoint and not rawget(_G, "TomTom") then
+        local ok = pcall(M.SetWaypoint, pt.map, pt.x, pt.y, pt.name or ns.MapName(pt.map), true)
+        if ok then return end
+    end
+    ns.SetWaypoint(pt)
 end
 
 ---------------------------------------------------------------------------
@@ -228,7 +260,7 @@ local function Dot(m, i, kind)
             self:SetAlpha(1)
             if self.quest and self.M and self.M.UIKit and self.M.UIKit.ShowQuestTooltip then
                 self.result = self.quest
-                self.hint = ns.L("|cff00ff00Clic|r: marcarla en el mapa   |cff00ff00Clic derecho|r: TomTom hasta ella")
+                self.hint = ns.L("|cff00ff00Clic|r: marcarla y poner un punto en el mapa (o flecha de TomTom)")
                 self.M.UIKit.ShowQuestTooltip(self)
                 return
             end
@@ -236,7 +268,7 @@ local function Dot(m, i, kind)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine(self.tip, 1, 0.82, 0)
             if self.sub then GameTooltip:AddLine(self.sub, 1, 1, 1, true) end
-            GameTooltip:AddLine(ns.L("Clic: flecha hasta aquí."), 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(ns.L("Clic: punto en el mapa (o flecha de TomTom)."), 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end)
         d:SetScript("OnLeave", function(self)
@@ -245,7 +277,7 @@ local function Dot(m, i, kind)
         end)
         d:SetScript("OnClick", function(self, button)
             if self.quest then
-                if button == "RightButton" then ns.QuestToTomTom(self.quest) else ns.FocusQuest(self.quest) end
+                ns.QuestToTomTom(self.quest) -- la marca y pone la flecha de TomTom o el pin del mapa
             elseif self.pt then Waypoint(self.pt) end
         end)
         pool[i] = d
@@ -289,6 +321,7 @@ local function DrawMap(t, it, w)
         for _, r in ipairs(it.quests) do if r.qid == data.focus then focusR = r end end
         if focusR then focusP = QuestPoint(M, focusR) end
     end
+    t.mapStats = {}
     local away = focusP and map and focusP.map ~= map
     if away then map = focusP.map end
     if not map then
@@ -308,17 +341,23 @@ local function DrawMap(t, it, w)
     else
         m.title:SetText(z.name .. (z.min and (ns.L(" (nivel %d-%d)")):format(z.min, z.max) or ""))
     end
-    local show = S().show
+    local show, hide = S().show, S().hide
     local lines = data.lines or {}
     local n = 0
+    -- lo que hay en este mapa, para el filtro de debajo (aunque esté oculto)
+    local stats = { [186] = {}, [182] = {}, skin = {}, qlog = 0, qavail = 0, map = map }
+    t.mapStats = stats
     -- nodos que te dan puntos
     for _, node in pairs(ns.db.nodes[map] or {}) do
         local info = ns.NodeInfo(node.k)
         local prof = info and info.prof
-        if prof and lines[prof] and show["n" .. prof] then
-            local rank = data.ranks and data.ranks[prof] or 0
-            local skill = info.skill or 1
-            if rank >= skill and ns.Chance(skill, rank) > 0 and n < 500 then
+        local rank = prof and data.ranks and data.ranks[prof] or 0
+        local skill = info and info.skill or 1
+        if prof and lines[prof] and stats[prof] and rank >= skill and ns.Chance(skill, rank) > 0 then
+            local st = stats[prof][node.k]
+            if not st then st = { n = 0, skill = skill, ch = ns.Chance(skill, rank) }; stats[prof][node.k] = st end
+            st.n = st.n + 1
+            if show["n" .. prof] and not hide["n:" .. node.k] and n < 500 then
                 n = n + 1
                 local d = Dot(m, n, "node")
                 d.tex:SetTexture(ns.ItemIcon(node.k))
@@ -331,10 +370,12 @@ local function DrawMap(t, it, w)
         end
     end
     -- sitios de Desuello
-    if lines[393] and show.skin and ns.SkinRange and ns.skinSpots then
+    if lines[393] and ns.SkinRange and ns.skinSpots then
+      if show.skin then
         local R = ns.SkinRange()
         for _, sp in ipairs(ns.skinSpots[map] or {}) do
-            if R and ns.SkinMobFits(sp.e, R) and n < 650 then
+            if R and ns.SkinMobFits(sp.e, R) then stats.skin[sp.e] = (stats.skin[sp.e] or 0) + 1 end
+            if R and ns.SkinMobFits(sp.e, R) and not hide["m:" .. sp.e] and n < 650 then
                 n = n + 1
                 local d = Dot(m, n, "node")
                 d.tex:SetTexture(ns.SKIN_ICON)
@@ -346,12 +387,25 @@ local function DrawMap(t, it, w)
                 PlaceDot(m, d, sp.x / 100, sp.y / 100, NODE_SIZE, w, h)
             end
         end
+      else
+        -- oculto: solo se cuentan, para el filtro
+        local R = ns.SkinRange()
+        for _, sp in ipairs(ns.skinSpots[map] or {}) do
+            if R and ns.SkinMobFits(sp.e, R) then stats.skin[sp.e] = (stats.skin[sp.e] or 0) + 1 end
+        end
+      end
     end
     -- misiones (la elegida se ve siempre, más grande y con un aro que late)
     if M and M.QuestMapPoint then
+        local vis = ZoneGroups(it).visible or {}
         for _, r in ipairs(it.quests) do
             local focused = focusR == r
-            local p = (show.quests or focused) and QuestPoint(M, r)
+            local qp = vis[r.qid] and QuestPoint(M, r)
+            if qp and qp.map == map then
+                if r.onQuest then stats.qlog = stats.qlog + 1 else stats.qavail = stats.qavail + 1 end
+            end
+            local qkey = r.onQuest and "q:log" or "q:avail"
+            local p = ((show.quests and not hide[qkey]) or focused) and (vis[r.qid] or focused) and QuestPoint(M, r)
             if p and p.map == map and n < 700 then
                 n = n + 1
                 local d = Dot(m, n, "quest")
@@ -390,7 +444,7 @@ local function RowTooltip(row)
     if not e then return end
     if e.kind == "quest" and e.M and e.M.UIKit and e.M.UIKit.ShowQuestTooltip then
         row.result = e.r
-        row.hint = ns.L("|cff00ff00Clic|r: marcarla en el mapa   |cff00ff00Clic derecho|r: TomTom hasta ella")
+        row.hint = ns.L("|cff00ff00Clic|r: marcarla en el mapa   |cff00ff00Clic derecho|r: flecha hasta ella")
         e.M.UIKit.ShowQuestTooltip(row)
         return
     end
@@ -426,7 +480,7 @@ function ns.QuestToTomTom(r, map)
     if not M then return end
     local p = QuestPoint(M, r)
     if p and M.SetWaypoint then
-        M.SetWaypoint(p.map, p.x, p.y, r.rec and r.rec.name or "?")
+        M.SetWaypoint(p.map, p.x, p.y, r.rec and r.rec.name or "?", true)
     elseif M.GoTo then
         M.GoTo(r.qid, "start")
     end
@@ -452,7 +506,38 @@ local function RowClick(row, button)
         ns.RenderZones()
     elseif e.kind == "quest" then
         if button == "RightButton" then ns.QuestToTomTom(e.r, e.map) else ns.FocusQuest(e.r, e.map) end
+    elseif e.kind == "section" then
+        S().closed[e.key] = not S().closed[e.key] or nil
+        ns.RenderZones()
+    elseif e.kind == "more" then
+        data.showAll = data.showAll or {}
+        data.showAll[e.map] = not data.showAll[e.map]
+        ns.RenderZones()
     end
+end
+
+-- Iconos de recompensa de la línea (son enlaces): ficha del objeto al pasar el ratón, Mayús+clic al chat
+local function RowLinkEnter(row, link)
+    local id = link:match("^item:(%d+)")
+    if not id then return end
+    GameTooltip:SetOwner(row, "ANCHOR_CURSOR")
+    pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. id)
+    GameTooltip:Show()
+end
+
+local function RowLinkLeave(row)
+    GameTooltip:Hide()
+    if row:IsMouseOver() then RowTooltip(row) end
+end
+
+local function RowLinkClick(row, link, _, button)
+    local id = link:match("^item:(%d+)")
+    if id and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink and GetItemInfo then
+        local _, full = GetItemInfo(tonumber(id))
+        if full then ChatEdit_InsertLink(full) end
+        return
+    end
+    RowClick(row, button)
 end
 
 local function NewRow(parent)
@@ -479,7 +564,109 @@ local function NewRow(parent)
     row:SetScript("OnClick", RowClick)
     row:SetScript("OnEnter", RowTooltip)
     row:SetScript("OnLeave", GameTooltip_Hide)
+    if row.SetHyperlinksEnabled then
+        row:SetHyperlinksEnabled(true)
+        row:SetScript("OnHyperlinkEnter", RowLinkEnter)
+        row:SetScript("OnHyperlinkLeave", RowLinkLeave)
+        row:SetScript("OnHyperlinkClick", RowLinkClick)
+    end
     return row
+end
+
+-- Cadenas: cada misión cuelga del paso anterior de su cadena si ese paso también está en la lista de la
+-- zona. Devuelve la lista en orden de árbol: { r, depth, chain } (chain = es parte de una cadena).
+local function NestQuests(M, quests)
+    data.chains = data.chains or {}
+    local inZone = {}
+    for _, r in ipairs(quests) do inZone[r.qid] = r end
+    local parent, kids, inChain = {}, {}, {}
+    for _, r in ipairs(quests) do
+        local steps = data.chains[r.qid]
+        if steps == nil then
+            local ok, list = pcall(M.QuestChain, r.qid)
+            steps = ok and type(list) == "table" and list or {}
+            data.chains[r.qid] = steps
+        end
+        if #steps >= 2 then inChain[r.qid] = true end
+        for k = #steps - 1, 1, -1 do
+            local pre = steps[k].qid
+            if inZone[pre] and pre ~= r.qid then
+                parent[r.qid] = pre
+                kids[pre] = kids[pre] or {}
+                table.insert(kids[pre], r)
+                inChain[pre] = true
+                break
+            end
+        end
+    end
+    local roots, seen = {}, {}
+    local function Walk(r, depth, out)
+        if seen[r.qid] then return end
+        seen[r.qid] = true
+        out[#out + 1] = { r = r, depth = depth, chain = inChain[r.qid] }
+        for _, c in ipairs(kids[r.qid] or {}) do Walk(c, math.min(depth + 1, 3), out) end
+    end
+    for _, r in ipairs(quests) do
+        if not parent[r.qid] then
+            local group = {}
+            Walk(r, 0, group)
+            roots[#roots + 1] = group
+        end
+    end
+    -- lo que quedara suelto (cadenas raras que se cierran sobre sí mismas)
+    for _, r in ipairs(quests) do
+        if not seen[r.qid] then local g = {}; Walk(r, 0, g); roots[#roots + 1] = g end
+    end
+    return roots
+end
+
+-- ¿Es gris para ti? (como el color del juego: más niveles por debajo que tu margen de verdes)
+-- (el mismo color con el que se pinta la línea: el del juego, GetQuestDifficultyColor)
+local function IsGray(r, level)
+    local ql = r.questLevel or level
+    if GetQuestDifficultyColor then
+        local ok, c = pcall(GetQuestDifficultyColor, ql)
+        if ok and type(c) == "table" and c.r then
+            local trivial = QuestDifficultyColors and QuestDifficultyColors.trivial
+            if trivial and c == trivial then return true end
+            return math.abs(c.r - c.g) < 0.06 and math.abs(c.g - c.b) < 0.06
+        end
+    end
+    local M = Misiones()
+    local green = (M and M.GreenRange and M.GreenRange()) or data.green or 8
+    return (level - ql) > green
+end
+
+-- Las misiones de una zona en grupos de cadena, ya filtradas: con «Ocultar grises», fuera los grupos
+-- en los que todo es gris (una cadena que tenga algún paso no gris se queda entera).
+-- Se guarda mientras se pinta (data.groups se vacía en cada RenderZones).
+function ZoneGroups(it)
+    data.groups = data.groups or {}
+    local g = data.groups[it.zone.map]
+    if g then return g end
+    local M = Misiones()
+    g = {}
+    if M and #it.quests > 0 then
+        if M.QuestChain then g = NestQuests(M, it.quests)
+        else for _, r in ipairs(it.quests) do g[#g + 1] = { { r = r, depth = 0 } } end end
+        if S().hideGray then
+            local level = data.level or UnitLevel("player") or 1
+            local keep = {}
+            for _, group in ipairs(g) do
+                local any = false
+                for _, q in ipairs(group) do if not IsGray(q.r, level) then any = true break end end
+                if any then keep[#keep + 1] = group end
+            end
+            g = keep
+        end
+    end
+    local n, vis = 0, {}
+    for _, group in ipairs(g) do
+        for _, q in ipairs(group) do n = n + 1; vis[q.r.qid] = true end
+    end
+    g.count, g.visible = n, vis
+    data.groups[it.zone.map] = g
+    return g
 end
 
 local function Entries()
@@ -496,21 +683,52 @@ local function Entries()
         end
         out[#out + 1] = { kind = "zone", it = it, open = open, point = point, index = i }
         if open then
-            for _, line in ipairs(ns.ZONE_LINES) do
-                local p = z.profs[line]
-                if p then out[#out + 1] = { kind = "prof", line = line, p = p, map = z.map } end
-            end
             if it.danger then
                 out[#out + 1] = { kind = "note", text = "|cffff7040" .. (ns.L("Ojo: la zona es de nivel %d-%d y tú eres %d. Ve con cuidado o acompañado.")):format(z.min, z.max, level) .. "|r" }
             end
-            if not M then
-                out[#out + 1] = { kind = "note", text = "|cff9d9d9d" .. ns.L("Sin Plan de Misiones (y Questie) no veo las misiones de la zona.") .. "|r" }
-            elseif #it.quests == 0 then
-                out[#out + 1] = { kind = "note", text = "|cff9d9d9d" .. ns.L("Aquí no hay misiones para ti ahora mismo: vas solo por la profesión.") .. "|r" }
+            -- sección «Oficios»
+            local kO = z.map .. ":oficios"
+            local nProf = 0
+            for _, line in ipairs(ns.ZONE_LINES) do if z.profs[line] then nProf = nProf + 1 end end
+            out[#out + 1] = { kind = "section", key = kO, open = not S().closed[kO], text = ns.L("Oficios"), count = nProf }
+            if not S().closed[kO] then
+                for _, line in ipairs(ns.ZONE_LINES) do
+                    local p = z.profs[line]
+                    if p then out[#out + 1] = { kind = "prof", line = line, p = p, map = z.map } end
+                end
             end
-            for k = 1, math.min(MAX_QUESTS, #it.quests) do out[#out + 1] = { kind = "quest", r = it.quests[k], M = M, map = z.map } end
-            if #it.quests > MAX_QUESTS then
-                out[#out + 1] = { kind = "note", text = "|cff9d9d9d" .. (ns.L("... y %d misiones más en esta zona")):format(#it.quests - MAX_QUESTS) .. "|r" }
+            -- sección «Misiones»
+            local kM = z.map .. ":misiones"
+            local groups = ZoneGroups(it)
+            out[#out + 1] = { kind = "section", key = kM, open = not S().closed[kM], text = ns.L("Misiones"),
+                count = M and groups.count or nil }
+            if not S().closed[kM] then
+                if not M then
+                    out[#out + 1] = { kind = "note", text = "|cff9d9d9d" .. ns.L("Sin Plan de Misiones (y Questie) no veo las misiones de la zona.") .. "|r" }
+                elseif #it.quests == 0 then
+                    out[#out + 1] = { kind = "note", text = "|cff9d9d9d" .. ns.L("Aquí no hay misiones para ti ahora mismo: vas solo por la profesión.") .. "|r" }
+                elseif #groups == 0 then
+                    out[#out + 1] = { kind = "note", text = "|cff9d9d9d" .. ns.L("Solo hay misiones grises (desmarca «Ocultar grises» para verlas).") .. "|r" }
+                else
+                    -- primero las MAX_QUESTS primeras cadenas (con sus pasos); el resto, al pulsar «ver más»
+                    local all = data.showAll and data.showAll[z.map]
+                    local hidden = 0
+                    for gi, group in ipairs(groups) do
+                        if all or gi <= MAX_QUESTS then
+                            for _, q in ipairs(group) do
+                                out[#out + 1] = { kind = "quest", r = q.r, M = M, map = z.map, depth = q.depth, chain = q.chain }
+                            end
+                        else
+                            hidden = hidden + #group
+                        end
+                    end
+                    if hidden > 0 then
+                        out[#out + 1] = { kind = "more", map = z.map,
+                            text = "|cff80c0ff" .. (ns.L("... y %d misiones más en esta zona (clic para verlas)")):format(hidden) .. "|r" }
+                    elseif all and #groups > MAX_QUESTS then
+                        out[#out + 1] = { kind = "more", map = z.map, text = "|cff80c0ff" .. ns.L("Ver menos") .. "|r" }
+                    end
+                end
             end
         end
     end
@@ -549,25 +767,59 @@ local function PaintRow(row, e, i, w)
         row.text:SetPoint("LEFT", row.toggle, "RIGHT", 4, 0)
         row.text:SetText(("|cffffd100%d. %s|r%s"):format(e.index, z.name or "?",
             z.min and ("|cffcccccc" .. (ns.L(" (nivel %d-%d)")):format(z.min, z.max) .. "|r") or ""))
-        row.right:SetText(data.noQuests and "" or (ns.L("%d misiones")):format(#e.it.quests))
+        row.right:SetText(data.noQuests and "" or (ns.L("%d misiones")):format(ZoneGroups(e.it).count or #e.it.quests))
+    elseif e.kind == "section" then
+        row.bg:SetColorTexture(1, 1, 1, 0.05)
+        row.toggle:SetTexture(e.open and MINUS or PLUS)
+        row.toggle:ClearAllPoints()
+        row.toggle:SetPoint("LEFT", 22, 0)
+        row.toggle:Show()
+        row.text:SetPoint("LEFT", row.toggle, "RIGHT", 4, 0)
+        row.text:SetText("|cffe6cc80" .. e.text .. "|r")
+        row.right:SetText(e.count and ("|cff9d9d9d" .. e.count .. "|r") or "")
     elseif e.kind == "prof" then
         row.icon:SetTexture(ns.PROFS[e.line] and ns.PROFS[e.line].icon or "")
         row.icon:ClearAllPoints()
-        row.icon:SetPoint("LEFT", 22, 0)
+        row.icon:SetPoint("LEFT", 40, 0)
         row.icon:Show()
         row.text:SetPoint("LEFT", row.icon, "RIGHT", 4, 0)
-        local what
-        if e.line == 356 then what = (ns.L("zona para Pesca %d-%d")):format(e.p.from or 1, e.p.to or 300)
-        else what = table.concat(e.p.names or {}, ", ") end
-        row.text:SetText(("|cffffd100%s %d:|r %s"):format(ProfName(e.line), e.p.rank or 0, what))
+        -- entre qué habilidades conviene esta zona (en verde si estás dentro)
+        local range = ""
+        if e.p.from and e.p.to then
+            local inside = (e.p.rank or 0) >= e.p.from and (e.p.rank or 0) <= e.p.to
+            range = (" %s[%d-%d]|r"):format(inside and "|cff40ff40" or "|cffcccccc", e.p.from, e.p.to)
+        end
+        local what = table.concat(e.p.names or {}, ", ")
+        row.text:SetText(("|cffffd100%s|r%s%s"):format(ProfName(e.line), range, what ~= "" and ("|cffffd100:|r " .. what) or ""))
     elseif e.kind == "quest" then
-        local r = e.r
-        row.text:SetPoint("LEFT", 40, 0)
-        row.text:SetText(("|cff%s[%d]|r %s"):format(QuestHex(r.questLevel or 1), r.questLevel or 0, r.rec and r.rec.name or "?"))
+        local r, M = e.r, e.M
+        local depth = e.depth or 0
+        row.text:SetPoint("LEFT", 58 + depth * 14, 0)
+        -- etiquetas: mazmorra (calavera), cadena, en registro
+        local tags = ""
+        local dungeon = M and M.QuestDungeon and r.qid and r.qid > 0 and M.QuestDungeon(r.qid, r.rec)
+        if dungeon then
+            tags = tags .. " " .. (M.DungeonIconText and M.DungeonIconText(12) or "|TInterface\\Icons\\INV_Misc_Bone_HumanSkull_01:12|t")
+        end
+        if e.chain then tags = tags .. " |cffff8800(" .. ns.L("cadena") .. ")|r" end
+        if r.onQuest then tags = tags .. " |cff33ff33(" .. ns.L("en registro") .. ")|r" end
+        row.text:SetText(("%s|cff%s[%d]|r %s%s"):format(depth > 0 and (CHILD_ICON .. " ") or "",
+            QuestHex(r.questLevel or 1), r.questLevel or 0, r.rec and r.rec.name or "?", tags))
         if data.focus == r.qid then row.bg:SetColorTexture(0.83, 0.63, 0.09, 0.18) end
-        if r.onQuest then row.right:SetText("|cff33ff33" .. ns.L("en registro") .. "|r") end
+        -- recompensas: iconos a la derecha (los primeros MAX_REWARDS)
+        local ids = M and M.index and M.index.rewardsByQuest and M.index.rewardsByQuest[r.qid]
+        if ids and #ids > 0 then
+            local parts = {}
+            for k = 1, math.min(MAX_REWARDS, #ids) do
+                local info = M.GetItem and M.GetItem(ids[k])
+                local icon = info and info.icon or (GetItemIcon and GetItemIcon(ids[k])) or 134400
+                parts[#parts + 1] = ("|Hitem:%d|h|T%s:16:16:0:0:64:64:5:59:5:59|t|h"):format(ids[k], tostring(icon))
+            end
+            if #ids > MAX_REWARDS then parts[#parts + 1] = "|cff9d9d9d+" .. (#ids - MAX_REWARDS) .. "|r" end
+            row.right:SetText(table.concat(parts, " "))
+        end
     else
-        row.text:SetPoint("LEFT", 22, 0)
+        row.text:SetPoint("LEFT", e.kind == "more" and 58 or 40, 0)
         row.text:SetText(e.text or "")
     end
     row:Show()
@@ -576,6 +828,173 @@ end
 ---------------------------------------------------------------------------
 -- Colocar las columnas (al abrir, al estirar la ventana y al esconder la izquierda)
 ---------------------------------------------------------------------------
+---------------------------------------------------------------------------
+-- Filtro del mapa (debajo): secciones Menas / Hierbas / Desuello / Misiones, con lo que hay en este mapa
+---------------------------------------------------------------------------
+local F_ROW = 18
+local function ChanceHex(ch)
+    if ch >= 1 then return "ff8040" end
+    if ch >= 0.5 then return "ffff00" end
+    if ch > 0 then return "40c040" end
+    return "808080"
+end
+
+local function FilterSections(t)
+    local st = t.mapStats or {}
+    local lines = data.lines or {}
+    local out = {}
+    local function Nodes(prof, key, label)
+        if not lines[prof] then return end
+        local kids = {}
+        for k, v in pairs(st[prof] or {}) do
+            local name = ns.ItemName(k) or "?"
+            kids[#kids + 1] = { id = "n:" .. k, icon = ns.ItemIcon(k), count = v.n, sort = v.skill,
+                label = ("|cff%s%s|r"):format(ChanceHex(v.ch), name),
+                tip = name, sub = (ns.L("Requiere %s %d")):format(ProfName(prof), v.skill) }
+        end
+        table.sort(kids, function(a, b) if a.sort ~= b.sort then return a.sort > b.sort end return a.tip < b.tip end)
+        out[#out + 1] = { key = key, icon = ns.PROFS[prof].icon, label = label, kids = kids }
+    end
+    Nodes(186, "n186", ns.L("Menas"))
+    Nodes(182, "n182", ns.L("Hierbas"))
+    if lines[393] then
+        local kids = {}
+        for e, c in pairs(st.skin or {}) do
+            local mob = ns.skinMobs and ns.skinMobs[e]
+            local lv = mob and (mob.min == mob.max and tostring(mob.min) or (mob.min .. "-" .. mob.max)) or "?"
+            local name = ns.SkinMobName(e) or "?"
+            kids[#kids + 1] = { id = "m:" .. e, icon = ns.SKIN_ICON, count = c, sort = mob and mob.max or 0,
+                label = ("%s |cff9d9d9d(%s)|r"):format(name, lv), tip = name }
+        end
+        table.sort(kids, function(a, b) if a.sort ~= b.sort then return a.sort > b.sort end return a.tip < b.tip end)
+        out[#out + 1] = { key = "skin", icon = ns.PROFS[393].icon, label = ns.L("Bichos de Desuello"), kids = kids }
+    end
+    if Misiones() then
+        out[#out + 1] = { key = "quests", icon = QUEST_ICON, label = ns.L("Misiones"), kids = {
+            { id = "q:log", icon = ACTIVE_ICON, label = ns.L("En el registro"), count = st.qlog or 0 },
+            { id = "q:avail", icon = QUEST_ICON, label = ns.L("Por coger"), count = st.qavail or 0 },
+        } }
+    end
+    return out
+end
+
+local function FilterRow(t, i)
+    local r = t.fRows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, t.fScroll.child)
+    r:SetHeight(F_ROW)
+    r.bg = r:CreateTexture(nil, "BACKGROUND")
+    r.bg:SetAllPoints()
+    r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+    r.hl:SetAllPoints()
+    r.hl:SetColorTexture(1, 1, 1, 0.06)
+    r.toggle = r:CreateTexture(nil, "ARTWORK")
+    r.toggle:SetSize(12, 12)
+    r.toggle:SetPoint("LEFT", 2, 0)
+    r.check = CreateFrame("CheckButton", nil, r, "UICheckButtonTemplate")
+    r.check:SetSize(16, 16)
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(14, 14)
+    r.icon:SetPoint("LEFT", r.check, "RIGHT", 2, 0)
+    r.text = ns.Kit.Text(r, 11, 0.9, 0.9, 0.9)
+    r.text:SetPoint("LEFT", r.icon, "RIGHT", 4, 0)
+    r.text:SetJustifyH("LEFT")
+    r.text:SetWordWrap(false)
+    r.count = ns.Kit.Text(r, 11, 0.6, 0.6, 0.6)
+    r.count:SetPoint("RIGHT", -4, 0)
+    r.text:SetPoint("RIGHT", r.count, "LEFT", -4, 0)
+    local function Flip()
+        local e = r.entry
+        if not e then return end
+        if e.section then
+            S().show[e.key] = not S().show[e.key]
+        else
+            S().hide[e.id] = (not S().hide[e.id]) or nil
+        end
+        ns.RenderZones()
+    end
+    r.check:SetScript("OnClick", Flip)
+    r:SetScript("OnClick", function()
+        local e = r.entry
+        if not e then return end
+        if e.section then
+            S().fopen[e.key] = not e.open
+            ns.RenderZones()
+        else
+            Flip()
+        end
+    end)
+    r:SetScript("OnEnter", function(self)
+        local e = self.entry
+        if not (e and e.tip) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(e.tip, 1, 0.82, 0)
+        if e.sub then GameTooltip:AddLine(e.sub, 1, 1, 1) end
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", GameTooltip_Hide)
+    t.fRows[i] = r
+    return r
+end
+
+local function RenderFilters(t, height)
+    local w = t.mapW or 300
+    t.filters:SetSize(w, math.max(40, height))
+    t.fScroll.child:SetWidth(w - 26)
+    local rows, i = {}, 0
+    for _, sec in ipairs(FilterSections(t)) do
+        local total = 0
+        for _, k in ipairs(sec.kids) do total = total + (k.count or 0) end
+        local open = S().fopen[sec.key]
+        if open == nil then open = #sec.kids <= 4 end
+        local on = S().show[sec.key] and true or false
+        rows[#rows + 1] = { section = true, key = sec.key, icon = sec.icon, label = sec.label, count = total,
+            open = open, on = on, empty = #sec.kids == 0 }
+        if open then
+            for _, k in ipairs(sec.kids) do
+                rows[#rows + 1] = { id = k.id, icon = k.icon, label = k.label, count = k.count, tip = k.tip, sub = k.sub,
+                    on = not S().hide[k.id], parentOn = on }
+            end
+        end
+    end
+    for _, e in ipairs(rows) do
+        i = i + 1
+        local r = FilterRow(t, i)
+        r.entry = e
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", 0, -(i - 1) * F_ROW)
+        r:SetPoint("RIGHT", t.fScroll.child, "RIGHT", 0, 0)
+        r.check:ClearAllPoints()
+        if e.section then
+            r.bg:SetColorTexture(1, 1, 1, 0.05)
+            r.toggle:SetTexture(e.open and MINUS or PLUS)
+            r.toggle:SetShown(not e.empty)
+            r.check:SetPoint("LEFT", 16, 0)
+            r.icon:SetSize(16, 16)
+            r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            r.text:SetText("|cffffd100" .. e.label .. "|r")
+            r.check:Enable()
+        else
+            r.bg:SetColorTexture(0, 0, 0, 0)
+            r.toggle:Hide()
+            r.check:SetPoint("LEFT", 34, 0)
+            r.icon:SetSize(14, 14)
+            r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            r.text:SetText(e.label)
+            if e.parentOn then r.check:Enable() else r.check:Disable() end
+        end
+        if e.icon == QUEST_ICON or e.icon == ACTIVE_ICON then r.icon:SetTexCoord(0, 1, 0, 1) end
+        r.icon:SetTexture(e.icon)
+        r.icon:SetDesaturated(not e.on or (e.parentOn == false))
+        r.check:SetChecked(e.on)
+        r.text:SetAlpha((e.on and e.parentOn ~= false) and 1 or 0.5)
+        r.count:SetText(e.count and e.count > 0 and tostring(e.count) or "")
+        r:Show()
+    end
+    for k = i + 1, #t.fRows do t.fRows[k]:Hide() end
+    t.fScroll.child:SetHeight(math.max(10, i * F_ROW))
+end
+
 local function Layout()
     local t = tab
     local journal = journalRef
@@ -584,15 +1003,6 @@ local function Layout()
     local top, bottom = ns.Kit.CONTENT_TOP, ns.Kit.CONTENT_BOTTOM
     local ch = math.max(100, H - top - bottom)
     local x = 12
-    local leftOn = S().left
-    t.left:SetShown(leftOn)
-    if leftOn then
-        t.left:ClearAllPoints()
-        t.left:SetPoint("TOPLEFT", x, -top)
-        t.left:SetSize(LEFT_W, ch)
-        x = x + LEFT_W + 10
-    end
-    t.toggleLeft:SetText(leftOn and ns.L("« Ocultar ajustes") or ns.L("» Mostrar ajustes"))
     local rest = W - x - 12
     local midW = math.floor(rest * 0.5)
     local mapW = math.max(200, math.min(midW, math.floor((ch - 70) * 1.5)))
@@ -611,21 +1021,38 @@ end
 function ns.RenderZones()
     local t = tab
     if not (t and t:IsShown()) then return end
+    data.groups = nil -- se rehacen al pintar (cadenas y filtro de grises)
     Layout()
     -- textos (siguen al idioma)
-    t.leftHead:SetText(ns.L("Profesiones que cuentan:"))
-    t.leftHelp:SetText(ns.L("Zonas donde subir tus profesiones de recoger con tu habilidad de ahora, y las misiones que puedes hacer allí a la vez.\n\nClic en una zona: se despliega o se pliega y sale en el mapa.\nClic en una profesión o en el mapa: flecha a ese sitio.\nClic en una misión: se marca en el mapa.\nClic derecho en una misión: punto en TomTom."))
     t.filtersHead:SetText(ns.L("En el mapa:"))
     t.map.noMap:SetText(ns.L("Mapa no disponible"))
-    -- profesiones de la izquierda
+    -- barra de arriba: «Nivel 36» y, en pequeño, las profesiones que tienes (marca las que cuentan)
     local ranks = data.ranks or ns.GatherRanksNow()
-    for line, cb in pairs(t.profChecks) do cb:Update() end
+    t.summary:SetText((ns.L("Nivel %d")):format(UnitLevel("player") or 1) .. "  ·")
+    local prev = t.summary
+    for _, line in ipairs(ns.ZONE_LINES) do
+        local cb = t.profChecks[line]
+        if ranks[line] then
+            cb:ClearAllPoints()
+            cb:SetPoint("LEFT", prev, "RIGHT", prev == t.summary and 6 or 10, 0)
+            cb:SetChecked(not S().off[line])
+            cb.label:SetText(("%s %d"):format(ProfName(line), ranks[line]))
+            cb:Show(); cb.icon:Show(); cb.label:Show()
+            prev = cb.label
+        else
+            cb:Hide(); cb.icon:Hide(); cb.label:Hide()
+        end
+    end
+    t.help:ClearAllPoints()
+    t.help:SetPoint("LEFT", prev, "RIGHT", 12, 0)
+    t.grayCheck:SetChecked(S().hideGray and true or false)
+    t.grayCheck.label:SetText(ns.L("Ocultar grises"))
     -- mapa
     local it = SelectedZone()
-    DrawMap(t, it, t.mapW)
+    local mapH = DrawMap(t, it, t.mapW) or 0
     t.filters:ClearAllPoints()
     t.filters:SetPoint("TOPLEFT", t.map.canvas, "BOTTOMLEFT", 0, -8)
-    for _, cb in ipairs(t.showChecks) do cb:Update() end
+    RenderFilters(t, (t.mid:GetHeight() or 300) - 18 - mapH - 10)
     -- lista
     local entries = Entries()
     for i, e in ipairs(entries) do
@@ -639,7 +1066,7 @@ function ns.RenderZones()
     if data.problem == "noprofs" then
         empty = ns.L("Aún no tienes Minería, Herboristería, Desuello ni Pesca (o no las he leído: abre tus profesiones una vez).")
     elseif data.problem == "none" then
-        empty = ns.L("Marca al menos una profesión en los ajustes.")
+        empty = ns.L("Marca al menos una profesión arriba.")
     elseif data.busy and not data.list then
         empty = ns.L("Buscando misiones...")
     elseif data.list and #data.list == 0 then
@@ -648,11 +1075,6 @@ function ns.RenderZones()
     t.empty:SetText(empty)
     t.empty:SetShown(#entries == 0)
     -- resumen
-    local parts = {}
-    for _, line in ipairs(ns.ZONE_LINES) do
-        if ranks[line] and not S().off[line] then parts[#parts + 1] = ("%s %d"):format(ProfName(line), ranks[line]) end
-    end
-    t.summary:SetText((ns.L("Nivel %d"):format(UnitLevel("player") or 1)) .. (#parts > 0 and ("  ·  " .. table.concat(parts, "  ·  ")) or ""))
     if journalRef and journalRef.status then
         local st = (ns.L("%d zonas para tus profesiones")):format(#(data.list or {}))
         if data.loading then st = st .. "  ·  " .. ns.L("cargando los bichos de desuello...") end
@@ -683,52 +1105,60 @@ function ns.BuildZonesTab(journal)
     t:Hide()
     tab = t
 
-    t.toggleLeft = Kit.Button(t, "", 140, 20)
-    t.toggleLeft:SetPoint("TOPLEFT", 12, -38)
-    t.toggleLeft:SetScript("OnClick", function()
-        S().left = not S().left
-        ns.RenderZones()
-    end)
+    -- barra de arriba: «Nivel 36 ·» y casillas pequeñas en línea (las profesiones que tienes)
     t.summary = Kit.Text(t, 12, 0.85, 0.85, 0.85)
-    t.summary:SetPoint("LEFT", t.toggleLeft, "RIGHT", 10, 0)
+    -- a la derecha de las pestañas (Plan · Oficio en Zona), en la misma fila
+    if journal.tabs and journal.tabs.zonas then
+        t.summary:SetPoint("LEFT", journal.tabs.zonas, "RIGHT", 18, 0)
+    else
+        t.summary:SetPoint("TOPLEFT", 14, -42)
+    end
     t.summary:SetJustifyV("MIDDLE")
-
-    -- izquierda: qué profesiones cuentan
-    t.left = Kit.Inset(t)
-    local head = Kit.Text(t.left, 12, 1, 0.82, 0)
-    head:SetPoint("TOPLEFT", 8, -8)
-    t.leftHead = head
+    local function SmallCheck(parent, labelLeft)
+        local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+        cb:SetSize(18, 18)
+        cb.label = Kit.Text(parent, 11, 0.9, 0.9, 0.9)
+        cb.label:SetJustifyV("MIDDLE")
+        if labelLeft then cb.label:SetPoint("RIGHT", cb, "LEFT", -1, 0)
+        else cb.label:SetPoint("LEFT", cb, "RIGHT", 1, 0) end
+        return cb
+    end
     t.profChecks = {}
-    for i, line in ipairs(ns.ZONE_LINES) do
-        local cb = Kit.Check(t.left, function()
-            local rank = (data.ranks or ns.GatherRanksNow())[line]
-            if rank then return ("%s (%d)"):format(ProfName(line), rank) end
-            return "|cff808080" .. (ns.L("%s (no la tienes)")):format(ProfName(line)) .. "|r"
-        end, function()
-            local rank = (data.ranks or ns.GatherRanksNow())[line]
-            return rank and not S().off[line]
-        end, function(v)
-            S().off[line] = (not v) and true or nil
+    for _, line in ipairs(ns.ZONE_LINES) do
+        local cb = SmallCheck(t)
+        cb.icon = cb:CreateTexture(nil, "ARTWORK")
+        cb.icon:SetSize(14, 14)
+        cb.icon:SetPoint("LEFT", cb, "RIGHT", 1, 0)
+        cb.icon:SetTexture(ns.PROFS[line].icon)
+        cb.label:ClearAllPoints()
+        cb.label:SetPoint("LEFT", cb.icon, "RIGHT", 3, 0)
+        cb:SetScript("OnClick", function(self)
+            S().off[line] = (not self:GetChecked()) and true or nil
             Changed()
         end)
-        cb:SetPoint("TOPLEFT", 6, -26 - (i - 1) * 24)
-        local icon = cb:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(16, 16)
-        icon:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-        icon:SetTexture(ns.PROFS[line].icon)
-        cb.label:ClearAllPoints()
-        cb.label:SetPoint("LEFT", icon, "RIGHT", 4, 0)
-        cb.label:SetWidth(LEFT_W - 56)
-        local upd = cb.Update
-        function cb:Update()
-            upd(self)
-            if (data.ranks or ns.GatherRanksNow())[line] then self:Enable() else self:Disable() end
-        end
+        cb:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(ProfName(line), 1, 0.82, 0)
+            GameTooltip:AddLine(ns.L("Marcada: cuenta para elegir las zonas."), 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        cb:SetScript("OnLeave", GameTooltip_Hide)
+        cb:Hide()
         t.profChecks[line] = cb
     end
-    t.leftHelp = Kit.Text(t.left, 11, 0.8, 0.8, 0.8)
-    t.leftHelp:SetPoint("TOPLEFT", 8, -134)
-    t.leftHelp:SetWidth(LEFT_W - 16)
+    -- «?»: la ayuda que antes iba en la columna de ajustes
+    t.help = CreateFrame("Button", nil, t)
+    t.help:SetSize(16, 16)
+    t.help.text = Kit.Text(t.help, 12, 0.5, 0.75, 1)
+    t.help.text:SetPoint("CENTER")
+    t.help.text:SetText("(?)")
+    t.help:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(ns.L("Oficio en Zona"), 1, 0.82, 0)
+        GameTooltip:AddLine(ns.L("Zonas donde subir tus profesiones de recoger con tu habilidad de ahora, y las misiones que puedes hacer allí a la vez.\n\nClic en una zona: se despliega o se pliega y sale en el mapa.\nClic en una profesión o en el mapa: flecha a ese sitio.\nClic en una misión: se marca en el mapa.\nClic derecho en una misión: punto en TomTom."), 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    t.help:SetScript("OnLeave", GameTooltip_Hide)
 
     -- centro: mapa y qué se ve en él
     t.mid = CreateFrame("Frame", nil, t)
@@ -774,21 +1204,13 @@ function ns.BuildZonesTab(journal)
     t.filters:SetSize(300, 60)
     t.filtersHead = Kit.Text(t.filters, 12, 1, 0.82, 0)
     t.filtersHead:SetPoint("TOPLEFT", 2, 0)
-    t.showChecks = {}
-    local shows = {
-        { key = "n186", label = function() return ns.L("Menas") end },
-        { key = "n182", label = function() return ns.L("Hierbas") end },
-        { key = "skin", label = function() return ns.L("Bichos de Desuello") end },
-        { key = "quests", label = function() return ns.L("Misiones") end },
-    }
-    for i, sh in ipairs(shows) do
-        local cb = Kit.Check(t.filters, sh.label, function() return S().show[sh.key] end, function(v)
-            S().show[sh.key] = v and true or false
-            ns.RenderZones()
-        end)
-        cb:SetPoint("TOPLEFT", ((i - 1) % 2) * 150, -16 - math.floor((i - 1) / 2) * 22)
-        t.showChecks[i] = cb
-    end
+    t.fScroll = CreateFrame("ScrollFrame", nil, t.filters, "UIPanelScrollFrameTemplate")
+    t.fScroll:SetPoint("TOPLEFT", 0, -16)
+    t.fScroll:SetPoint("BOTTOMRIGHT", -22, 0)
+    t.fScroll.child = CreateFrame("Frame", nil, t.fScroll)
+    t.fScroll.child:SetSize(270, 10)
+    t.fScroll:SetScrollChild(t.fScroll.child)
+    t.fRows = {}
 
     -- derecha: las zonas
     t.right = Kit.Inset(t)
@@ -799,6 +1221,24 @@ function ns.BuildZonesTab(journal)
     t.scroll.child:SetSize(300, 10)
     t.scroll:SetScrollChild(t.scroll.child)
     t.rows = {}
+    -- «Ocultar grises», en pequeño encima de la lista (las cadenas con algún paso no gris se quedan)
+    local gc = CreateFrame("CheckButton", nil, t, "UICheckButtonTemplate")
+    gc:SetSize(18, 18)
+    gc:SetPoint("BOTTOMRIGHT", t.right, "TOPRIGHT", -2, 1)
+    gc.label = Kit.Text(t, 11, 0.9, 0.9, 0.9)
+    gc.label:SetPoint("RIGHT", gc, "LEFT", -1, 0)
+    gc:SetScript("OnClick", function(self)
+        S().hideGray = self:GetChecked() and true or nil
+        ns.RenderZones()
+    end)
+    gc:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(ns.L("Ocultar grises"), 1, 0.82, 0)
+        GameTooltip:AddLine(ns.L("Quita las misiones grises (ya no dan casi experiencia). Si una cadena tiene algún paso que no es gris, se queda entera."), 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    gc:SetScript("OnLeave", GameTooltip_Hide)
+    t.grayCheck = gc
     t.empty = Kit.Text(t.right, 12, 0.7, 0.7, 0.7)
     t.empty:SetPoint("TOPLEFT", 10, -10)
     t.empty:SetPoint("RIGHT", -10, 0)

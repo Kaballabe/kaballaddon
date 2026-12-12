@@ -11,6 +11,13 @@ local UI
 local texts, syncers = {}, {}
 local zoneCache = {}
 
+-- Shared look of the plans (Kaballaddon's K.Kit): nil without Kaballaddon (then the game's look stays)
+local function Kit()
+    local K = rawget(_G, "Kaballaddon")
+    return type(K) == "table" and K.Kit or nil
+end
+ns.KbKit = Kit
+
 -- Register a text setter that re-runs when the language changes.
 local function T(fn)
     texts[#texts + 1] = fn
@@ -30,6 +37,7 @@ local function Check(parent, width, textFn, get, set)
     if type(cb.Text) == "table" then cb.Text:SetText("") end
     if type(cb.text) == "table" then cb.text:SetText("") end
     local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    if Kit() then Kit().Font(fs, 11); fs:SetTextColor(0.9, 0.9, 0.9) end
     fs:SetPoint("LEFT", cb, "RIGHT", 2, 1)
     fs:SetWidth(width or (LEFT_W - 30))
     fs:SetJustifyH("LEFT")
@@ -512,6 +520,14 @@ local function BuildLeftPanel()
     left:SetPoint("TOPLEFT", 12, -64)
     left:SetSize(LEFT_W, H - 104)
     UI.left = left
+    if Kit() then
+        local box = Kit().Inset(UI)
+        box:SetPoint("TOPLEFT", 6, -60)
+        box:SetPoint("BOTTOMLEFT", 6, 34)
+        box:SetWidth(LEFT_W + 10)
+        box:SetFrameLevel(math.max(0, left:GetFrameLevel() - 1))
+        UI.leftBox = box
+    end
 
     local classLabel = Label(left, "GameFontNormalSmall", function() return L.CLASS end)
     classLabel:SetPoint("TOPLEFT", 2, 0)
@@ -630,9 +646,10 @@ local function BuildLeftPanel()
 
     left = tabLeft
 
-    -- Gear tab options
+    -- Gear tab options (with the shared look, the «Gear | Reputation | Rare» buttons go just above them)
+    local GOAL_Y = UI.goalSeg and -196 or -164
     local gear = CreateFrame("Frame", nil, left)
-    gear:SetPoint("TOPLEFT", 0, -164)
+    gear:SetPoint("TOPLEFT", 0, GOAL_Y)
     gear:SetSize(LEFT_W, 270)
     UI.panels = { GEAR = gear }
 
@@ -684,7 +701,7 @@ local function BuildLeftPanel()
 
     -- Reputation tab options
     local rep = CreateFrame("Frame", nil, left)
-    rep:SetPoint("TOPLEFT", 0, -164)
+    rep:SetPoint("TOPLEFT", 0, GOAL_Y)
     rep:SetSize(LEFT_W, 120)
     UI.panels.REP = rep
     Label(rep, "GameFontNormalSmall", function() return L.FACTION end):SetPoint("TOPLEFT", 2, 0)
@@ -710,7 +727,7 @@ local function BuildLeftPanel()
 
     -- Rare rewards tab options
     local rare = CreateFrame("Frame", nil, left)
-    rare:SetPoint("TOPLEFT", 0, -164)
+    rare:SetPoint("TOPLEFT", 0, GOAL_Y)
     rare:SetSize(LEFT_W, 180)
     UI.panels.RARE = rare
     Check(rare, nil, function() return L.ONLY_USABLE end, function() return c().onlyUsable end, function(v)
@@ -734,15 +751,17 @@ local function BuildLeftPanel()
     mineHelp:SetWidth(LEFT_W - 8)
     mineHelp:SetJustifyV("TOP")
 
-    -- Always visible
-    local dotsCheck = Check(UI, nil, function() return L.BAG_DOTS end, function() return PlanDeMisionesDB.bagDots end, function(v)
+    -- Always visible (with Kaballaddon: small, in line at the top right)
+    if UI.inlineOpts then return end
+    local parent = UI
+    local dotsCheck = Check(parent, 400, function() return L.BAG_DOTS end, function() return PlanDeMisionesDB.bagDots end, function(v)
         PlanDeMisionesDB.bagDots = v
         if ns.Bags then ns.Bags.Update() end
     end)
-    dotsCheck:SetPoint("BOTTOMLEFT", 12, 8)
-    local quietCheck = Check(UI, nil, function() return L.QUIET_QUESTIE end, ns.IsQuestieQuiet, function(v)
+    local quietCheck = Check(parent, 400, function() return L.QUIET_QUESTIE end, ns.IsQuestieQuiet, function(v)
         ns.ToggleQuietQuestie(v)
     end)
+    dotsCheck:SetPoint("BOTTOMLEFT", 12, 8)
     quietCheck:SetPoint("BOTTOMLEFT", 12, 30)
 end
 
@@ -772,77 +791,165 @@ function ns.CreateUI()
     tinsert(UISpecialFrames, "PlanDeMisionesFrame")
     UI:Hide()
 
-    local title = (type(UI.TitleText) == "table") and UI.TitleText
-    if not title then
-        title = UI:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        title:SetPoint("TOP", 0, -5)
-    end
-    T(function() title:SetText("|cff33ccff" .. L.ADDON_NAME .. "|r") end)
-
-    -- Tutorial (the language is chosen in Kaballaddon: /kb opciones)
-    local help = CreateFrame("Button", nil, UI, "UIPanelButtonTemplate")
-    help:SetSize(70, 18)
-    help:SetPoint("TOPRIGHT", -30, -3)
-    T(function() help:SetText("? " .. L.TUTORIAL) end)
-    help:SetScript("OnClick", function() if ns.ShowTutorial then ns.ShowTutorial() end end)
-    help:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(L.TUTORIAL_TT)
-        GameTooltip:Show()
-    end)
-    help:SetScript("OnLeave", GameTooltip_Hide)
-
-    -- Tabs
+    local kit = Kit()
     UI.tabs = {}
-    local tabKeys = { "GEAR", "REP", "RARE", "MINE" }
-    -- each tab as wide as its text (it changes with the language), one after another
-    local function LayoutTabs()
-        local x = 12
-        for _, key in ipairs(tabKeys) do
-            local tb = UI.tabs[key]
-            if tb then
-                local fs = tb:GetFontString()
-                local w = math.max(76, math.floor((fs and fs:GetStringWidth() or 60) + 24))
-                tb:SetWidth(w)
-                tb:ClearAllPoints()
-                tb:SetPoint("TOPLEFT", x, -30)
-                x = x + w + 4
-            end
+    if kit then
+        -- same look as Plan de Oficios: icon + gold title, tabs on the right, goal as a choice
+        local head = kit.Header(UI, L.ADDON_NAME, { icon = "Interface\\Icons\\INV_Misc_Spyglass_02" })
+        T(function() head.title:SetText(L.ADDON_NAME) end)
+        local help = kit.HelpButton(UI, function() return L.TUTORIAL end, function() return L.TUTORIAL_TT end,
+            function() if ns.ShowTutorial then ns.ShowTutorial() end end)
+        help:SetPoint("LEFT", head.title, "RIGHT", 6, 0)
+        -- «Buscar misiones · Mis misiones»: pestañas doradas arriba a la izquierda, encima del menú
+        UI.kbTabs = { buttons = {} }
+        local specs = {
+            { key = "SEARCH", label = function() return L.TAB_SEARCH end },
+            { key = "MINE", label = function() return L.TAB_MINE end },
+        }
+        local prevTab
+        for _, sp in ipairs(specs) do
+            local b = kit.TabButton(UI, 24)
+            if prevTab then b:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 6, -33) end
+            b:SetScript("OnClick", function()
+                if sp.key == "MINE" then ns.char.tab = "MINE" else ns.char.tab = ns.char.goal or "GEAR" end
+                UI:SyncWidgets()
+                Refresh()
+            end)
+            UI.kbTabs.buttons[sp.key] = b
+            prevTab = b
         end
-    end
-    for _, key in ipairs(tabKeys) do
-        local tb = CreateFrame("Button", nil, UI, "UIPanelButtonTemplate")
-        tb:SetSize(110, 24)
-        UI.tabs[key] = tb
-        T(function()
-            tb:SetText(L["TAB_" .. key])
-            LayoutTabs()
-        end)
-        tb:SetScript("OnClick", function()
-            ns.char.tab = key
+        function UI.kbTabs.Select(key)
+            for k, b in pairs(UI.kbTabs.buttons) do b:SetSelected(k == key) end
+        end
+        T(function() for _, sp in ipairs(specs) do UI.kbTabs.buttons[sp.key]:SetLabel(sp.label()) end end)
+        -- qué buscas: Equipo | Reputación | Raras, en el menú de la izquierda encima de sus opciones (antes eran pestañas)
+        UI.goalSeg = kit.IconSeg(UI, LEFT_W, {
+            { value = "GEAR", icon = "Interface\\Icons\\INV_Chest_Chain_05", label = function() return L.GOAL_GEAR end, tip = function() return L.GOAL_GEAR_TT end },
+            { value = "REP", icon = "Interface\\Icons\\INV_BannerPVP_02", label = function() return L.GOAL_REP end, tip = function() return L.GOAL_REP_TT end },
+            { value = "RARE", icon = "Interface\\Icons\\INV_Misc_Gem_Ruby_01", label = function() return L.GOAL_RARE end, tip = function() return L.GOAL_RARE_TT end },
+        }, function() return ns.char.tab end, function(v)
+            ns.char.tab, ns.char.goal = v, v
             UI:SyncWidgets()
             Refresh()
         end)
+        T(function() UI.goalSeg:Update() end)
+        -- opciones en línea, arriba a la derecha (pequeñas): Lore Accurate · Puntos en bolsas · Questie discreto
+        UI.inlineOpts = true
+        local function SmallCheck(textFn, tipTitle, tipFn, get, set)
+            local cb = CreateFrame("CheckButton", nil, UI, "UICheckButtonTemplate")
+            cb:SetSize(20, 20)
+            if type(cb.Text) == "table" then cb.Text:SetText("") end
+            if type(cb.text) == "table" then cb.text:SetText("") end
+            cb.label = kit.Text(UI, 11, 0.9, 0.9, 0.9)
+            cb.label:SetJustifyV("MIDDLE")
+            cb.label:SetPoint("LEFT", cb, "RIGHT", 1, 0)
+            T(function() cb.label:SetText(textFn()) end)
+            cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
+            cb:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+                GameTooltip:AddLine(tipTitle(), 1, 0.82, 0)
+                GameTooltip:AddLine(tipFn(), 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            cb:SetScript("OnLeave", GameTooltip_Hide)
+            syncers[#syncers + 1] = function() cb:SetChecked(get() and true or false) end
+            return cb
+        end
+        local quiet = SmallCheck(function() return L.QUIET_SHORT end, function() return L.QUIET_SHORT end,
+            function() return L.QUIET_QUESTIE end, ns.IsQuestieQuiet, function(v) ns.ToggleQuietQuestie(v) end)
+        local dots = SmallCheck(function() return L.BAG_DOTS_SHORT end, function() return L.BAG_DOTS_SHORT end,
+            function() return L.BAG_DOTS end, function() return PlanDeMisionesDB.bagDots end, function(v)
+                PlanDeMisionesDB.bagDots = v
+                if ns.Bags then ns.Bags.Update() end
+            end)
+        local lore = SmallCheck(function() return "|cffe6cc80" .. L.LORE .. "|r" end, function() return L.LORE end,
+            function() return L.LORE_TT end, ns.LoreOn, function(v) ns.SetLore(v) end)
+        -- de derecha a izquierda: cada casilla, a la izquierda del texto de la siguiente
+        local function Place()
+            quiet.label:ClearAllPoints()
+            quiet:ClearAllPoints()
+            quiet:SetPoint("TOPRIGHT", -14 - math.ceil(quiet.label:GetStringWidth() or 80) - 1, -35)
+            quiet.label:SetPoint("LEFT", quiet, "RIGHT", 1, 0)
+            dots:ClearAllPoints()
+            dots:SetPoint("RIGHT", quiet, "LEFT", -12 - math.ceil(dots.label:GetStringWidth() or 80), 0)
+            lore:ClearAllPoints()
+            lore:SetPoint("RIGHT", dots, "LEFT", -12 - math.ceil(lore.label:GetStringWidth() or 80), 0)
+        end
+        T(Place)
+    else
+        local title = (type(UI.TitleText) == "table") and UI.TitleText
+        if not title then
+            title = UI:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            title:SetPoint("TOP", 0, -5)
+        end
+        T(function() title:SetText("|cff33ccff" .. L.ADDON_NAME .. "|r") end)
+
+        -- Tutorial (the language is chosen in Kaballaddon: /kb opciones)
+        local help = CreateFrame("Button", nil, UI, "UIPanelButtonTemplate")
+        help:SetSize(70, 18)
+        help:SetPoint("TOPRIGHT", -30, -3)
+        T(function() help:SetText("? " .. L.TUTORIAL) end)
+        help:SetScript("OnClick", function() if ns.ShowTutorial then ns.ShowTutorial() end end)
+        help:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(L.TUTORIAL_TT)
+            GameTooltip:Show()
+        end)
+        help:SetScript("OnLeave", GameTooltip_Hide)
+
+        -- Tabs
+        UI.tabs = {}
+        local tabKeys = { "GEAR", "REP", "RARE", "MINE" }
+        -- each tab as wide as its text (it changes with the language), one after another
+        local function LayoutTabs()
+            local x = 12
+            for _, key in ipairs(tabKeys) do
+                local tb = UI.tabs[key]
+                if tb then
+                    local fs = tb:GetFontString()
+                    local w = math.max(76, math.floor((fs and fs:GetStringWidth() or 60) + 24))
+                    tb:SetWidth(w)
+                    tb:ClearAllPoints()
+                    tb:SetPoint("TOPLEFT", x, -30)
+                    x = x + w + 4
+                end
+            end
+        end
+        for _, key in ipairs(tabKeys) do
+            local tb = CreateFrame("Button", nil, UI, "UIPanelButtonTemplate")
+            tb:SetSize(110, 24)
+            UI.tabs[key] = tb
+            T(function()
+                tb:SetText(L["TAB_" .. key])
+                LayoutTabs()
+            end)
+            tb:SetScript("OnClick", function()
+                ns.char.tab = key
+                UI:SyncWidgets()
+                Refresh()
+            end)
+        end
+
+        local dungeonBtn = CreateFrame("Button", nil, UI, "UIPanelButtonTemplate")
+        dungeonBtn:SetSize(140, 24)
+        dungeonBtn:SetPoint("TOPRIGHT", -12, -30)
+        T(function() dungeonBtn:SetText("|cffffd100" .. L.OPEN_DUNGEON_PLAN .. "|r") end)
+        dungeonBtn:SetScript("OnClick", function() if ns.ToggleDungeonPlan then ns.ToggleDungeonPlan() end end)
+        -- Plan de Mazmorra is its own addon (PlanDeMazmorra): without it, no button.
+        dungeonBtn:SetShown(ns.ToggleDungeonPlan ~= nil)
+
+        -- Lore Accurate: quests that fit your race, faction and class (shared with Plan de Mazmorra)
+        local lore = Check(UI, 100, function() return "|cffe6cc80" .. L.LORE .. "|r" end, ns.LoreOn, function(v) ns.SetLore(v) end)
+        lore:SetPoint("LEFT", UI.tabs.MINE, "RIGHT", 6, 0)
+        lore:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(L.LORE, 1, 0.82, 0)
+            GameTooltip:AddLine(L.LORE_TT, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        lore:HookScript("OnLeave", GameTooltip_Hide)
+
     end
-
-    local dungeonBtn = CreateFrame("Button", nil, UI, "UIPanelButtonTemplate")
-    dungeonBtn:SetSize(140, 24)
-    dungeonBtn:SetPoint("TOPRIGHT", -12, -30)
-    T(function() dungeonBtn:SetText("|cffffd100" .. L.OPEN_DUNGEON_PLAN .. "|r") end)
-    dungeonBtn:SetScript("OnClick", function() if ns.ToggleDungeonPlan then ns.ToggleDungeonPlan() end end)
-    -- Plan de Mazmorra is its own addon (PlanDeMazmorra): without it, no button.
-    dungeonBtn:SetShown(ns.ToggleDungeonPlan ~= nil)
-
-    -- Lore Accurate: quests that fit your race, faction and class (shared with Plan de Mazmorra)
-    local lore = Check(UI, 100, function() return "|cffe6cc80" .. L.LORE .. "|r" end, ns.LoreOn, function(v) ns.SetLore(v) end)
-    lore:SetPoint("LEFT", UI.tabs.MINE, "RIGHT", 6, 0)
-    lore:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(L.LORE, 1, 0.82, 0)
-        GameTooltip:AddLine(L.LORE_TT, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    lore:HookScript("OnLeave", GameTooltip_Hide)
 
     BuildLeftPanel()
 
@@ -850,9 +957,14 @@ function ns.CreateUI()
     local list = CreateFrame("Frame", nil, UI)
     list:SetPoint("TOPLEFT", LIST_X, -64)
     list:SetPoint("BOTTOMRIGHT", -12, 34)
-    local bg = list:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0.3)
+    UI.list = list
+    if Kit() then
+        Kit().InsetOn(list)
+    else
+        local bg = list:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(0, 0, 0, 0.3)
+    end
     local scroll = CreateFrame("ScrollFrame", "PlanDeMisionesScroll", list, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 4, -4)
     scroll:SetPoint("BOTTOMRIGHT", -26, 4)
@@ -900,10 +1012,20 @@ function ns.CreateUI()
     function UI:SyncWidgets()
         for _, fn in ipairs(syncers) do fn() end
         local tab = ns.char.tab
+        if tab == "GEAR" or tab == "REP" or tab == "RARE" then ns.char.goal = tab end
         for key, panel in pairs(self.panels) do panel:SetShown(key == tab) end
         self.filters:SetShown(tab ~= "MINE")
         for key, tb in pairs(self.tabs) do
             if key == tab then tb:LockHighlight() else tb:UnlockHighlight() end
+        end
+        if self.kbTabs then
+            local search = tab ~= "MINE"
+            self.kbTabs.Select(search and "SEARCH" or "MINE")
+            -- «Equipo | Reputación | Raras», justo encima de lo que cambia al pulsarlos (debajo de los filtros)
+            self.goalSeg:SetShown(search)
+            self.goalSeg:Update()
+            self.goalSeg:ClearAllPoints()
+            self.goalSeg:SetPoint("TOPLEFT", self.left, "TOPLEFT", 0, -162)
         end
         self:UpdateStanding()
     end
@@ -1081,13 +1203,19 @@ end
 
 ns.MakeMinimapButton = MinimapButton
 
+-- Clic derecho en un botón de plan: su página en Kaballaddon (/kb). Sin Kaballaddon, fallback().
+function ns.OpenKbPage(key, fallback)
+    local K = rawget(_G, "Kaballaddon")
+    if K and K.ShowMain then K.ShowMain(key) elseif fallback then fallback() end
+end
+
 function ns.CreateMinimapButton()
     if ns.minimapButton or not Minimap then return end
     ns.minimapButton = MinimapButton("PlanDeMisionesMinimapButton", "Interface\\Icons\\INV_Misc_Spyglass_02",
         function() return PlanDeMisionesDB.minimap end,
         function() return "|cff33ccff" .. L.ADDON_NAME .. "|r" end,
-        function() return ns.ToggleDungeonPlan and L.MINIMAP_TT or L.MINIMAP_TT_SOLO end,
-        ns.ToggleUI, function() if ns.ToggleDungeonPlan then ns.ToggleDungeonPlan() else ns.ToggleUI() end end)
+        function() return L.MINIMAP_TT end,
+        ns.ToggleUI, function() ns.OpenKbPage("misiones", ns.ToggleUI) end)
     -- The skull (Plan de Mazmorra) is created by the PlanDeMazmorra addon.
     if ns.CreateDungeonMinimapButton then ns.CreateDungeonMinimapButton() end
 end

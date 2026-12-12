@@ -96,6 +96,23 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.9.0", d = "2026-12-12",
+            items = {
+                { "M", "Más sencillo: el gráfico se ve siempre (ya no hay «Ocultar gráfica») y no hay botón «Entrada»: el punto de mapa del nombre hace lo mismo. El nivel recomendado va junto al nombre, [29-38], en rojo si te queda muy alto, naranja si un poco, verde si es tu nivel y gris si ya te queda bajo.",
+                    "Simpler: the chart is always shown (no more «Hide chart») and there is no «Entrance» button: the map pin by the name does the same. The recommended level sits by the name, [29-38], red if it's far above you, orange if a bit, green if it's your level and grey if you outlevel it." },
+                { "M", "El Consejero de botín es ahora un botón arriba, al lado de «Pedir grupo», con su estado (SÍ/NO): clic para configurarlo. Ya no ocupa una línea en la lista.",
+                    "The Interesting Drop Helper is now a button at the top, next to «Ask group», with its state (ON/OFF): click to set it up. It no longer takes a line in the list." },
+                { "M", "El nombre de la mazmorra lleva un icono de punto de mapa: al pulsarlo (el icono o el nombre) se abre el mapa en la entrada, con su punto o la flecha de TomTom. Justo debajo, dónde está la entrada; y en otra línea, más fácil de leer, el nivel recomendado y el de los bichos.",
+                    "The dungeon's name has a map pin icon: click it (the icon or the name) to open the map on the entrance, with its pin or the TomTom arrow. Right below, where the entrance is; and on another line, easier to read, the recommended level and the mobs' level." },
+                { "A", "El nivel de los bichos ya no sale como «25-9999» por criaturas especiales de los datos del juego.",
+                    "The mobs' level no longer shows as «25-9999» because of special creatures in the game data." },
+                { "M", "Ventana con el mismo aspecto que los demás planes: título con el círculo de mazmorra a la izquierda y línea dorada, «Pedir grupo» como botón dorado y recuadros con borde dorado. La ventana de ayuda del botín, igual.",
+                    "The window looks like the other plans: title with the dungeon circle on the left and a gold line, «Ask group» as a gold button and boxes with a gold edge. The loot helper window too." },
+                { "M", "Botón del minimapa (la calavera): clic abre Plan de Mazmorra y clic derecho, su página en Kaballaddon (antes abría Plan de Misiones). El cuadro de ayuda es igual que el de los demás planes.",
+                    "Minimap button (the skull): click opens Dungeon Plan and right-click, its Kaballaddon page (it used to open Quest Plan). The tooltip matches the other plans." },
+            },
+        },
+        {
             v = "1.8.1", d = "2026-12-10",
             items = {
                 { "M", "«Pedir grupo» pasa a la barra de arriba, junto a «? Tutorial», más pequeño y con el texto más corto.",

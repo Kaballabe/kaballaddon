@@ -43,6 +43,11 @@ local function T(fn)
 end
 
 local function Kit() return ns.UIKit or {} end
+-- Shared look of the plans (Kaballaddon's K.Kit): nil without Kaballaddon
+local function Look()
+    local K = rawget(_G, "Kaballaddon")
+    return type(K) == "table" and K.Kit or nil
+end
 
 ---------------------------------------------------------------------------
 -- Data: NPCs, quests and drops of every dungeon (read once from Questie)
@@ -202,7 +207,8 @@ function ns.DungeonMobLevels(d)
     local list = DungeonNpcs(d)
     for pass = 1, 2 do
         for _, n in ipairs(list) do
-            if n.max > 0 and (pass == 2 or n.rank >= 1) then
+            -- (9999 and the like are special creatures of the game data, not real levels)
+            if n.max > 0 and n.max <= 70 and (pass == 2 or n.rank >= 1) then
                 lo = math.min(lo or n.min, n.min > 0 and n.min or n.max)
                 hi = math.max(hi or n.max, n.max)
             end
@@ -243,7 +249,7 @@ function ns.DungeonEntrance(d)
     return nil
 end
 
-function ns.GoToDungeon(d)
+function ns.GoToDungeon(d, openMap)
     local zone, x, y = ns.DungeonEntrance(d)
     local map, mx, my
     if zone then map, mx, my = ns.AreaToMap(zone, x, y) end
@@ -253,6 +259,8 @@ function ns.GoToDungeon(d)
         return
     end
     ns.SetWaypoint(map, mx, my, ns.DungeonName(d))
+    -- from the name (pin icon): the map opens on the entrance too (without TomTom it already does)
+    if openMap and ns.ShowMap then ns.ShowMap(map) end
 end
 
 ---------------------------------------------------------------------------
@@ -741,29 +749,43 @@ local function CreateWindow()
     F:Hide()
     F.level = UnitLevel("player")
 
-    local title = (type(F.TitleText) == "table") and F.TitleText
-    if not title then
-        title = F:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        title:SetPoint("TOP", 0, -5)
+    local look = Look()
+    local help, head
+    if look then
+        -- same look as the other plans: icon + gold title on the left, gold line below
+        -- the dungeon circle of the world map (the skull if the client lacks it)
+        head = look.Header(F, L.DUNGEON_PLAN, { setIcon = ns.SetDungeonTexture, size = 22, rule = -27, iconY = -3 })
+        T(function() head.title:SetText(L.DUNGEON_PLAN) end)
+        help = look.HelpButton(F, function() return L.TUTORIAL end, function() return L.TUTORIAL_TT end,
+            function() if ns.ShowDungeonTutorial then ns.ShowDungeonTutorial() end end)
+        help:SetPoint("TOPRIGHT", -32, -6)
+        F.helpButton = help
+    else
+        local title = (type(F.TitleText) == "table") and F.TitleText
+        if not title then
+            title = F:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            title:SetPoint("TOP", 0, -5)
+        end
+        T(function() title:SetText(ns.DungeonIconText(14) .. " |cffffd100" .. L.DUNGEON_PLAN .. "|r") end)
+
+        help = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
+        help:SetSize(70, 18)
+        help:SetPoint("TOPRIGHT", -30, -3)
+        F.helpButton, F.titleText = help, title
+        F.titlePoint = { title:GetPoint(1) }
+        T(function() help:SetText("? " .. L.TUTORIAL) end)
+        help:SetScript("OnClick", function() if ns.ShowDungeonTutorial then ns.ShowDungeonTutorial() end end)
     end
-    T(function() title:SetText(ns.DungeonIconText(14) .. " |cffffd100" .. L.DUNGEON_PLAN .. "|r") end)
 
-    local help = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
-    help:SetSize(70, 18)
-    help:SetPoint("TOPRIGHT", -30, -3)
-    F.helpButton, F.titleText = help, title
-    F.titlePoint = { title:GetPoint(1) }
-    T(function() help:SetText("? " .. L.TUTORIAL) end)
-    help:SetScript("OnClick", function() if ns.ShowDungeonTutorial then ns.ShowDungeonTutorial() end end)
-
-    -- Lore Accurate (shared with Plan de Misiones): in the title bar, top left
+    -- Lore Accurate (shared with Plan de Misiones): in the title bar, top left (with the shared look: after the title)
     local lore = CreateFrame("CheckButton", nil, F, "UICheckButtonTemplate")
     F.lore = lore
     lore:SetSize(20, 20)
-    lore:SetPoint("TOPLEFT", 8, -2)
+    if head then lore:SetPoint("LEFT", head.title, "RIGHT", 10, 0) else lore:SetPoint("TOPLEFT", 8, -2) end
     if type(lore.Text) == "table" then lore.Text:SetText("") end
     if type(lore.text) == "table" then lore.text:SetText("") end
     local loreText = lore:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    if look then look.Font(loreText, 11) end
     loreText:SetPoint("LEFT", lore, "RIGHT", 1, 1)
     F.loreText = loreText
     T(function() loreText:SetText("|cffe6cc80" .. L.LORE .. "|r") end)
@@ -801,6 +823,7 @@ local function CreateWindow()
     F.toggle = toggle
     toggle:SetSize(120, 20)
     toggle:SetPoint("TOPLEFT", 16, -58)
+    toggle:Hide() -- (the chart is always shown now: no «Hide chart»)
     toggle:SetScript("OnClick", function()
         ns.char.dpChart = not F:ChartShown()
         F:ApplyLayout()
@@ -809,7 +832,7 @@ local function CreateWindow()
     local mine = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
     F.mine = mine
     mine:SetSize(90, 20)
-    mine:SetPoint("LEFT", toggle, "RIGHT", 8, 0)
+    mine:SetPoint("TOPLEFT", 16, -58)
     T(function() mine:SetText(L.DP_MY_LEVEL) end)
     mine:SetScript("OnClick", function() SetLevel(UnitLevel("player")) end)
 
@@ -820,6 +843,7 @@ local function CreateWindow()
     if type(party.Text) == "table" then party.Text:SetText("") end
     if type(party.text) == "table" then party.text:SetText("") end
     local partyText = party:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    if look then look.Font(partyText, 11) end
     partyText:SetPoint("LEFT", party, "RIGHT", 2, 1)
     T(function() partyText:SetText(L.DP_CHECK_PARTY) end)
     party:SetChecked(ns.char.dpParty and true or false)
@@ -858,9 +882,13 @@ local function CreateWindow()
     F.chart = chart
     chart:SetPoint("TOPLEFT", 12, -CHART_TOP)
     chart:SetSize(CHART_W, H - CHART_TOP - 40)
-    local cbg = chart:CreateTexture(nil, "BACKGROUND")
-    cbg:SetAllPoints()
-    cbg:SetColorTexture(0, 0, 0, 0.3)
+    if look then
+        look.InsetOn(chart)
+    else
+        local cbg = chart:CreateTexture(nil, "BACKGROUND")
+        cbg:SetAllPoints()
+        cbg:SetColorTexture(0, 0, 0, 0.3)
+    end
 
     -- Level grid and axis labels
     for lvl = LMIN, LMAX, 5 do
@@ -898,19 +926,56 @@ local function CreateWindow()
     F.detail = detail
     detail:SetPoint("TOPLEFT", DETAIL_X, -34)
     detail:SetPoint("BOTTOMRIGHT", -12, 34)
-    local dbg = detail:CreateTexture(nil, "BACKGROUND")
-    dbg:SetAllPoints()
-    dbg:SetColorTexture(0, 0, 0, 0.3)
+    if look then
+        look.InsetOn(detail)
+    else
+        local dbg = detail:CreateTexture(nil, "BACKGROUND")
+        dbg:SetAllPoints()
+        dbg:SetColorTexture(0, 0, 0, 0.3)
+    end
 
-    F.dTitle = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    F.dTitle:SetPoint("TOPLEFT", 8, -8)
-    F.dTitle:SetPoint("RIGHT", -8, 0)
+    -- name with a map pin: click (icon or name) = the entrance on the map
+    local titleBtn = CreateFrame("Button", nil, detail)
+    F.dTitleBtn = titleBtn
+    titleBtn:SetPoint("TOPLEFT", 6, -7)
+    titleBtn:SetHeight(20)
+    local pin = titleBtn:CreateTexture(nil, "ARTWORK")
+    pin:SetSize(18, 18)
+    pin:SetPoint("LEFT", 0, 0)
+    if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Waypoint-MapPin-ChatIcon") and pin.SetAtlas then
+        pin:SetAtlas("Waypoint-MapPin-ChatIcon")
+    else
+        pin:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+        pin:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+    F.dTitle = titleBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    F.dTitle:SetPoint("LEFT", pin, "RIGHT", 4, 0)
     F.dTitle:SetJustifyH("LEFT")
+    F.dTitle:SetWordWrap(false)
+    -- the recommended levels, smaller, right after the name
+    F.dRange = titleBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    F.dRange:SetPoint("LEFT", F.dTitle, "RIGHT", 6, -1)
+    titleBtn:SetScript("OnClick", function() if F.selected then ns.GoToDungeon(F.selected, true) end end)
+    titleBtn:SetScript("OnEnter", function(self)
+        F.dTitle:SetTextColor(1, 1, 1)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(L.DP_MAP_TT, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    titleBtn:SetScript("OnLeave", function()
+        F.dTitle:SetTextColor(1, 0.82, 0)
+        GameTooltip_Hide()
+    end)
+    -- where it is, just under the name
+    F.dWhere = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    F.dWhere:SetPoint("TOPLEFT", titleBtn, "BOTTOMLEFT", 2, -2)
+    F.dWhere:SetPoint("RIGHT", -8, 0)
+    F.dWhere:SetJustifyH("LEFT")
     F.dInfo = detail:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    F.dInfo:SetPoint("TOPLEFT", F.dTitle, "BOTTOMLEFT", 0, -6)
-    F.dInfo:SetPoint("RIGHT", -164, 0)
+    F.dInfo:SetPoint("TOPLEFT", F.dWhere, "BOTTOMLEFT", 0, -5)
+    F.dInfo:SetPoint("RIGHT", -8, 0)
     F.dInfo:SetJustifyH("LEFT")
-    F.dInfo:SetSpacing(2)
+    F.dInfo:SetSpacing(3)
 
     local go = CreateFrame("Button", nil, detail, "UIPanelButtonTemplate")
     F.goButton = go
@@ -921,11 +986,46 @@ local function CreateWindow()
 
     -- Ask the guild for a group: a group request in Plan de Encargos, filled in.
     -- Small, in the title bar next to the tutorial (the full name is in the tooltip).
-    local ask = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
+    local ask
+    if look then
+        ask = look.TabButton(F, 20)
+        ask:SetPoint("RIGHT", F.helpButton, "LEFT", -4, 0)
+        T(function() ask:SetLabel(ns.GetLang() == "esES" and "Pedir grupo" or "Ask group") end)
+    else
+        ask = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
+        ask:SetSize(84, 18)
+        ask:SetPoint("RIGHT", F.helpButton, "LEFT", -3, 0)
+        T(function() ask:SetText(ns.GetLang() == "esES" and "Pedir grupo" or "Ask group") end)
+    end
     F.askButton = ask
-    ask:SetSize(84, 18)
-    ask:SetPoint("RIGHT", F.helpButton, "LEFT", -3, 0)
-    T(function() ask:SetText(ns.GetLang() == "esES" and "Pedir grupo" or "Ask group") end)
+
+    -- «Consejero de botín» (Interesting Drop Helper): a button next to «Pedir grupo» with its state; click = its settings
+    local hb
+    if look then
+        hb = look.TabButton(F, 20)
+        hb:SetIcon("Interface\\Icons\\INV_Misc_Bag_10")
+    else
+        hb = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
+        hb:SetSize(150, 18)
+    end
+    hb:SetPoint("RIGHT", ask, "LEFT", -4, 0)
+    hb:SetScript("OnClick", function() ns.ToggleHelperPanel(F) end)
+    hb:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(L.HELPER_TITLE, 1, 0.82, 0)
+        GameTooltip:AddLine(L.HELPER_NOTE, 1, 1, 1, true)
+        GameTooltip:AddLine(L.HELPER_CONFIG, 0.6, 0.8, 1)
+        GameTooltip:Show()
+    end)
+    hb:SetScript("OnLeave", GameTooltip_Hide)
+    F.helperBtn = hb
+    function ns.UpdateHelperButton()
+        local hs = ns.HelperSettings and ns.HelperSettings() or {}
+        local state = (hs.enabled == false) and ("|cff9d9d9d" .. L.HELPER_OFF .. "|r") or ("|cff40ff40" .. L.HELPER_ON .. "|r")
+        -- narrow window (chart hidden): only the icon and the state, so it fits next to «Pedir grupo»
+        local text = F:ChartShown() and (L.HELPER_TITLE .. ": " .. state) or state
+        if hb.SetLabel then hb:SetLabel(text) else hb:SetText(text) end
+    end
     ask:SetScript("OnClick", function() if F.selected then ns.AskDungeonGroup(F.selected) end end)
     ask:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -953,7 +1053,8 @@ local function CreateWindow()
     F.status:SetWidth(W - DETAIL_X - 20)
     F.status:SetJustifyH("LEFT")
 
-    function F:ChartShown() return ns.char.dpChart ~= false end
+    -- The chart is always shown («Hide chart» was removed; an old saved dpChart = false is ignored).
+    function F:ChartShown() return true end
 
     -- Chart and slider shown (full width) or hidden (detail only, narrow window).
     function F:ApplyLayout()
@@ -964,7 +1065,7 @@ local function CreateWindow()
         self.mine:SetShown(shown)
         self.source:SetShown(shown)
         self.pick:SetShown(not shown)
-        self.toggle:SetText(shown and L.DP_TOGGLE_CHART_HIDE or L.DP_TOGGLE_CHART_SHOW)
+        self.toggle:Hide()
         self.party:ClearAllPoints()
         if shown then
             self.party:SetPoint("LEFT", self.mine, "RIGHT", 12, 0)
@@ -995,6 +1096,7 @@ local function CreateWindow()
             end
         end
         self.status:SetWidth((shown and (W - DETAIL_X) or W_COLLAPSED) - 24)
+        if ns.UpdateHelperButton then ns.UpdateHelperButton() end
         self:RenderChart()
         self:RenderDetail()
     end
@@ -1095,31 +1197,47 @@ local function CreateWindow()
     end
 
     function F:RenderDetail()
+        if ns.UpdateHelperButton then ns.UpdateHelperButton() end
         local d = self:Selected()
         self.selected = d
         self.pick:SetText(d and (ns.DungeonName(d) .. "  |cff9d9d9d" .. d.min .. "-" .. d.max .. "|r") or L.DP_CHOOSE)
         local entries = {}
         if not d then
             self.dTitle:SetText("")
+            self.dRange:SetText("")
+            self.dTitleBtn:Hide()
+            self.dWhere:SetText("")
             self.dInfo:SetText("")
             self.goButton:Hide()
             self.askButton:Hide()
             self.empty:SetText(L.DP_PICK)
         else
-            self.goButton:Show()
+            self.goButton:Hide() -- (the pin before the name does it now)
             self.askButton:SetShown(not d.soon)
             self.empty:SetText("")
+            -- name and its recommended levels [29-38], coloured for your level (the slider's):
+            -- red too low, orange a bit low, green just right, grey you outlevel it
+            local lv = self.level or UnitLevel("player") or 1
+            local hex = (lv < d.min - 3) and "ff4040" or (lv < d.min) and "ff9933" or (lv <= d.max) and "40ff40" or "9d9d9d"
             self.dTitle:SetText(ns.DungeonName(d))
-            local lines = { L.DP_RANGE:format(d.min, d.max) }
+            self.dRange:SetText(("|cff%s[%d-%d]|r"):format(hex, d.min, d.max))
+            self.dTitleBtn:SetWidth(22 + math.min(math.ceil(self.dTitle:GetStringWidth() or 100), 360)
+                + 6 + math.ceil(self.dRange:GetStringWidth() or 40))
+            self.dTitleBtn:Show()
+            -- under the name: where the entrance is
+            local zone = ns.DungeonEntrance(d)
+            self.dWhere:SetText(zone and ("|cff9d9d9d" .. L.DP_L_ENTRANCE .. ":|r " .. (ns.ZoneName(zone) or "?")) or "")
+            -- then the levels, label in gold and value in white, on one line
+            local parts = {}
             if DI.ready then
                 local lo, hi, known = ns.DungeonMobLevels(d)
-                if known then lines[#lines] = lines[#lines] .. "    " .. L.DP_MOBS:format(lo, hi) end
+                if known then parts[#parts + 1] = ("|cffffd100%s|r %d-%d"):format(L.DP_L_MOBS, lo, hi) end
             end
-            local zone = ns.DungeonEntrance(d)
-            if zone then lines[#lines + 1] = L.DP_ENTRANCE:format(ns.ZoneName(zone) or "?") end
+            local lines = {}
+            if #parts > 0 then lines[1] = table.concat(parts, "   |cff606060·|r   ") end
             if ns.char.dpParty then
                 local problems = ns.PartyStatus(d, GroupMembers())
-                lines[#lines + 1] = (#problems == 0) and ("|cff40ff40" .. L.DP_OK .. "|r") or table.concat(problems, "  ")
+                lines[#lines + 1] = (#problems == 0) and ("|cff40ff40" .. L.DP_OK .. "|r") or table.concat(problems, "  |cff606060·|r  ")
             end
             if d.soon then lines[#lines + 1] = "|cffff8040" .. L.DP_ANNOUNCED .. "|r" end
             self.dInfo:SetText(table.concat(lines, "\n"))
@@ -1137,7 +1255,6 @@ local function CreateWindow()
                 for _, r in ipairs(QuestRows(quests)) do entries[#entries + 1] = r end
 
                 local loot = DungeonLoot(d, self.level, quests)
-                entries[#entries + 1] = { helper = true }
                 entries[#entries + 1] = { header = L.DP_LOOT:format(#loot) }
                 entries[#entries + 1] = { note = L.DP_LOOT_FILTERS }
                 if #loot == 0 then entries[#entries + 1] = { note = L.DP_NO_LOOT } end

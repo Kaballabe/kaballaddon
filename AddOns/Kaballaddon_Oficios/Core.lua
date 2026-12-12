@@ -10,7 +10,7 @@ do
     ns.oldRunning = ok and isLoaded and not rawget(_G, "PlanDeOficios_Migracion") and rawget(_G, "SLASH_PLANDEOFICIOS1") ~= nil
 end
 
-ns.VERSION = "4.6.0"
+ns.VERSION = "4.7.0"
 ns.G = 10000 -- cobre por moneda de oro
 ns.DAY = 86400
 
@@ -228,6 +228,15 @@ function ns.N36(s) return tonumber(s, 36) end
 -- Objetos
 ---------------------------------------------------------------------------
 local nameCache = {}
+-- Nombres de objeto que han salido en algún texto: [nombre] = id (para enlazarlos en las tarjetas)
+ns.itemByName = {}
+function ns.NoteItem(name, id)
+    if type(name) == "string" and #name >= 4 and id and not ns.itemByName[name] then
+        ns.itemByName[name] = id
+        ns.linkDirty = true
+    end
+end
+
 function ns.ItemName(id, fallback)
     if nameCache[id] then return nameCache[id] end
     local name
@@ -239,7 +248,7 @@ function ns.ItemName(id, fallback)
         local ok, n = pcall(GetItemInfo, id)
         if ok and type(n) == "string" then name = n end
     end
-    if name then nameCache[id] = name; return name end
+    if name then nameCache[id] = name; ns.NoteItem(name, id); return name end
     if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
     local node = ns.NODES[id]
     return fallback or (node and ns.Loc(node)) or (ns.L("objeto %d")):format(id)
@@ -387,15 +396,16 @@ function ns.DistanceText(pt)
     return (ns.L("a %d m")):format(math.floor(m + 0.5))
 end
 
--- Flecha del juego (y TomTom si lo tienes). pt = {map, x, y (0-100), name}
+-- Marca un sitio: con TomTom, su flecha; sin TomTom, la chincheta del mapa del juego.
+-- pt = {map, x, y (0-100), name}
 function ns.SetWaypoint(pt, quiet)
     if not pt then return false end
     local tt = rawget(_G, "TomTom")
-    if tt and tt.AddWaypoint then
-        pcall(tt.AddWaypoint, tt, pt.map, pt.x / 100, pt.y / 100, { title = pt.name, persistent = false })
-    end
     local placed = false
-    if C_Map and C_Map.SetUserWaypoint and UiMapPoint then
+    if tt and tt.AddWaypoint then
+        placed = pcall(tt.AddWaypoint, tt, pt.map, pt.x / 100, pt.y / 100, { title = pt.name, persistent = false })
+    end
+    if not placed and C_Map and C_Map.SetUserWaypoint and UiMapPoint then
         local can = true
         if C_Map.CanSetUserWaypointOnMap then
             local ok, res = pcall(C_Map.CanSetUserWaypointOnMap, pt.map)
@@ -412,6 +422,21 @@ function ns.SetWaypoint(pt, quiet)
         local where = ("%s (%.1f, %.1f)"):format(pt.name or ns.MapName(pt.map), pt.x, pt.y)
         if placed then ns.Print(ns.L("flecha puesta: ") .. where)
         else ns.Print(ns.L("no he podido poner la flecha aquí. Ve a: ") .. where) end
+    end
+    return placed
+end
+
+-- Marca el sitio y abre el mapa del mundo en su zona (fuera de combate)
+function ns.ShowOnMap(pt, quiet)
+    if not pt then return false end
+    local placed = ns.SetWaypoint(pt, quiet)
+    local f = rawget(_G, "WorldMapFrame")
+    if f and not (InCombatLockdown and InCombatLockdown()) then
+        if f:IsShown() then
+            if f.SetMapID then pcall(f.SetMapID, f, pt.map) end
+        elseif OpenWorldMap then
+            pcall(OpenWorldMap, pt.map)
+        end
     end
     return placed
 end

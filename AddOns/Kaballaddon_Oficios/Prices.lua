@@ -231,6 +231,9 @@ local function FinishScan(reason)
     if n < 50 and reason == "cerrada" then
         -- has cerrado la subasta a mitad: no es un fallo
         ns.Print(ns.L("escaneo cancelado: has cerrado la casa de subastas."))
+    elseif n < 50 and reason == "venta" then
+        -- te has puesto a vender: paramos para dejarte la subasta libre
+        ns.Print(ns.L("escaneo parado para que puedas poner tu subasta."))
     elseif n < 50 then
         ns.Print((ns.L("el escaneo no ha leído casi nada (%d objetos). Prueba otra vez en unos segundos.")):format(n))
         ns.Log("escaneo", "pocos resultados: " .. n .. " (" .. tostring(reason) .. ")")
@@ -245,11 +248,33 @@ local function FinishScan(reason)
     ns.RequestRefresh(0.1)
 end
 
+-- ¿Está abierta la parte de vender de la subasta? Entonces el escaneo se aparta: la subasta solo
+-- deja unas pocas peticiones seguidas y, si se las quedaba el escaneo, «Crear subasta» decía
+-- que lo estabas usando demasiado.
+local function SellOpen()
+    local f = rawget(_G, "AuctionHouseFrame")
+    if f then
+        for _, k in ipairs({ "ItemSellFrame", "CommoditiesSellFrame", "AuctionsFrame" }) do
+            local child = f[k]
+            if child and child.IsShown and child:IsShown() then return true end
+        end
+    end
+    local old = rawget(_G, "AuctionFrameAuctions")
+    return old and old.IsShown and old:IsShown() or false
+end
+
+local function Full()
+    local okF, full = pcall(C_AuctionHouse.HasFullBrowseResults)
+    return okF and full
+end
+
+-- Pide la siguiente tanda. Solo se llama desde el reloj de una vez por segundo (no desde cada
+-- aviso del juego), y nunca con la parte de vender abierta.
 local function MoreResults()
     if not scan.active then return end
+    if Full() then return FinishScan("completo") end
+    if SellOpen() then return FinishScan("venta") end
     local AH = C_AuctionHouse
-    local okF, full = pcall(AH.HasFullBrowseResults)
-    if okF and full then return FinishScan("completo") end
     local ready = true
     if AH.IsThrottledMessageSystemReady then
         local okR, r = pcall(AH.IsThrottledMessageSystemReady)
@@ -264,6 +289,10 @@ function ns.StartScan()
     local AH = C_AuctionHouse
     if not (AH and AH.SendBrowseQuery and AH.GetBrowseResults) then
         ns.Print(ns.L("esta versión del juego no deja escanear; uso Auctionator si lo tienes."))
+        return
+    end
+    if SellOpen() then
+        ns.Print(ns.L("para escanear ve a la pestaña Comprar de la subasta (mientras vendes no escaneo, para no quitarte sitio)."))
         return
     end
     scan.active, scan.started, scan.lastChange = true, GetTime(), GetTime()
@@ -289,18 +318,17 @@ function ns.StartScan()
     ns.RequestRefresh(0.1)
 end
 
+-- Los avisos del juego solo apuntan que han llegado resultados; las peticiones las hace Watch.
+-- (Antes se pedía otra tanda en cada aviso, también en «la subasta vuelve a estar libre», y el
+-- escaneo se comía todos los huecos que necesitas para vender.)
 local function OnBrowse()
     if not scan.active then return end
     scan.lastChange = GetTime()
-    MoreResults()
-    if scan.active then Progress() end
+    if Full() then return FinishScan("completo") end
+    Progress()
 end
 ns.On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", OnBrowse)
 ns.On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", OnBrowse)
-ns.On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", OnBrowse)
-ns.On("AUCTION_HOUSE_BROWSE_FAILURE", function()
-    if scan.active then ns.After(3, MoreResults) end
-end)
 
 -- Abrir y cerrar la subasta: apunta dónde está, vigila los escaneos de Auctionator
 local function PollAuctionator()

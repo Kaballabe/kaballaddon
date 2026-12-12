@@ -9,8 +9,8 @@ local PAGES = {
     { key = "chart",
       title = { "Plan de Mazmorra", "Dungeon Plan" },
       text = {
-        "Todas las mazmorras por nivel en un gráfico. Arrastra la barra de nivel y se resaltan las que tocan. «Ocultar gráfica» deja solo la ficha de una mazmorra, que eliges en un desplegable.\n\n«Comprobar mi grupo» marca si alguien tiene nivel bajo (!) o si los bichos le salen grises y no le dan experiencia (x / ~). Ábrelo con la calavera del minimapa, |cffffd100/mazmorra|r o el botón de Plan de Misiones.",
-        "Every dungeon by level on a chart. Drag the level slider and the ones that fit light up. «Hide chart» leaves only one dungeon's sheet, picked from a menu.\n\n«Check my party» flags anyone too low (!) or for whom mobs are gray and give no XP (x / ~). Open it with the minimap skull, |cffffd100/mazmorra|r or the Quest Plan button.",
+        "Todas las mazmorras por nivel en un gráfico. Arrastra la barra de nivel y se resaltan las que tocan.\n\n«Comprobar mi grupo» marca si alguien tiene nivel bajo (!) o si los bichos le salen grises y no le dan experiencia (x / ~). Ábrelo con la calavera del minimapa, |cffffd100/mazmorra|r o el botón de Plan de Misiones.",
+        "Every dungeon by level on a chart. Drag the level slider and the ones that fit light up.\n\n«Check my party» flags anyone too low (!) or for whom mobs are gray and give no XP (x / ~). Open it with the minimap skull, |cffffd100/mazmorra|r or the Quest Plan button.",
       } },
     { key = "detail",
       title = { "Misiones y botín de cada mazmorra", "Each dungeon's quests and loot" },

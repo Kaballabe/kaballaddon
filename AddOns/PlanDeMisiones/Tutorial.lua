@@ -167,8 +167,8 @@ local PAGES = {
     { key = "gear",
       title = { "Equipo que te conviene", "Gear that suits you" },
       text = {
-        "En |cffffd100Equipo|r eliges clase, ranura, armadura y los stats que te importan (el preset de clase los marca solo). Cada misión sale con su recompensa y sus puntos, y |cff40ff40MEJORA|r si supera lo que llevas puesto. Si es de una mazmorra sale una calavera: clic, y se abre Plan de Mazmorra con esa mazmorra.\n\nClic en la misión: flecha al que la da. Clic derecho: a donde se entrega. Pasa el ratón para ver los pasos de una cadena.",
-        "In |cffffd100Gear|r you pick class, slot, armor and the stats you care about (the class preset ticks them for you). Each quest shows its reward and score, and |cff40ff40UPGRADE|r if it beats what you're wearing. Dungeon quests show a skull: click it to open the Dungeon Plan on that dungeon.\n\nClick a quest: arrow to the giver. Right-click: to the turn-in. Hover it to see the steps of a chain.",
+        "En |cffffd100Buscar misiones|r, con |cffffd100Equipo|r elegido en el menú de la izquierda, eliges clase, ranura, armadura y los stats que te importan (el preset de clase los marca solo). Cada misión sale con su recompensa y sus puntos, y |cff40ff40MEJORA|r si supera lo que llevas puesto. Si es de una mazmorra sale una calavera: clic, y se abre Plan de Mazmorra con esa mazmorra.\n\nClic en la misión: flecha al que la da. Clic derecho: a donde se entrega. Pasa el ratón para ver los pasos de una cadena.",
+        "In |cffffd100Find quests|r, with |cffffd100Gear|r chosen in the left menu, you pick class, slot, armor and the stats you care about (the class preset ticks them for you). Each quest shows its reward and score, and |cff40ff40UPGRADE|r if it beats what you're wearing. Dungeon quests show a skull: click it to open the Dungeon Plan on that dungeon.\n\nClick a quest: arrow to the giver. Right-click: to the turn-in. Hover it to see the steps of a chain.",
       } },
     { key = "rep",
       title = { "Reputación y recompensas raras", "Reputation and rare rewards" },
@@ -179,8 +179,8 @@ local PAGES = {
     { key = "bags",
       title = { "Bolsas, flecha y Questie", "Bags, arrow and Questie" },
       text = {
-        "Puntos en las bolsas: |cff40ff40verde|r, tienes la misión de ese objeto; |cffff4040rojo|r, objeto de misión sin misión activa (la dejaste, ya la hiciste o no la tienes); |cffffd800amarillo|r, empieza una misión. Pasa el ratón y te dice de qué misión es.\n\nCon TomTom sale la flecha; sin él, la chincheta del mapa. «Questie discreto» deja Questie solo como base de datos, sin iconos ni rastreador.",
-        "Dots in your bags: |cff40ff40green|r, you have that item's quest; |cffff4040red|r, quest item with no active quest (abandoned, done or never taken); |cffffd800yellow|r, it starts a quest. Hover it to see which quest.\n\nWith TomTom you get the arrow; without it, the map pin. «Quiet Questie» keeps Questie only as a database, with no icons or tracker.",
+        "Puntos en las bolsas: |cff40ff40verde|r, tienes la misión de ese objeto; |cffff4040rojo|r, objeto de misión sin misión activa (la dejaste, ya la hiciste o no la tienes); |cffffd800amarillo|r, empieza una misión. Pasa el ratón y te dice de qué misión es.\n\nCon TomTom sale la flecha; sin él, la chincheta del mapa. «Questie discreto» (arriba a la derecha) deja Questie solo como base de datos, sin iconos ni rastreador.",
+        "Dots in your bags: |cff40ff40green|r, you have that item's quest; |cffff4040red|r, quest item with no active quest (abandoned, done or never taken); |cffffd800yellow|r, it starts a quest. Hover it to see which quest.\n\nWith TomTom you get the arrow; without it, the map pin. «Quiet Questie» (top right) keeps Questie only as a database, with no icons or tracker.",
       } },
 }
 

@@ -244,7 +244,7 @@ local function GatherPlan(e, line, mode)
     e.zone = z.map
     e.short = ns.MapName(z.map)
     if pick.keys[1] then e.short = e.short .. " · " .. ns.ItemName(pick.keys[1].k) end
-    e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.MapName(z.map), ZoneLevelText(z))
+    e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.ZoneTag(z.map), ZoneLevelText(z))
     if note then e.lines[#e.lines + 1] = "|cffffa040" .. note .. "|r" end
     local danger = DangerLine(z, level)
     if danger then e.lines[#e.lines + 1] = danger end
@@ -313,10 +313,18 @@ function ns.LevelZones(lines)
                 if ns.SideOK(z.side) then
                     local zc = counts[z.map]
                     local keys, pts, seen = {}, 0, {}
+                    local reqs, topW = {}, 0 -- todos los nodos de la zona (también los que aún no puedes): el rango
                     for k in pairs(z.nodes) do seen[k] = true end
                     for k in pairs(zc or {}) do seen[k] = true end
                     for k in pairs(seen) do
                         local info = ns.NodeInfo(k)
+                        if info and info.prof == line then
+                            local w = Weight(z, k, zc)
+                            if w > 0 then
+                                reqs[#reqs + 1] = { req = info.skill or 1, w = w }
+                                if w > topW then topW = w end
+                            end
+                        end
                         if info and info.prof == line and s >= (info.skill or 1) then
                             local w, ch = Weight(z, k, zc), Chance(info.skill or 1, s)
                             if w > 0 and ch > 0 then
@@ -326,7 +334,14 @@ function ns.LevelZones(lines)
                         end
                     end
                     if pts > 0 then
-                        cands[#cands + 1] = { z = z, pts = pts, keys = keys }
+                        -- entre qué habilidades conviene estar aquí: desde lo más bajo que se recoge hasta que
+                        -- lo principal (lo que abunda) se queda en verde (50 puntos por encima)
+                        local lo, hi = nil, nil
+                        for _, q in ipairs(reqs) do
+                            if not lo or q.req < lo then lo = q.req end
+                            if q.w >= topW * 0.2 and (not hi or q.req > hi) then hi = q.req end
+                        end
+                        cands[#cands + 1] = { z = z, pts = pts, keys = keys, from = lo, to = hi and math.min(300, hi + 50) }
                         if pts > top then top = pts end
                     end
                 end
@@ -340,7 +355,8 @@ function ns.LevelZones(lines)
                 for i = 1, math.min(3, #c.keys) do
                     names[i] = ("|cff%s%s|r"):format(ChanceColor(c.keys[i].ch), ns.ItemName(c.keys[i].k))
                 end
-                Zone(c.z.map).profs[line] = { pts = 3 * c.pts / top, rank = s, names = names, point = ZonePoint(c.z, c.keys) }
+                Zone(c.z.map).profs[line] = { pts = 3 * c.pts / top, rank = s, names = names, point = ZonePoint(c.z, c.keys),
+                    from = c.from, to = c.to }
             end
         end
     end
@@ -359,7 +375,18 @@ function ns.LevelZones(lines)
                     local lv = m and (m.min == m.max and tostring(m.min) or (m.min .. "-" .. m.max)) or "?"
                     names[i] = ("%s (%s)"):format(ns.SkinMobName(zz.mobs[i].e), lv)
                 end
-                Zone(zz.map).profs[ns.SKIN_LINE] = { pts = 3 * zz.val / top, rank = R.s, names = names,
+                -- rango de Desuello: lo que piden el bicho más bajo y el más alto de la zona (+50, hasta verde)
+                local lvLo, lvHi
+                for _, mm in ipairs(zz.mobs) do
+                    local m = ns.skinMobs[mm.e]
+                    if m then
+                        if not lvLo or m.min < lvLo then lvLo = m.min end
+                        if not lvHi or m.max > lvHi then lvHi = m.max end
+                    end
+                end
+                local sFrom = lvLo and ns.SkinSkillFor and ns.SkinSkillFor(lvLo) or nil
+                local sTo = lvHi and ns.SkinSkillFor and math.min(300, ns.SkinSkillFor(lvHi) + 50) or nil
+                Zone(zz.map).profs[ns.SKIN_LINE] = { pts = 3 * zz.val / top, rank = R.s, names = names, from = sFrom, to = sTo,
                     point = { map = zz.map, x = zz.best.x / 100, y = zz.best.y / 100,
                         name = ns.MapName(zz.map) .. ": " .. ns.SkinMobName(zz.best.e) } }
             end
@@ -435,7 +462,7 @@ local function SkinPlan(e, line, mode)
         e.short = e.short .. " · " .. ns.MapName(pick.map)
         local zinfo
         for _, z in ipairs(ns.ZONES) do if z.map == pick.map then zinfo = z end end
-        e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.MapName(pick.map), zinfo and ZoneLevelText(zinfo) or "")
+        e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.ZoneTag(pick.map), zinfo and ZoneLevelText(zinfo) or "")
         local parts = {}
         for i = 1, math.min(3, #pick.mobs) do
             local m = ns.skinMobs[pick.mobs[i].e]
@@ -516,7 +543,7 @@ local function FishPlan(e, line, mode)
             e.short = ns.MapName(best.map) .. " · " .. name
             e.lines[#e.lines + 1] = (ns.L("|cffffd100Pesca:|r %s (%s cada uno)")):format(name, ns.Money(best.v, true))
             local where = best.c.note and FISH_NOTE[best.c.note]
-            e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.MapName(best.map), where and (", " .. ns.L(where)) or "")
+            e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.ZoneTag(best.map), where and (", " .. ns.L(where)) or "")
             local others = {}
             for _, c in ipairs(ns.FISH_CATCH) do
                 if c ~= best.c and s >= c.skill and (ns.SellValue(c.id) or 0) > 0 and #others < 3 then
@@ -546,7 +573,7 @@ local function FishPlan(e, line, mode)
     local z = FishZoneInfo(map)
     e.zone = map
     e.short = ns.MapName(map)
-    e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s (para Pesca %d-%d)")):format(ns.MapName(map), z.from, z.to)
+    e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s (para Pesca %d-%d)")):format(ns.ZoneTag(map), z.from, z.to)
     local danger
     for _, zz in ipairs(ns.ZONES) do if zz.map == map then danger = DangerLine(zz, level) end end
     if danger then e.lines[#e.lines + 1] = danger end
@@ -711,6 +738,7 @@ local function CraftPlan(e, line, mode)
         return
     end
     local r = pick.r
+    if r.p then ns.NoteItem(pick.name, r.p) end -- lo que fabrica: se puede pasar el ratón por encima
     local code = ns.COLOR_CODE[r.c] or "ffffff"
     e.short = ("|cff%s%s|r"):format(code, pick.name)
     if pick.learn then
@@ -888,23 +916,22 @@ function ns.BuildPlan()
             elseif meta.kind == "craft" then ns.Safe("plan fabricar", CraftPlan, e, line, mode)
             elseif meta.kind == "fish" then ns.Safe("plan pesca", FishPlan, e, line, mode)
             else e.short, e.lines = "", {} end
-            local hint, capped, where = ns.RankHint(line)
-            if hint then
+            -- el instructor ya no va en el texto: lo dice el libro de la tarjeta (flecha verde cuando toca
+            -- y, al pasar el ratón, quién, dónde, cuánto cuesta y qué pide). Solo al tope se avisa aquí.
+            local hint, capped = ns.RankHint(line)
+            if hint and capped then
                 e.lines = e.lines or {}
-                if where then table.insert(e.lines, 1, "|cffffd100" .. where .. "|r") end
-                table.insert(e.lines, 1, (capped and "|cffff4040" or "|cffffa040") .. hint .. ".|r")
-                if capped then
-                    e.short = ns.L("entrena el siguiente rango")
-                    local pt = ns.TrainerPoint(line)
-                    if not pt and ns.RankSourcePoint then
-                        local nr = ns.NextRank(line)
-                        pt = nr and ns.RankSourcePoint(line, nr.index)
-                    end
-                    if pt then
-                        e.target = pt
-                        e.action = "trainer"
-                        e.short = (ns.L("entrena: %s")):format(ns.MapName(pt.map))
-                    end
+                table.insert(e.lines, 1, "|cffff4040" .. hint .. ".|r")
+                e.short = ns.L("entrena el siguiente rango")
+                local pt = ns.TrainerPoint(line)
+                if not pt and ns.RankSourcePoint then
+                    local nr = ns.NextRank(line)
+                    pt = nr and ns.RankSourcePoint(line, nr.index)
+                end
+                if pt then
+                    e.target = pt
+                    e.action = "trainer"
+                    e.short = (ns.L("entrena: %s")):format(ns.MapName(pt.map))
                 end
                 e.alert = true
             end

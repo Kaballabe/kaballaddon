@@ -4,6 +4,21 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.10.0", d = "2026-12-12",
+        items = {
+            { "M", "Todos los planes se ven igual que Plan de Oficios: título con su icono y línea dorada, pestañas doradas y recuadros con borde dorado. Plan de Misiones, Plan de Mazmorra y Plan de Equipo ya parecen parte del mismo addon.",
+                "Every plan now looks like Profession Plan: title with its icon and a gold line, gold tabs and boxes with a gold edge. Quest Plan, Dungeon Plan and Gear Plan now look like part of the same addon." },
+            { "M", "Todos los botones del minimapa explican lo mismo y sin «Arrastrar»: clic abre el plan y clic derecho, su página en Kaballaddon.",
+                "All minimap buttons explain the same thing, without «Drag»: click opens the plan and right-click, its Kaballaddon page." },
+            { "M", "En /kb, la página de cada plan ya no repite su resumen (objetivo, profesiones, oro...): eso ya se ve dentro del plan. Quedan la descripción, los botones y las novedades.",
+                "In /kb, each plan's page no longer repeats its summary (goal, professions, gold...): that's already inside the plan. The description, buttons and what's new stay." },
+            { "M", "El botón de Kaballaddon en el minimapa lleva un fondo oscuro detrás del logo para que se distinga bien sobre el mapa.",
+                "Kaballaddon's minimap button has a dark background behind the logo so it stands out on the map." },
+            { "N", "Opción nueva en /kb > Opciones: «Permitir varias ventanas abiertas a la vez». Si la marcas, abrir Plan de Oficios ya no cierra Plan de Misiones (ni al revés, ni las demás ventanas). Viene desmarcada: si no la tocas, todo sigue como antes.",
+                "New option in /kb > Options: «Allow several windows open at once». If you tick it, opening Profession Plan no longer closes Quest Plan (nor the other way round, nor the other windows). It comes unticked: if you don't touch it, everything stays as before." },
+        },
+    },
+    {
         v = "1.9.0", d = "2026-12-10",
         items = {
             { "N", "Viene con Plan de Misiones 1.10.0: pestaña «Mis misiones» con las misiones de tu registro ordenadas por lo que conviene hacer con cada una (entregar, hacer, de paso, más tarde o abandonar). Clic: flecha al siguiente paso; la X la abandona (pregunta antes).",

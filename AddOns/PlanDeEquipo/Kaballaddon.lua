@@ -79,6 +79,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.5.0", d = "2026-12-12",
+            items = {
+                { "M", "Ventana con el mismo aspecto que los demás planes: título con su icono a la izquierda y línea dorada, y recuadros con borde dorado para el personaje y las mejoras.",
+                    "The window looks like the other plans: title with its icon on the left and a gold line, and boxes with a gold edge for the character and the upgrades." },
+                { "M", "El cuadro del botón del minimapa ya no dice «Arrastrar: moverlo» (se sigue pudiendo mover): queda igual que el de los demás planes.",
+                    "The minimap button's tooltip no longer says «Drag: move it» (you can still move it): it matches the other plans." },
+            },
+        },
+        {
             v = "1.4.0", d = "2026-12-10",
             items = {
                 { "N", "«Fabricado»: las piezas que te puede hacer alguien de la hermandad llevan el icono de la hermandad en la esquina y debajo «Te la hace:» con hasta 3 nombres (verde si está conectado). El título dice cuántas son de la hermandad.",

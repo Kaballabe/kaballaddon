@@ -72,8 +72,8 @@ STR.enUS = {
     FACTION_N = "Faction #%d",
     LANG_SET = "Language: English", HELP = "/pdm - open/close   /pdm lang es|en   /pdm dots   /pdm questie (quiet Questie)   /pdm reset   /pdm uninstall   /pdm tutorial   /pdm minimap   /pdm dungeon [tutorial|minimap]",
     RESET_DONE = "Window position and filters reset.", DOTS_ON = "Bag dots enabled.", DOTS_OFF = "Bag dots disabled.",
-    MINIMAP_TT = "Left-click: quest plan\nRight-click: dungeon plan\nDrag: move",
-    MINIMAP_DUNGEON_TT = "Left-click: dungeon plan\nRight-click: quest plan\nDrag: move",
+    MINIMAP_TT = "|cffffd100Click|r: opens Quest Plan.\n|cffffd100Right-click|r: its Kaballaddon page.",
+    MINIMAP_DUNGEON_TT = "|cffffd100Click|r: opens Dungeon Plan.\n|cffffd100Right-click|r: its Kaballaddon page.",
     TAG_LOG = "in log", TAG_CHAIN = "chain", TAG_CLASS = "class",
     TAG_OUTSIDE = "before the dungeon", DP_CHAIN_HEAD = "Chain of %d quests · %d left", DP_CHAIN_DONE = "Chain of %d quests · all done",
     LANG_BUTTON_TT = "Switch language (Español / English)",
@@ -85,7 +85,7 @@ STR.enUS = {
     UNINSTALL_ASK = "Uninstall Quest Plan?\n\nQuestie will be restored, Quest Plan's settings erased and the addon disabled; the interface will reload.\n\nTo also delete its files, close the game and run Desinstalar.bat from the zip.",
     RELOAD_ASK = "Quest Plan: reload the interface now to apply the Questie change?",
     MINIMAP_ON = "Button shown on the minimap.", MINIMAP_OFF = "Button hidden from the minimap (/pdm minimap brings the spyglass back, /pdm dungeon minimap the skull).",
-    MINIMAP_TT_SOLO = "Click: quest plan\nDrag: move",
+    MINIMAP_TT_SOLO = "|cffffd100Click|r: opens Quest Plan.\n|cffffd100Right-click|r: its Kaballaddon page.",
     TUTORIAL = "Tutorial", TUTORIAL_TT = "How it works, page by page.",
     NO_DUNGEON_ADDON = "Dungeon Plan is not loaded (PlanDeMazmorra folder missing or disabled).",
     ROLE = "Role", ROLE_AUTO_IS = "Auto: %s", ROLE_AUTO_NONE = "Auto (levelling)",
@@ -170,8 +170,8 @@ STR.esES = {
     FACTION_N = "Facción #%d",
     LANG_SET = "Idioma: Español", HELP = "/pdm - abrir/cerrar   /pdm lang es|en   /pdm dots   /pdm questie (Questie discreto)   /pdm reset   /pdm desinstalar   /pdm tutorial   /pdm minimapa   /pdm mazmorra [tutorial|minimapa]",
     RESET_DONE = "Posición y filtros reiniciados.", DOTS_ON = "Puntos en bolsas activados.", DOTS_OFF = "Puntos en bolsas desactivados.",
-    MINIMAP_TT = "Clic izquierdo: plan de misiones\nClic derecho: plan de mazmorra\nArrastrar: mover",
-    MINIMAP_DUNGEON_TT = "Clic izquierdo: plan de mazmorra\nClic derecho: plan de misiones\nArrastrar: mover",
+    MINIMAP_TT = "|cffffd100Clic|r: abre Plan de Misiones.\n|cffffd100Clic derecho|r: su página en Kaballaddon.",
+    MINIMAP_DUNGEON_TT = "|cffffd100Clic|r: abre Plan de Mazmorra.\n|cffffd100Clic derecho|r: su página en Kaballaddon.",
     TAG_LOG = "en registro", TAG_CHAIN = "cadena", TAG_CLASS = "clase",
     TAG_OUTSIDE = "antes de la mazmorra", DP_CHAIN_HEAD = "Cadena de %d misiones · faltan %d", DP_CHAIN_DONE = "Cadena de %d misiones · todas hechas",
     LANG_BUTTON_TT = "Cambiar idioma (Español / English)",
@@ -183,7 +183,7 @@ STR.esES = {
     UNINSTALL_ASK = "¿Desinstalar Plan de Misiones?\n\nSe restaurará Questie, se borrarán los ajustes de Plan de Misiones y se desactivará el addon; la interfaz se recargará.\n\nPara borrar también sus archivos, cierra el juego y ejecuta Desinstalar.bat del zip.",
     RELOAD_ASK = "Plan de Misiones: ¿recargar la interfaz ahora para aplicar el cambio de Questie?",
     MINIMAP_ON = "Botón visible en el minimapa.", MINIMAP_OFF = "Botón quitado del minimapa (/pdm minimapa vuelve a sacar el catalejo, /pdm mazmorra minimapa la calavera).",
-    MINIMAP_TT_SOLO = "Clic: plan de misiones\nArrastrar: mover",
+    MINIMAP_TT_SOLO = "|cffffd100Clic|r: abre Plan de Misiones.\n|cffffd100Clic derecho|r: su página en Kaballaddon.",
     TUTORIAL = "Tutorial", TUTORIAL_TT = "Cómo funciona, página a página.",
     NO_DUNGEON_ADDON = "Plan de Mazmorra no está cargado (falta la carpeta PlanDeMazmorra o está desactivado).",
     ROLE = "Rol", ROLE_AUTO_IS = "Auto: %s", ROLE_AUTO_NONE = "Auto (subir de nivel)",
@@ -257,6 +257,24 @@ for k, v in pairs({
     MQ_ABANDON_ASK = "¿Abandonar «%s»?\n\nSale de tu registro y pierdes lo que llevas hecho (la puedes volver a coger de quien la da).",
     MQ_ABANDONED = "misión abandonada: %s", MQ_ABANDON_FAIL = "No he podido abandonar «%s»: hazlo desde el registro de misiones.",
     MQ_EMPTY = "Tu registro de misiones está vacío.", MQ_STATUS = "%d misiones en tu registro", MQ_UPGRADE_SHORT = "MEJORA",
+}) do STR.esES[k] = v end
+
+-- New look (1.11.0): tabs «Find quests · My quests», the goal as a choice and the options in line
+for k, v in pairs({
+    DP_L_RANGE = "Recommended", DP_L_MOBS = "Mobs", DP_L_ENTRANCE = "Entrance", DP_MAP_TT = "Click: see the entrance on the map (with a pin, or a TomTom arrow).",
+    TAB_SEARCH = "Find quests", BAG_DOTS_SHORT = "Bag dots", QUIET_SHORT = "Quiet Questie",
+    GOAL_GEAR = "Gear", GOAL_REP = "Reputation", GOAL_RARE = "Rare",
+    GOAL_GEAR_TT = "Quests whose reward improves your gear.",
+    GOAL_REP_TT = "Quests that give reputation with a faction.",
+    GOAL_RARE_TT = "Quests with rare rewards: bags, trinkets, pets, mounts, recipes...",
+}) do STR.enUS[k] = v end
+for k, v in pairs({
+    DP_L_RANGE = "Recomendado", DP_L_MOBS = "Bichos", DP_L_ENTRANCE = "Entrada", DP_MAP_TT = "Clic: ver la entrada en el mapa (con un punto, o la flecha de TomTom).",
+    TAB_SEARCH = "Buscar misiones", BAG_DOTS_SHORT = "Puntos en bolsas", QUIET_SHORT = "Questie discreto",
+    GOAL_GEAR = "Equipo", GOAL_REP = "Reputación", GOAL_RARE = "Raras",
+    GOAL_GEAR_TT = "Misiones cuya recompensa te mejora el equipo.",
+    GOAL_REP_TT = "Misiones que dan reputación con una facción.",
+    GOAL_RARE_TT = "Misiones con recompensas raras: bolsas, abalorios, mascotas, monturas, recetas...",
 }) do STR.esES[k] = v end
 
 ns.Strings = STR

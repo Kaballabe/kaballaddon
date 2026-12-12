@@ -6,7 +6,7 @@
 local ADDON, K = ...
 
 Kaballaddon = K
-K.VERSION = "1.9.0"
+K.VERSION = "1.10.0"
 K.DAY = 86400
 K.modules = {}   -- [clave] = info
 K.order = {}     -- claves en orden de registro (el núcleo primero)
@@ -340,8 +340,12 @@ Optional("equipo", "PlanDeEquipo", "Interface\\Icons\\INV_Chest_Plate06", {
 local windows, windowNames = {}, {}
 local SweepNames
 
+-- Opción de /kb: dejar varias ventanas abiertas a la vez (de serie, al abrir una se cierran las demás)
+function K.MultiWindow() return K.db and K.db.opts and K.db.opts.multiWindow and true or false end
+
 local function HideOthers(shown)
     if SweepNames then SweepNames(true) end
+    if shown and K.MultiWindow() then return end
     for f in pairs(windows) do
         if f ~= shown and f:IsShown() then f:Hide() end
     end
@@ -374,7 +378,7 @@ function SweepNames(noHide)
         -- ya registrada: no hace falta volver a buscarla cada medio segundo
         if f and windows[f] then windowNames[name] = nil end
     end
-    if fresh and not noHide then
+    if fresh and not noHide and not K.MultiWindow() then
         for g in pairs(windows) do if g ~= fresh and g:IsShown() then g:Hide() end end
     end
     return fresh
@@ -443,14 +447,15 @@ local SKIN_EDGE = {
 function K.SkinFrame(f)
     if not f or f.kbSkinned then return end
     f.kbSkinned = true
-    -- fondo, barra del título y marco de la plantilla (texturas de las capas de fondo y borde)
+    -- fondo, barra del título y marco de la plantilla: todas sus texturas, en cualquier capa (se llama justo
+    -- al crear la ventana, así que aún no hay ninguna textura propia que se pudiera quitar sin querer)
     for _, region in ipairs({ f:GetRegions() }) do
         if region.GetObjectType and region:GetObjectType() == "Texture" then
-            local layer = region:GetDrawLayer()
-            if layer == "BACKGROUND" or layer == "BORDER" then region:Hide() end
+            region:Hide()
+            if region.SetAlpha then region:SetAlpha(0) end
         end
     end
-    for _, key in ipairs({ "NineSlice", "Inset", "TopTileStreaks" }) do
+    for _, key in ipairs({ "NineSlice", "Inset", "TopTileStreaks", "TitleBg", "Bg" }) do
         local part = f[key]
         if type(part) == "table" and part.Hide then part:Hide() end
     end

@@ -335,17 +335,69 @@ local function FindLogIndex(qid, title)
     return nil
 end
 
+-- Lo que el juego tenga para abandonar: las órdenes de siempre o las de C_QuestLog (clientes nuevos)
+local function AbandonFns()
+    local q = rawget(_G, "C_QuestLog")
+    local set = rawget(_G, "SetAbandonQuest") or (type(q) == "table" and q.SetAbandonQuest)
+    local go = rawget(_G, "AbandonQuest") or (type(q) == "table" and q.AbandonQuest)
+    return set, go
+end
+
+local function StillInLog(qid, title)
+    for _, e in ipairs(ns.ReadQuestLog()) do
+        if (qid and qid > 0 and e.qid == qid) or (e.title and e.title == title) then return true end
+    end
+    return false
+end
+
 function ns.AbandonQuest(qid, title)
+    -- la misión puede estar bajo una cabecera plegada: se despliega para encontrarla y se vuelve a plegar
+    local collapsed = {}
+    for i = 1, NumEntries() do
+        local t, _, _, isHeader, isCollapsed = LogTitle(i)
+        if isHeader and isCollapsed and t then collapsed[t] = true end
+    end
+    local expanded = next(collapsed) and rawget(_G, "ExpandQuestHeader") and pcall(ExpandQuestHeader, 0)
+
     local i = FindLogIndex(qid, title)
-    if not (i and SelectQuestLogEntry and SetAbandonQuest and AbandonQuest) then
-        ns.Print(L.MQ_ABANDON_FAIL:format(title or "?"))
+    local set, go = AbandonFns()
+    local done, why = false, nil
+    if not i then
+        why = "not in log"
+    elseif not (set and go) then
+        why = "no API"
+    else
+        local q = rawget(_G, "C_QuestLog")
+        if qid and qid > 0 and type(q) == "table" and type(q.SetSelectedQuest) == "function" then pcall(q.SetSelectedQuest, qid) end
+        local sel = rawget(_G, "SelectQuestLogEntry")
+        if sel then pcall(sel, i) end
+        local ok1, e1 = pcall(set)
+        local ok2, e2 = false, nil
+        if ok1 then ok2, e2 = pcall(go) end
+        done = ok1 and ok2
+        if not done then why = tostring(e1 or e2) end
+    end
+
+    if expanded and rawget(_G, "CollapseQuestHeader") then
+        for j = NumEntries(), 1, -1 do
+            local t, _, _, isHeader = LogTitle(j)
+            if isHeader and t and collapsed[t] then pcall(CollapseQuestHeader, j) end
+        end
+    end
+
+    if not done then
+        ns.Print(L.MQ_ABANDON_FAIL:format(title or "?") .. " |cff888888(" .. (why or "?") .. ")|r")
         return false
     end
-    SelectQuestLogEntry(i)
-    SetAbandonQuest()
-    AbandonQuest()
-    ns.Print(L.MQ_ABANDONED:format(title or "?"))
-    ns.RequestRefresh(0.8)
+    -- se comprueba que de verdad ha salido del registro
+    C_Timer.After(1.5, function()
+        if StillInLog(qid, title) then
+            ns.Print(L.MQ_ABANDON_FAIL:format(title or "?") .. " |cff888888(still in log)|r")
+        else
+            ns.Print(L.MQ_ABANDONED:format(title or "?"))
+        end
+        ns.RequestRefresh(0.1)
+    end)
     return true
 end
 

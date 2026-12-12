@@ -111,6 +111,17 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.8.0", d = "2026-12-12",
+            items = {
+                { "N", "Recolección por HORA: el plan ya no cuenta como si todos los nodos estuvieran siempre ahí. Mide lo que recoges de verdad en cada zona (minutos recogiendo y nodos de cada tipo) y elige la zona por oro por hora o puntos por hora. Así, 15 nodos de Invernalia que siempre hay le ganan a 5 de Gromsanguina que casi nunca salen, aunque cada una valga más.",
+                    "Gathering per HOUR: the plan no longer assumes every node is always up. It measures what you really gather in each zone (minutes gathering and nodes of each kind) and picks the zone by gold per hour or points per hour. So 15 Wintersbite nodes that are always there beat 5 Gromsblood nodes that hardly ever spawn, even if each one is worth more." },
+                { "N", "El ritmo se comparte con la hermandad: lo que mide cada uno ayuda a todos. Lo reciente pesa más (lo de hace dos semanas cuenta la mitad), porque la competencia cambia.",
+                    "The pace is shared with the guild: what each one measures helps everyone. Recent data weighs more (two weeks old counts half), since competition changes." },
+                { "M", "En el recuadro, la línea «Ritmo»: oro por hora o puntos por hora, y si está medido (cuántas horas) o estimado por los puntos conocidos de la zona. El tiempo en grifo, muerto o fuera de la zona no cuenta. /oficios informe dice cuántas zonas hay medidas.",
+                    "In the tracker, the «Pace» line: gold or points per hour, and whether it's measured (how many hours) or estimated from the zone's known spots. Time on a flight, dead or outside the zone doesn't count. /oficios informe says how many zones are measured." },
+            },
+        },
+        {
             v = "4.7.1", d = "2026-12-12",
             items = {
                 { "A", "Zonas «seguras» que no lo eran: solo se miraba que la zona empezara cerca de tu nivel, no hasta dónde llega. Con nivel 39 te mandaba a Tierras del Interior (40-50), con leones de 47. Ahora una zona es segura si ni su parte más alta pasa de 4 niveles por encima de ti (recolección, pesca, oro y la pestaña de zonas para subir).",

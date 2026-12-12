@@ -57,3 +57,11 @@ Cada encargo es un evento de hermandad con inscripción: el primero que se apunt
 ## Pruebas
 
 No hay pruebas automáticas dentro del juego. `tools/simulador/` tiene un simulador muy simple de la API del juego (`wow.lua`) y una prueba (`prueba.lua`) que carga todos los módulos y comprueba roles, Lore Accurate, ventanas, idioma, pesca y Encargos: `texlua tools/simulador/prueba.lua` (o `lua5.1`). No dibuja nada ni sustituye a probar en el juego. `tools/comprobar.py` comprueba sintaxis (Lua 5.1), archivos de los .toc, versiones y novedades, el LEEME y el formato del instalador. Lo demás se prueba en el juego con el zip de prueba de cada PR; `/kb informe` y `/oficios informe` dan el estado y los errores apuntados.
+
+## Ritmo de recogida (Plan de Oficios, `Rates.lua`)
+
+- Al recoger un nodo (`Nodes.lua` → `ns.RateGather`) empieza o sigue una «sesión» de esa profesión en esa zona. Cada 20 s se suman los minutos mientras sigas en la zona, no estés en grifo ni muerto y no lleves 15 min sin recoger (40 si el plan te tiene en esa zona: con plantas escasas, el rato buscando también cuenta).
+- Se guarda en `KbOficiosDB.rates[mapa][línea] = { m = minutos, at, k = { [nodo] = recogidos } }`, con olvido (la mitad cada 14 días). Lo de los compañeros llega por la red de Oficios (prefijo `PlanOficios`, mensaje `R`: id y entradas `mapa:línea:minutos:nodo=décimas,...` en base 36; las versiones viejas lo ignoran) y se guarda en `rateNet[quién]`.
+- `ns.NodeRate(mapa, nodo, línea, estimación)` = (recogidos + estimación × 0,5 h) / (horas medidas + 0,5 h). La estimación sin datos es para la zona entera (0,3 nodos/h por punto conocido, máximo 35) repartida por los puntos de cada nodo (`ns.RatePrior`).
+- El plan de recolección ordena las zonas por oro por hora (oro) o puntos por hora (subir) y lo enseña en la línea «Ritmo».
+- Prueba: `texlua tools/simulador/prueba_ritmo.lua`.

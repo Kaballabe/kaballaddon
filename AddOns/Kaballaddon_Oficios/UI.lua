@@ -2291,6 +2291,10 @@ local function Report()
     ns.Print((ns.L("nodos tuyos: %d · de compañeros: %d (de %d recolectores) · de partida: %d")):format(c.mine, c.others, c.gatherers, c.seed))
     ns.Print((ns.L("puntos posibles de la base clásica: %d (%s)")):format(c.classic, ns.classicState or "?"))
     ns.Print((ns.L("sitios de desuello: %d (%s)")):format(ns.skinCount or 0, ns.skinState or "?"))
+    if ns.RateSummary then
+        local zones, hours, peers = ns.RateSummary()
+        ns.Print((ns.L("ritmo de recogida: %d zonas medidas, %.1f h tuyas · datos de %d compañeros")):format(zones, hours, peers))
+    end
     ns.Print((ns.L("sitios de bichos con tela y verdes: %d (%s)")):format(ns.farmCount or 0, ns.farmState or "?"))
     if ns.CraftData then
         local d = ns.CraftData()

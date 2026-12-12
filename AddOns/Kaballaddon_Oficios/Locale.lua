@@ -720,6 +720,15 @@ for es, en in pairs({
     ["|cffff7040No hay ninguna zona segura de tu nivel para esto:|r esta es la menos mala. Sube algún nivel o ve acompañado."] = "|cffff7040There's no safe zone at your level for this:|r this is the least bad one. Level up a bit or bring company.",
 }) do EN[es] = EN[es] or en end
 
+-- Ritmo por hora (4.8.0)
+for es, en in pairs({
+    ["|cffffd100Ritmo:|r ~%s por hora (unos %d nodos/h)."] = "|cffffd100Pace:|r ~%s per hour (about %d nodes/h).",
+    ["|cffffd100Ritmo:|r unos %d nodos/h, ~%d puntos por hora."] = "|cffffd100Pace:|r about %d nodes/h, ~%d points per hour.",
+    ["|cff999999Medido: %.1f h recogiendo aquí (tú y la hermandad).|r"] = "|cff999999Measured: %.1f h gathering here (you and the guild).|r",
+    ["ritmo de recogida: %d zonas medidas, %.1f h tuyas · datos de %d compañeros"] = "gathering pace: %d zones measured, %.1f h yours · data from %d guildmates",
+    ["|cff999999Estimado por los %d puntos de recogida conocidos en la zona; se afina solo al recoger aquí.|r"] = "|cff999999Estimated from the %d known gathering spots in the zone; it gets refined as you gather here.|r",
+}) do EN[es] = EN[es] or en end
+
 -- El texto en el idioma elegido (si falta la traducción, sale en español)
 function ns.L(text)
     if ns.lang == "en" and text ~= nil then return EN[text] or text end

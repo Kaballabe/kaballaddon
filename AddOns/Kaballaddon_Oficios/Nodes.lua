@@ -325,6 +325,8 @@ ns.On("LOOT_OPENED", function()
         n.t = time()
         ns.gathered[p.map] = ns.gathered[p.map] or {}
         ns.gathered[p.map][key] = time()
+        -- para el ritmo (nodos por hora) de la zona
+        if ns.RateGather then ns.RateGather(p.map, k, p.prof) end
         if ns.Net and ns.db.share then ns.Net.ShareNode(p.map, n) end
     end
     if isNew then ns.NodesChanged(p.map) else ns.RequestMapRedraw() end

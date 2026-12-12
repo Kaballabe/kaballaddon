@@ -186,6 +186,13 @@ local function ZonePoint(z, keys)
     return { map = z.map, x = 50, y = 50, name = ns.MapName(z.map) }
 end
 
+-- La zona a la que el plan te manda ahora para una profesión (para medir el ritmo)
+function ns.PlanZoneFor(line)
+    for _, e in ipairs(ns.plan or {}) do
+        if e.line == line then return e.zone end
+    end
+end
+
 ---------------------------------------------------------------------------
 -- Recolección (Herboristería, Minería)
 ---------------------------------------------------------------------------
@@ -196,7 +203,7 @@ local function GatherPlan(e, line, mode)
     for _, z in ipairs(AllZones()) do
         if ns.SideOK(z.side) then
             local zc = counts[z.map]
-            local keys, pts, val = {}, 0, 0
+            local keys, pts, val, rate, points = {}, 0, 0, 0, 0
             local seenKeys = {}
             for k in pairs(z.nodes) do seenKeys[k] = true end
             for k in pairs(zc or {}) do seenKeys[k] = true end
@@ -205,16 +212,29 @@ local function GatherPlan(e, line, mode)
                 if info and info.prof == line and s >= (info.skill or 1) then
                     local w = Weight(z, k, zc)
                     if w > 0 then
-                        local ch = Chance(info.skill or 1, s)
-                        local price = ns.SellValue(k) or 0
-                        pts = pts + w * ch
-                        val = val + w * price * (ns.YIELD[line] or 2)
-                        keys[#keys + 1] = { k = k, ch = ch, price = price, w = w }
+                        -- puntos conocidos donde sale (o, sin ellos, lo que dice la tabla de la zona)
+                        local pk = (zc and zc[k]) or 0
+                        if pk == 0 then pk = (z.nodes[k] or 0) * 5 end
+                        points = points + pk
+                        keys[#keys + 1] = { k = k, ch = Chance(info.skill or 1, s), price = ns.SellValue(k) or 0, pk = pk, w = w }
                     end
                 end
             end
+            -- Por HORA, no por nodo: cuántos se recogen de verdad (medido por ti y la hermandad, o
+            -- estimado: la zona entera con un tope, y a cada tipo su parte por sus puntos). Muchos
+            -- puntos de Invernalia dan más que pocos de Gromsanguina, aunque cada una valga más.
+            local prior = ns.RatePrior and ns.RatePrior(points) or 0
+            for _, kk in ipairs(keys) do
+                local r = kk.w
+                if ns.NodeRate then r = ns.NodeRate(z.map, kk.k, line, points > 0 and prior * kk.pk / points or 0) end
+                kk.w = r
+                pts = pts + r * kk.ch
+                val = val + r * kk.price * (ns.YIELD[line] or 2)
+                rate = rate + r
+            end
             if #keys > 0 then
-                cands[#cands + 1] = { z = z, fits = LevelFit(z, level, mode), pts = pts, val = val, keys = keys }
+                cands[#cands + 1] = { z = z, fits = LevelFit(z, level, mode), pts = pts, val = val, keys = keys,
+                    rate = rate, points = points, hours = ns.RateHours and ns.RateHours(z.map, line) or 0 }
             end
         end
     end
@@ -275,11 +295,18 @@ local function GatherPlan(e, line, mode)
         parts[#parts + 1] = ("|cff%s%s|r%s"):format(code, ns.ItemName(k.k), mode == "oro" and price or "")
     end
     e.lines[#e.lines + 1] = ns.L("Recoge: ") .. table.concat(parts, ", ")
+    -- ritmo: por hora, medido o estimado
     if mode == "oro" then
-        local wsum = 0
-        for _, k in ipairs(pick.keys) do wsum = wsum + k.w end
-        e.lines[#e.lines + 1] = (ns.L("Valor aproximado: %s cada 10 nodos.")):format(ns.Money(pick.val / math.max(1, wsum) * 10))
+        e.lines[#e.lines + 1] = (ns.L("|cffffd100Ritmo:|r ~%s por hora (unos %d nodos/h).")):format(ns.Money(pick.val, true), math.floor((pick.rate or 0) + 0.5))
+    else
+        e.lines[#e.lines + 1] = (ns.L("|cffffd100Ritmo:|r unos %d nodos/h, ~%d puntos por hora.")):format(math.floor((pick.rate or 0) + 0.5), math.floor((pick.pts or 0) + 0.5))
     end
+    if (pick.hours or 0) >= 0.5 then
+        e.lines[#e.lines + 1] = (ns.L("|cff999999Medido: %.1f h recogiendo aquí (tú y la hermandad).|r")):format(pick.hours)
+    else
+        e.lines[#e.lines + 1] = (ns.L("|cff999999Estimado por los %d puntos de recogida conocidos en la zona; se afina solo al recoger aquí.|r")):format(pick.points or 0)
+    end
+    e.rate, e.rateHours = pick.rate, pick.hours
     local known = 0
     for _, n in pairs(ns.db.nodes[z.map] or {}) do
         local info = ns.NodeInfo(n.k)

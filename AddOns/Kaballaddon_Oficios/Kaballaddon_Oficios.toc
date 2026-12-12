@@ -4,7 +4,7 @@
 ## Notes-esMX: Módulo de Kaballaddon. Cualquier profesión: qué hacer para subirla o para ganar oro, precios compartidos con amigos y hermandad, ruta de nodos en el mapa, buscador en el mapa y cambio de layer.
 ## Notes: Kaballaddon module. Any profession: what to do to level it up or make gold, prices shared with friends and guild, node route on the map, map search and layer change.
 ## Author: Seladrin & Claude
-## Version: 4.7.1
+## Version: 4.8.0
 ## Dependencies: Kaballaddon
 ## OptionalDeps: PlanDeOficios, Auctionator, TomTom, LayerSwap
 ## SavedVariables: KbOficiosDB
@@ -26,6 +26,7 @@ Prices.lua
 Net.lua
 Layer.lua
 Nodes.lua
+Rates.lua
 Skin.lua
 Farm.lua
 Disenchant.lua

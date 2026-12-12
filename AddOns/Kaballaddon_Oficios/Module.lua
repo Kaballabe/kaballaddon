@@ -14,6 +14,7 @@ K.RegisterModule({
     folder = ADDON,
     version = ns.VERSION,
     icon = "Interface\\Icons\\Trade_BlackSmithing",
+    atlas = "UI-HUD-MicroMenu-Professions-Up", -- el icono del botón de Profesiones del juego (si no existe, el de arriba)
     open = Open,
     -- para otros módulos (Plan de Encargos, Plan de Equipo): mis profesiones, si sé hacer un objeto y
     -- qué piezas de equipo puedo fabricar o aprender
@@ -109,6 +110,43 @@ K.RegisterModule({
         return out
     end,
     changelog = {
+        {
+            v = "4.7.0", d = "2026-12-12",
+            items = {
+                { "M", "Las pestañas Plan y Oficio en Zona van debajo del título, a la izquierda, como en Plan de Misiones, y Opciones arriba a la derecha, junto a la X; Objetivo y Zonas pasan a la derecha. Sus opciones ya no son puntos redondos: son botones dorados unidos, el elegido con borde dorado (también en Opciones).",
+                    "The Plan and Profession in Zone tabs sit under the title, on the left, like in Quest Plan, and Options at the top right, next to the X; Goal and Zones move to the right. Their choices are no longer round dots: they are joined gold buttons, the chosen one with a gold edge (in Options too)." },
+                { "M", "Oficio en Zona: pulsar cualquier marca del mapa (misión, mena, hierba o bicho) te pone la flecha de TomTom o, si no lo tienes, un punto en el mapa del juego.",
+                    "Profession in Zone: clicking any mark on the map (quest, ore, herb or mob) gives you a TomTom arrow or, if you don't have it, a pin on the game map." },
+                { "M", "Oficio en Zona: el filtro de debajo del mapa va por secciones (Menas, Hierbas, Desuello y Misiones) con su icono. Cada sección se despliega y enseña lo que hay en ese mapa, con cuántos hay, para quitar uno a uno los nodos, bichos o misiones que no te interesan.",
+                    "Profession in Zone: the filter under the map is now split into sections (Ores, Herbs, Skinning and Quests) with their icon. Each section unfolds to show what's on that map, and how many, so you can hide the nodes, mobs or quests you don't care about one by one." },
+                { "A", "Oficio en Zona: al desmarcar un oficio ya no cambia la misión elegida ni la zona que estabas viendo.",
+                    "Profession in Zone: unticking a profession no longer changes the chosen quest or the zone you were looking at." },
+                { "M", "Oficio en Zona más ordenado: las profesiones que cuentan van arriba en pequeño (solo las que tienes) y el mapa gana el sitio de la columna de ajustes. Cada zona tiene sus secciones «Oficios» y «Misiones», que se pliegan y despliegan, y cada profesión dice entre qué habilidades conviene esa zona (en verde si estás dentro), por ejemplo «Minería [125-225]».",
+                    "Profession in Zone is tidier: the professions that count sit small at the top (only the ones you have) and the map takes the settings column's space. Each zone has «Professions» and «Quests» sections that fold and unfold, and each profession says between which skills the zone is worth it (green if you're inside), e.g. «Mining [125-225]»." },
+                { "N", "Casilla «Ocultar grises» encima de la lista de zonas (viene desmarcada): quita las misiones grises (las que salen en gris en la lista), también del mapa. Si una cadena tiene algún paso que no es gris, se queda entera.",
+                    "«Hide grey» box above the zone list (unticked by default): it hides grey quests (the ones shown in grey in the list), from the map too. If a chain has any step that isn't grey, it stays whole." },
+                { "N", "Oficio en Zona: ya puedes ver todas las misiones de cada zona («... y N misiones más» se pulsa para verlas). Cada línea lleva sus recompensas a la derecha (pasa el ratón para ver el objeto), una calavera si es de mazmorra y «(cadena)» si es parte de una; los pasos de una misma cadena salen anidados debajo del anterior.",
+                    "Profession in Zone: you can now see every quest of each zone (click «... and N more quests» to see them). Each line shows its rewards on the right (hover to see the item), a skull if it's a dungeon quest and «(chain)» if it belongs to one; the steps of a chain are nested under the previous one." },
+                { "N", "Libro de instructor a la derecha de la barra de cada profesión en la pestaña Plan (los números del rango pasan encima de la barra): al pasar el ratón te dice el siguiente rango, quién lo enseña y dónde (instructor, libro o misión), cuánto cuesta y qué te pide (nivel y habilidad, en verde si ya lo cumples). Clic: flecha y mapa abierto en el sitio.",
+                    "Trainer book to the right of each profession's bar on the Plan tab (the rank numbers move above the bar): hover it to see the next rank, who teaches it and where (trainer, book or quest), how much it costs and what it requires (level and skill, green if you already meet it). Click: arrow and the map opened on the spot." },
+                { "N", "El libro lleva una flecha verde cuando ya conviene ir al instructor (te falta poco para el tope y tienes el nivel). Por eso la tarjeta ya no repite «Instructor más cercano»; al tope sigue avisando en rojo.",
+                    "The book shows a green arrow when it's time to visit the trainer (you're close to the cap and have the level). So the card no longer repeats «Nearest trainer»; at the cap it still warns in red." },
+                { "N", "En el texto de las tarjetas: detrás de cada sitio sale un botoncito de mapa que lo abre y lo marca (con TomTom, su flecha; sin TomTom, la chincheta del juego), y al pasar el ratón por un objeto ves su ficha (Mayús+clic lo pega en el chat).",
+                    "In the card text: each place gets a small map button that opens and marks it (with TomTom, its arrow; without TomTom, the game's map pin), and hovering an item shows its tooltip (Shift+click links it in chat)." },
+                { "N", "En la línea «Zona:» de las tarjetas, la chincheta, el nombre de la zona y su nivel se pueden pulsar: abren el mapa del juego en esa zona.",
+                    "On the cards' «Zone:» line, the pin, the zone name and its level are clickable: they open the game map on that zone." },
+                { "M", "El recuadro ya no abre las opciones con el clic derecho: están en la tuerca de su cabecera.",
+                    "The tracker no longer opens the options with right-click: they're on the gear in its header." },
+                { "M", "El botón del minimapa lleva un fondo oscuro detrás del icono para que se distinga bien sobre el mapa.",
+                    "The minimap button has a dark background behind the icon so it stands out on the map." },
+                { "M", "Plan de Oficios usa ahora el icono del botón de Profesiones del juego (martillo y pico) en el minimapa, en su ventana, en /kb y en la lista de addons.",
+                    "Profession Plan now uses the game's Professions button icon (hammer and pick) on the minimap, in its window, in /kb and in the addon list." },
+                { "A", "Después de pulsar «Plan: escanear» la subasta ya no dice que la estás usando demasiado al «Crear subasta»: el escaneo pide los resultados con calma y se para solo en cuanto te pones a vender.",
+                    "After pressing «Plan: scan», the auction house no longer says you're using it too much when you «Create auction»: the scan asks for results calmly and stops by itself as soon as you start selling." },
+                { "M", "Botón del minimapa: clic abre Plan de Oficios en la pestaña Plan (antes, en Opciones) y clic derecho, su página en Kaballaddon (el recuadro se muestra u oculta desde esa página). El cuadro de ayuda es igual que el de los demás planes.",
+                    "Minimap button: click opens Profession Plan on the Plan tab (it used to open Options) and right-click, its Kaballaddon page (show or hide the tracker from that page). The tooltip matches the other plans." },
+            },
+        },
         {
             v = "4.6.0", d = "2026-12-10",
             items = {

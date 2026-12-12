@@ -84,6 +84,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.6.0", d = "2026-12-12",
+            items = {
+                { "M", "Ventana con el mismo aspecto que los demás planes: título con su icono a la izquierda y línea dorada, y recuadros con borde dorado para el personaje y las mejoras.",
+                    "The window looks like the other plans: title with its icon on the left and a gold line, and boxes with a gold edge for the character and the upgrades." },
+                { "M", "El cuadro del botón del minimapa ya no dice «Arrastrar: moverlo» (se sigue pudiendo mover): queda igual que el de los demás planes.",
+                    "The minimap button's tooltip no longer says «Drag: move it» (you can still move it): it matches the other plans." },
+            },
+        },
+        {
             v = "1.5.0", d = "2026-12-11",
             items = {
                 { "N", "Al pasar el ratón por cualquier pieza que te puedes poner (bolsas, botín, vendedor, recompensas de misión) sale abajo del todo «Plan de Equipo: +12%»: cuánto sube o baja ese hueco si te la pones, el mismo % que en la ventana. |cff40ff40Verde|r si mejora, |cffff9933naranja|r si es más o menos igual y |cffff4040rojo|r si es peor.",

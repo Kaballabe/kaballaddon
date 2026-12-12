@@ -3,7 +3,7 @@
 --       clic          recolección: flecha al siguiente nodo de la ruta
 --                     fabricar: abre la ventana de la profesión con la receta ya elegida
 --                     oro: ¿vendo o espero?
---       clic derecho  la ventana, en la pestaña Opciones
+--       (las opciones van en la tuerca de la cabecera)
 --       ratón encima  el detalle (qué hacer, qué te falta, cuánto cuesta)
 --   * Botón de layer en la cabecera del recuadro.
 --   * /oficios abre la ventana, siempre en la pestaña Plan (una tarjeta por profesión). Las otras pestañas:
@@ -322,9 +322,53 @@ function ns.NodeFilterItems()
 end
 
 ---------------------------------------------------------------------------
--- Botón del minimapa: clic = opciones, clic derecho = mostrar u ocultar el recuadro
+-- Botón del minimapa: clic = abrir el plan, clic derecho = su página en Kaballaddon
 ---------------------------------------------------------------------------
-ns.ICON = "Interface\\Icons\\Trade_BlackSmithing"
+ns.ICON = "Interface\\Icons\\Trade_BlackSmithing"          -- plan B si el juego no tiene el atlas
+ns.ICON_ATLAS = "UI-HUD-MicroMenu-Professions-Up"            -- el del botón de Profesiones del juego
+
+local function IconAtlasInfo()
+    if not (C_Texture and C_Texture.GetAtlasInfo) then return nil end
+    local ok, info = pcall(C_Texture.GetAtlasInfo, ns.ICON_ATLAS)
+    return ok and type(info) == "table" and info or nil
+end
+
+-- Pone el icono de Plan de Oficios en una textura. El del juego es más alto que ancho: se recorta a
+-- cuadrado (por el centro) para que no se estire. zoom: cuánto margen vacío se quita por cada lado
+-- (el dibujo del juego trae mucho aire alrededor y en pequeño casi no se ve).
+local ICON_ZOOM = 0.2
+function ns.SetPlanIcon(tex, zoom)
+    zoom = zoom or ICON_ZOOM
+    local info = IconAtlasInfo()
+    local file = info and (info.file or info.filename)
+    if file and info.leftTexCoord then
+        local l, r, t, b = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+        local w, h = info.width or 1, info.height or 1
+        if h > w then
+            local cut = (b - t) * (1 - w / h) / 2
+            t, b = t + cut, b - cut
+        elseif w > h then
+            local cut = (r - l) * (1 - h / w) / 2
+            l, r = l + cut, r - cut
+        end
+        local zx, zy = (r - l) * zoom, (b - t) * zoom
+        l, r, t, b = l + zx, r - zx, t + zy, b - zy
+        tex:SetTexture(file)
+        tex:SetTexCoord(l, r, t, b)
+    elseif info and tex.SetAtlas then
+        tex:SetAtlas(ns.ICON_ATLAS)
+    else
+        tex:SetTexture(ns.ICON)
+        tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+end
+
+-- El mismo icono dentro de un texto (tooltips)
+function ns.PlanIconMarkup(size)
+    size = size or 14
+    if IconAtlasInfo() then return ("|A:%s:%d:%d|a"):format(ns.ICON_ATLAS, size, size) end
+    return ("|T%s:%d|t"):format(ns.ICON, size)
+end
 local miniBtn
 local function MiniSettings()
     ns.db.minimap = ns.db.minimap or { angle = 165, hide = false }
@@ -390,10 +434,15 @@ function ns.BuildMinimapButton()
     b:RegisterForDrag("LeftButton")
     b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     local icon = b:CreateTexture(nil, "BACKGROUND")
-    icon:SetTexture(ns.ICON)
-    icon:SetSize(20, 20)
-    icon:SetPoint("TOPLEFT", 7, -5)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetSize(22, 22)
+    icon:SetPoint("TOPLEFT", 6, -4)
+    ns.SetPlanIcon(icon)
+    -- fondo oscuro redondo detrás del icono: sin él se transparenta el mapa y casi no se ve
+    local bg = b:CreateTexture(nil, "BACKGROUND", nil, -8)
+    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    bg:SetVertexColor(0.08, 0.08, 0.1, 1)
+    bg:SetSize(25, 25)
+    bg:SetPoint("CENTER", icon, "CENTER")
     local border = b:CreateTexture(nil, "OVERLAY")
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
     border:SetSize(53, 53)
@@ -415,12 +464,18 @@ function ns.BuildMinimapButton()
         MiniSettings().moved = true
     end)
     b:SetScript("OnClick", function(self, button)
-        if button == "RightButton" then ns.ToggleTracker() else ns.ToggleOptions() end
+        if button == "RightButton" then
+            -- su página en Kaballaddon (/kb), como los demás planes
+            local K = rawget(_G, "Kaballaddon")
+            if K and K.ShowMain then K.ShowMain("oficios") else ns.ShowWindow("opciones") end
+        else
+            ns.ToggleJournal()
+        end
     end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("|T" .. ns.ICON .. ":14|t |cffd4a017" .. ns.L("Plan de Oficios") .. "|r")
-        GameTooltip:AddLine(ns.L("Clic: opciones · Clic derecho: mostrar u ocultar el recuadro · Arrastra para moverlo"), 1, 1, 1, true)
+        GameTooltip:AddLine("|cffd4a017" .. ns.L("Plan de Oficios") .. "|r")
+        GameTooltip:AddLine(ns.L("|cffffd100Clic|r: abre Plan de Oficios.\n|cffffd100Clic derecho|r: su página en Kaballaddon."), 1, 1, 1)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -560,14 +615,13 @@ local function RowTooltip(row)
     elseif e.action == "route" then click = ns.L("Clic: flecha al siguiente nodo · Mayús+clic: rehacer la ruta")
     elseif e.target then click = ns.L("Clic: flecha") end
     if click then GameTooltip:AddLine(click, 0.6, 0.8, 1) end
-    GameTooltip:AddLine(ns.L("Clic derecho: opciones"), 0.6, 0.8, 1)
     GameTooltip:Show()
 end
 
 local function RowClick(row, button)
     local e = row.entry
     if not e then return end
-    if button == "RightButton" then ns.ShowWindow("opciones"); return end
+    if button == "RightButton" then return end -- las opciones van en la tuerca de la cabecera
     if e.kind == "gold" then ns.ToggleVentas(); return end
     if e.action == "open" then
         ns.pendingSelect = e.select
@@ -609,8 +663,8 @@ local function BuildTracker()
     modeBtn:SetSize(150, 14)
     modeBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     modeBtn:SetScript("OnClick", function(self, b)
-        if b == "RightButton" then ns.ShowWindow("opciones")
-        elseif IsShiftKeyDown() then SetZoneMode(ns.ZoneMode() == "max" and "seguro" or "max")
+        if b == "RightButton" then return end -- las opciones van en la tuerca
+        if IsShiftKeyDown() then SetZoneMode(ns.ZoneMode() == "max" and "seguro" or "max")
         else SetMode(ns.char.mode == "oro" and "subir" or "oro") end
     end)
     modeBtn:SetScript("OnEnter", function(self)
@@ -618,7 +672,7 @@ local function BuildTracker()
         GameTooltip:AddLine(ns.L("Objetivo y zonas"), 1, 0.82, 0)
         GameTooltip:AddLine(ns.L("Subir: lo más rápido y barato para ganar puntos. Oro: lo que más dinero deja."), 1, 1, 1, true)
         GameTooltip:AddLine(ns.L("Seguro: zonas de tu nivel de personaje. Maximizado: zonas de tu nivel de profesión, aunque sean de más nivel que tú."), 1, 1, 1, true)
-        GameTooltip:AddLine(ns.L("Clic: cambiar objetivo · Mayús+clic: cambiar zonas · Clic derecho: opciones · Arrastra para mover"), 0.6, 0.8, 1, true)
+        GameTooltip:AddLine(ns.L("Clic: cambiar objetivo · Mayús+clic: cambiar zonas · Arrastra para mover"), 0.6, 0.8, 1, true)
         GameTooltip:Show()
     end)
     modeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -885,8 +939,7 @@ local function StrH(fs, fallback)
     return (type(h) == "number" and h > 0) and h or (fallback or 12)
 end
 
--- Una fila de opciones con su punto (radio): "Objetivo:  (o) Subir   ( ) Oro". La elegida, en blanco
-local RADIO = "Interface\\Buttons\\UI-RadioButton"
+-- Una fila de opciones: "Objetivo:  [Subir][Oro]", botones dorados unidos. La elegida, con borde dorado
 local function Seg(parent, w, options, get, set, label, labelW)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(w, 20)
@@ -899,24 +952,20 @@ local function Seg(parent, w, options, get, set, label, labelW)
         f.labelKey = label
         x = labelW or 60
     end
-    local bw = (w - x) / #options
+    -- botones dorados unidos, como las pestañas (K.Kit.TabButton): el elegido, con borde dorado y en blanco
+    local K = rawget(_G, "Kaballaddon")
+    local Kit = K and K.Kit
+    local bw = math.floor((w - x - (#options - 1) * 3) / #options)
     for i, o in ipairs(options) do
-        local b = CreateFrame("Button", nil, f)
-        b:SetSize(bw - 4, 20)
-        b:SetPoint("LEFT", x + (i - 1) * bw, 0)
-        b.radio = b:CreateTexture(nil, "ARTWORK")
-        b.radio:SetSize(16, 16)
-        b.radio:SetPoint("LEFT", 0, 0)
-        b.radio:SetTexture(RADIO)
-        local hl = b:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetSize(16, 16)
-        hl:SetPoint("LEFT", 0, 0)
-        hl:SetTexture(RADIO)
-        hl:SetTexCoord(0.5, 0.75, 0, 1)
-        hl:SetBlendMode("ADD")
-        b.text = Text(b, 12)
-        b.text:SetPoint("LEFT", b.radio, "RIGHT", 4, 0)
-        b.text:SetJustifyV("MIDDLE")
+        local b
+        if Kit then
+            b = Kit.TabButton(f, 20)
+            b:SetWidth(bw)
+        else
+            b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+            b:SetSize(bw, 20)
+        end
+        b:SetPoint("LEFT", x + (i - 1) * (bw + 3), 0)
         b.opt = o
         b:SetScript("OnClick", function() if get() ~= o.value then set(o.value) end; f:Update() end)
         f.btns[i] = b
@@ -926,9 +975,13 @@ local function Seg(parent, w, options, get, set, label, labelW)
         if self.label then self.label:SetText(ns.L(self.labelKey)) end
         for _, b in ipairs(self.btns) do
             local on = b.opt.value == cur
-            if on then b.radio:SetTexCoord(0.25, 0.5, 0, 1) else b.radio:SetTexCoord(0, 0.25, 0, 1) end
-            b.text:SetText(ns.L(b.opt.text))
-            if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(0.6, 0.6, 0.6) end
+            if b.SetLabel then
+                b:SetLabel(ns.L(b.opt.text), true)
+                b:SetSelected(on)
+            else
+                b:SetText(ns.L(b.opt.text))
+                if on then b:LockHighlight() else b:UnlockHighlight() end
+            end
         end
     end
     return f
@@ -1081,6 +1134,125 @@ local function HideOpenButtons()
 end
 ns.On("PLAYER_REGEN_DISABLED", HideOpenButtons)
 
+---------------------------------------------------------------------------
+-- Enlaces en el texto de las tarjetas: objetos (ficha al pasar el ratón) y sitios (botón del mapa)
+---------------------------------------------------------------------------
+-- Icono de los enlaces de sitio: la chincheta del mapa del juego (la del chat); si este cliente no la
+-- tiene, el mapa enrollado
+local PIN_ATLAS = "Waypoint-MapPin-ChatIcon"
+local MAP_ICON = "|TInterface\\Icons\\INV_Misc_Map_01:14:14:0:0:64:64:5:59:5:59|t"
+do
+    local ok, info = pcall(function() return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(PIN_ATLAS) end)
+    if ok and info then MAP_ICON = "|A:" .. PIN_ATLAS .. ":14:14|a" end
+end
+local pinList, pinIndex = {}, {}
+local sortedItems, sortedPlaces, sortedZones = {}, {}, {}
+
+local function Escape(text) return (text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")) end
+
+-- Los nombres, de más largo a más corto (así "Barra de hierro verde" gana a "Barra de hierro")
+local function Rebuild()
+    ns.linkDirty = false
+    wipe(sortedItems); wipe(sortedPlaces); wipe(sortedZones)
+    for name in pairs(ns.itemByName or {}) do sortedItems[#sortedItems + 1] = name end
+    for name in pairs(ns.zoneByName or {}) do sortedZones[#sortedZones + 1] = name end
+    for text in pairs(ns.placeByText or {}) do sortedPlaces[#sortedPlaces + 1] = text end
+    local function Longer(a, b) return #a > #b end
+    table.sort(sortedItems, Longer)
+    table.sort(sortedPlaces, Longer)
+    table.sort(sortedZones, Longer)
+end
+
+local function PinLink(text)
+    local id = pinIndex[text]
+    if not id then
+        id = #pinList + 1
+        pinList[id], pinIndex[text] = text, id
+    end
+    return "|Hkbpin:" .. id .. "|h" .. MAP_ICON .. "|h"
+end
+
+-- Cambia en el texto los sitios y objetos conocidos por enlaces. Lo ya cambiado se aparta con una
+-- marca para que un nombre corto no se busque dentro de uno largo.
+local function Linkify(text)
+    if not text or text == "" then return text end
+    if ns.linkDirty then Rebuild() end
+    local parts = {}
+    local function Keep(s) parts[#parts + 1] = s; return "\001" .. #parts .. "\002" end
+    -- «Zona: Montañas de Alterac»: el iconito del mapa va delante del nombre (solo en esa línea)
+    local label = ns.L("|cffffd100Zona:|r %s%s"):match("^(.-)%%s")
+    if label and label ~= "" and text:find(label, 1, true) then
+        -- todo el trozo «icono nombre (nivel 30-40)» es un solo enlace: se pulsa en cualquier parte
+        for _, zone in ipairs(sortedZones) do
+            local find = label .. zone
+            local a, b = text:find(find, 1, true)
+            while a do
+                local tail = text:match("^ %b()", b + 1) or ""
+                local link = "|Hkbmap:" .. ns.zoneByName[zone] .. "|h" .. MAP_ICON .. " " .. zone .. tail .. "|h"
+                local mark = Keep(label .. link)
+                text = text:sub(1, a - 1) .. mark .. text:sub(b + #tail + 1)
+                a, b = text:find(find, a + #mark, true)
+            end
+        end
+    end
+    for _, place in ipairs(sortedPlaces) do
+        if text:find(place, 1, true) then
+            text = text:gsub(Escape(place), function() return Keep(place .. " " .. PinLink(place)) end)
+        end
+    end
+    for _, name in ipairs(sortedItems) do
+        if text:find(name, 1, true) then
+            local id = ns.itemByName[name]
+            text = text:gsub(Escape(name), function() return Keep("|Hitem:" .. id .. "|h" .. name .. "|h") end)
+        end
+    end
+    return (text:gsub("\001(%d+)\002", function(n) return parts[tonumber(n)] end))
+end
+
+local function LinkEnter(self, link)
+    local kind, id = link:match("^(%a+):(%d+)")
+    if kind == "item" then
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. id)
+        GameTooltip:Show()
+    elseif kind == "kbmap" then
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        GameTooltip:AddLine(ns.MapName(tonumber(id)) or "", 1, 0.82, 0)
+        GameTooltip:AddLine(ns.L("Clic: ver la zona en el mapa"), 0.6, 0.8, 1)
+        GameTooltip:Show()
+    elseif kind == "kbpin" then
+        local text = pinList[tonumber(id)]
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        GameTooltip:AddLine(text or "", 1, 0.82, 0)
+        GameTooltip:AddLine(rawget(_G, "TomTom") and ns.L("Clic: flecha de TomTom y mapa") or ns.L("Clic: chincheta y mapa"), 0.6, 0.8, 1)
+        GameTooltip:Show()
+    end
+end
+
+local function LinkClick(self, link)
+    local kind, id = link:match("^(%a+):(%d+)")
+    if kind == "item" then
+        -- Mayús+clic: al chat, como cualquier objeto
+        if IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink and GetItemInfo then
+            local _, full = GetItemInfo(tonumber(id))
+            if full then ChatEdit_InsertLink(full) end
+        end
+    elseif kind == "kbmap" then
+        -- solo abre el mapa del juego en esa zona (sin flecha)
+        local f = rawget(_G, "WorldMapFrame")
+        if f and not (InCombatLockdown and InCombatLockdown()) then
+            if f:IsShown() then
+                if f.SetMapID then pcall(f.SetMapID, f, tonumber(id)) end
+            elseif OpenWorldMap then
+                pcall(OpenWorldMap, tonumber(id))
+            end
+        end
+    elseif kind == "kbpin" then
+        local pt = ns.placeByText[pinList[tonumber(id)] or ""]
+        if pt then ns.ShowOnMap(pt) end
+    end
+end
+
 local function NewCard(parent)
     local c = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     c:SetWidth(INNER_W)
@@ -1095,21 +1267,60 @@ local function NewCard(parent)
     c.name = Text(c, 13, 1, 0.82, 0)
     c.name:SetPoint("TOPLEFT", 40, -8)
     c.rank = Text(c, 11, 0.7, 0.7, 0.7)
-    c.rank:SetPoint("TOPRIGHT", -10, -9)
+    -- (se coloca más abajo, encima del final de la barra)
     c.rank:SetJustifyH("RIGHT")
     c.bar = CreateFrame("StatusBar", nil, c)
     c.bar:SetPoint("TOPLEFT", 40, -25)
-    c.bar:SetPoint("TOPRIGHT", -10, -25)
+    c.bar:SetPoint("TOPRIGHT", -40, -25)
     c.bar:SetHeight(5)
     c.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
     c.bar:SetMinMaxValues(0, 1)
     c.bar.bg = c.bar:CreateTexture(nil, "BACKGROUND")
     c.bar.bg:SetAllPoints()
     c.bar.bg:SetColorTexture(0.2, 0.2, 0.22, 0.9)
+    -- los números (176 / 225) encima del final de la barra, para no chocar con el libro
+    c.rank:SetPoint("BOTTOMRIGHT", c.bar, "TOPRIGHT", 0, 3)
+    -- libro de instructor a la derecha de la barra: siguiente instructor, coste y requisitos
+    c.find = CreateFrame("Button", nil, c)
+    c.find:SetSize(26, 26)
+    c.find:SetPoint("TOPRIGHT", -8, -6)
+    c.find.icon = c.find:CreateTexture(nil, "ARTWORK")
+    c.find.icon:SetAllPoints()
+    c.find.icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
+    c.find.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    c.find:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    c.find:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
+    -- flecha verde hacia arriba: ya puedes entrenar el siguiente rango
+    c.find.up = c.find:CreateTexture(nil, "OVERLAY")
+    c.find.up:SetSize(14, 14)
+    c.find.up:SetPoint("BOTTOMRIGHT", 4, -3)
+    c.find.up:SetTexture("Interface\\Buttons\\UI-MicroStream-Green")
+    c.find.up:SetTexCoord(0, 1, 1, 0) -- la de la textura apunta hacia abajo: se le da la vuelta
+    c.find.up:Hide()
+    c.find:SetScript("OnClick", function()
+        if c.entry and c.entry.line then ns.Safe("lupa del siguiente rango", ns.LocateNextRank, c.entry.line) end
+    end)
+    c.find:SetScript("OnEnter", function(self)
+        local info = c.entry and c.entry.line and ns.NextRankInfo(c.entry.line)
+        if not info then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(info.head, 1, 0.82, 0)
+        for _, l in ipairs(info.lines) do GameTooltip:AddLine(l, 1, 1, 1, true) end
+        if info.pt then GameTooltip:AddLine(ns.L("Clic: flecha y mapa"), 0.6, 0.8, 1) end
+        GameTooltip:Show()
+    end)
+    c.find:SetScript("OnLeave", function() GameTooltip:Hide() end)
     c.now = Text(c, 12)
     c.now:SetPoint("TOPLEFT", 40, -36)
     c.detail = Text(c, 11, 0.72, 0.72, 0.72)
     if c.detail.SetSpacing then c.detail:SetSpacing(2) end
+    if c.SetHyperlinksEnabled then
+        c:EnableMouse(true)
+        c:SetHyperlinksEnabled(true)
+        c:SetScript("OnHyperlinkEnter", LinkEnter)
+        c:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
+        c:SetScript("OnHyperlinkClick", LinkClick)
+    end
     c.btns = {}
     for i = 1, 3 do c.btns[i] = CardButton(c) end
     -- el icono se pulsa para abrir la profesión; fuera de combate lo tapa el botón seguro (y si no
@@ -1176,7 +1387,10 @@ local function PaintCard(c, e, x, y, w)
         c.bar:SetValue(ns.char.goal and math.min(1, money / ns.char.goal) or 0)
         c.bar:SetStatusBarColor(0.95, 0.75, 0.2)
         c.bar:SetShown(ns.char.goal ~= nil)
+        c.find:Hide()
     else
+        c.find:SetShown(e.line ~= nil and ns.profs[e.line] ~= nil)
+        c.find.up:SetShown(e.line ~= nil and ns.TrainReady(e.line))
         c.name:SetText(e.name or "")
         c.rank:SetText(("%d / %d"):format(e.rank or 0, e.max or 0))
         c.bar:SetValue((e.max and e.max > 0) and math.min(1, (e.rank or 0) / e.max) or 0)
@@ -1187,11 +1401,12 @@ local function PaintCard(c, e, x, y, w)
         if e.alert then c:SetBackdropBorderColor(1, 0.5, 0.15, 0.95) else c:SetBackdropBorderColor(0.45, 0.4, 0.3, 0.8) end
     end
     local now = Cap(e.short ~= "" and e.short or ns.L("nada que hacer ahora"))
+    now = Linkify(now)
     c.now:SetText(e.alert and ("|cffff9040" .. now .. "|r") or now)
     local nowH = StrH(c.now)
     c.detail:ClearAllPoints()
     c.detail:SetPoint("TOPLEFT", 40, -(38 + nowH))
-    c.detail:SetText(table.concat(e.lines or {}, "\n"))
+    c.detail:SetText(Linkify(table.concat(e.lines or {}, "\n")))
     local detH = (e.lines and #e.lines > 0) and (StrH(c.detail) + 4) or 0
     local by = 40 + nowH + detH + 4
     -- botones
@@ -1554,10 +1769,9 @@ local function BuildJournal()
     journal:Hide()
     tinsert(UISpecialFrames, "KbOficiosJournal")
     local icon = journal:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(20, 20)
-    icon:SetPoint("TOPLEFT", 12, -9)
-    icon:SetTexture(ns.ICON)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetSize(26, 26)
+    icon:SetPoint("TOPLEFT", 10, -6)
+    ns.SetPlanIcon(icon)
     local title = Text(journal, 15, 1, 0.82, 0)
     title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
     title:SetJustifyV("MIDDLE")
@@ -1566,15 +1780,16 @@ local function BuildJournal()
     local close = CreateFrame("Button", nil, journal, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -2, -2)
     -- pestañas, de izquierda a derecha: Plan · Oficio en Zona · Opciones
-    local tOpts = TabButton(journal)
-    tOpts:SetPoint("TOPRIGHT", -34, -7)
-    tOpts:SetScript("OnClick", function() SelectTab("opciones"); ns.PaintJournal() end)
-    local tZones = TabButton(journal)
-    tZones:SetPoint("RIGHT", tOpts, "LEFT", -4, 0)
-    tZones:SetScript("OnClick", function() SelectTab("zonas"); ns.PaintJournal() end)
+    -- Plan y Oficio en Zona: debajo del título, a la izquierda; Opciones: arriba a la derecha, junto a la X
     local tPlan = TabButton(journal)
-    tPlan:SetPoint("RIGHT", tZones, "LEFT", -4, 0)
+    tPlan:SetPoint("TOPLEFT", 12, -37)
     tPlan:SetScript("OnClick", function() SelectTab("plan"); ns.PaintJournal() end)
+    local tZones = TabButton(journal)
+    tZones:SetPoint("LEFT", tPlan, "RIGHT", 4, 0)
+    tZones:SetScript("OnClick", function() SelectTab("zonas"); ns.PaintJournal() end)
+    local tOpts = TabButton(journal)
+    tOpts:SetPoint("TOPRIGHT", -34, -6)
+    tOpts:SetScript("OnClick", function() SelectTab("opciones"); ns.PaintJournal() end)
     journal.tabs = { plan = tPlan, opciones = tOpts, zonas = tZones }
     -- línea dorada bajo el título y las pestañas
     local rule = journal:CreateTexture(nil, "ARTWORK")
@@ -1592,10 +1807,12 @@ local function BuildJournal()
     plan:SetAllPoints()
     plan.goalSeg = Seg(plan, 214, { { value = "subir", text = "Subir" }, { value = "oro", text = "Oro" } },
         function() return ns.char.mode == "oro" and "oro" or "subir" end, function(v) SetMode(v) end, "Objetivo:", 66)
-    plan.goalSeg:SetPoint("TOPLEFT", 16, -38)
+    plan.goalSeg:SetPoint("RIGHT", plan.zoneSeg or plan, "LEFT", -18, 0)
     plan.zoneSeg = Seg(plan, 214, { { value = "seguro", text = "Seguras" }, { value = "max", text = "Máximo" } },
         function() return ns.ZoneMode() == "max" and "max" or "seguro" end, function(v) SetZoneMode(v) end, "Zonas:", 52)
-    plan.zoneSeg:SetPoint("TOPLEFT", 250, -38)
+    plan.zoneSeg:SetPoint("TOPRIGHT", -16, -39)
+    plan.goalSeg:ClearAllPoints()
+    plan.goalSeg:SetPoint("RIGHT", plan.zoneSeg, "LEFT", -18, 0)
     plan.scroll = ScrollArea(plan)
     plan.cards = {}
     plan.empty = Text(plan.scroll.child, 12, 0.7, 0.7, 0.7)
@@ -1608,7 +1825,7 @@ local function BuildJournal()
     local opts = CreateFrame("Frame", nil, journal)
     opts:SetAllPoints()
     opts.head = Text(opts, 12, 0.85, 0.85, 0.85)
-    opts.head:SetPoint("TOPLEFT", 16, -42)
+    opts.head:SetPoint("LEFT", journal.tabs.zonas, "RIGHT", 18, 0)
     opts.scroll = ScrollArea(opts)
     BuildOptionsTab(opts)
     journal.opts = opts
@@ -1868,7 +2085,7 @@ end
 -- elegir objetivo y zonas. /oficios tutorial lo abre cuando quieras.
 local PAGES = {
     { title = "Bienvenido a Plan de Oficios", body = "Te dice en cada momento qué hacer con tus profesiones: dónde recoger, qué bichos despellejar, qué fabricar y qué vender.\n\nDetecta solo las profesiones de cada personaje. Las de este: %s.\n\nTodo se maneja desde el recuadro y el mapa. Pulsa Siguiente (es un minuto).", img = "overview" },
-    { title = "El recuadro", body = "Una línea por profesión y otra para el oro.\n|cffffd100Clic|r: hace lo que toca (flecha al siguiente nodo o zona, o abre la profesión con la receta elegida). |cffffd100Ratón encima|r: el detalle. |cffffd100Clic derecho|r: las opciones.\n|cffffd100Mayús+clic|r en una profesión que fabrica: busca en el mapa lo que te falta. Arrastra la cabecera para moverlo; el destello cambia de layer.", img = "tracker" },
+    { title = "El recuadro", body = "Una línea por profesión y otra para el oro.\n|cffffd100Clic|r: hace lo que toca (flecha al siguiente nodo o zona, o abre la profesión con la receta elegida). |cffffd100Ratón encima|r: el detalle. |cffffd100Tuerca|r de la cabecera: las opciones.\n|cffffd100Mayús+clic|r en una profesión que fabrica: busca en el mapa lo que te falta. Arrastra la cabecera para moverlo; el destello cambia de layer.", img = "tracker" },
     { title = "Objetivo y zonas", body = "|cffffd100Objetivo|r: |cff80ff80subir la profesión|r (lo más rápido y barato) o |cffffd100ganar oro|r (lo que más dinero deja).\n|cffffd100Zonas|r (para recoger y despellejar): |cff80c0ffseguro|r, lo mejor en zonas de tu nivel de personaje, o |cffff9040maximizado|r, lo mejor para tu nivel de profesión aunque la zona sea de más nivel (te avisa del peligro).\nSe cambian en la cabecera del recuadro o en las opciones.", img = "modes" },
     { title = "Profesiones que fabrican", body = "Alquimia, Sastrería, Herrería, Encantamiento, Ingeniería, Cocina...: la primera vez haz |cffffd100clic|r en su línea. Se abre la ventana de la profesión y leo tus recetas (te aviso en el chat). Vuelve a abrirla cuando aprendas recetas nuevas.\nDesde entonces la línea te dice qué receta hacer (la que más puntos da por menos dinero, o la que más oro deja). Con el ratón encima: cuánto cuesta, qué te falta y de dónde sale. Clic: abre la profesión con esa receta elegida. |cffffd100Mayús+clic|r: busca en el mapa lo que te falta.", img = "craft" },
     { title = "Mapa: nodos y ruta", body = "Hierbas y menas en el mapa y el minimapa: en color las que puedes recoger. Los |cffff9933puntos posibles|r (más tenues) vienen de la base clásica y pasan a reales cuando alguien recoge allí.\nLa línea amarilla es la vuelta más corta por lo que te interesa. Pasa el ratón por un nodo para ver qué es y qué nivel pide. Filtros: el botón de la caballa en el mapa y en el borde del minimapa (todo, solo lo descubierto, solo lo que puedes recoger...).", img = "map" },
@@ -1964,7 +2181,7 @@ local function BuildTutorial()
         else
             ns.char.welcomed = true
             f:Hide()
-            ns.Print(ns.L("listo. Clic en una línea del recuadro para actuar, clic derecho para opciones. /oficios tutorial vuelve a abrir esta guía."))
+            ns.Print(ns.L("listo. Clic en una línea del recuadro para actuar; las opciones, en la tuerca. /oficios tutorial vuelve a abrir esta guía."))
         end
     end)
     f:SetScript("OnHide", function()

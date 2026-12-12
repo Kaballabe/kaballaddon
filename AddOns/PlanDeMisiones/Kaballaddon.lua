@@ -137,6 +137,25 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.11.0", d = "2026-12-12",
+            items = {
+                { "A", "Arreglado: la lista se quedaba buscando sin parar con «cargando 1 objetos del servidor» cuando una recompensa no existe en el servidor. Ahora deja de pedirla.",
+                    "Fixed: the list kept searching non-stop with «loading 1 items from server» when a reward doesn't exist on the server. It now stops asking for it." },
+                { "M", "Ventana con el mismo aspecto que Plan de Oficios: título con el catalejo, pestañas doradas «Buscar misiones · Mis misiones» arriba a la izquierda y recuadros con borde dorado. Ya no hay botón de Plan de Mazmorra (tiene su calavera en el minimapa y en cada misión de mazmorra).",
+                    "The window looks like Profession Plan: title with the spyglass, gold «Find quests · My quests» tabs at the top left and boxes with a gold edge. The Dungeon Plan button is gone (it has its skull on the minimap and on every dungeon quest)." },
+                { "M", "Equipo, Reputación y Recompensas raras ya no son pestañas: en «Buscar misiones» eliges qué buscas con los tres botones del menú de la izquierda (Equipo | Reputación | Raras), justo encima de sus opciones. Se acuerda de lo que tenías elegido.",
+                    "Gear, Reputation and Rare rewards are no longer tabs: in «Find quests» you pick what you're after with the three buttons in the left menu (Gear | Reputation | Rare), right above their options. It remembers what you had chosen." },
+                { "M", "Lore Accurate, los puntos en las bolsas y Questie discreto van juntos y en pequeño arriba a la derecha (antes estaban repartidos por la ventana).",
+                    "Lore Accurate, the bag dots and Quiet Questie sit together, small, at the top right (they used to be scattered around the window)." },
+                { "M", "Botón del minimapa (el catalejo): clic abre Plan de Misiones y clic derecho, su página en Kaballaddon (antes abría Plan de Mazmorra, que tiene su propio botón). El cuadro de ayuda es igual que el de los demás planes.",
+                    "Minimap button (the spyglass): click opens Quest Plan and right-click, its Kaballaddon page (it used to open Dungeon Plan, which has its own button). The tooltip matches the other plans." },
+                { "M", "Sin TomTom, clic en una misión: pone la chincheta del mapa del juego (seguida en el minimapa) y abre el mapa en el sitio para que veas dónde es. Con TomTom sigue saliendo su flecha, como siempre.",
+                    "Without TomTom, clicking a quest puts the game's map pin (tracked on the minimap) and opens the map on the spot so you see where it is. With TomTom you still get its arrow, as always." },
+                { "A", "La chincheta ya no falla en silencio en cuevas o mapas que no la admiten: se pone en la zona de encima, en el mismo sitio. El aviso «TomTom no encontrado» sale una sola vez por sesión.",
+                    "The map pin no longer fails silently in caves or maps that don't allow it: it goes on the zone above, at the same spot. The «TomTom not found» notice shows only once per session." },
+            },
+        },
+        {
             v = "1.10.1", d = "2026-12-11",
             items = {
                 { "A", "«Mis misiones»: la X ya abandona la misión, también si está bajo una zona plegada del registro. Si el juego no la deja abandonar, lo dice (y por qué) en vez de dar la misión por abandonada.",

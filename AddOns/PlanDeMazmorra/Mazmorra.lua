@@ -3,16 +3,19 @@ local ns = PlanDeMisiones
 local L = ns.L
 
 -- Plan de Mazmorra as its own addon (since 1.7.0): its minimap button (the skull) and its slash command.
-ns.DUNGEON_VERSION = "1.8.1"
+ns.DUNGEON_VERSION = "1.9.0"
 
 function ns.CreateDungeonMinimapButton()
     if ns.dungeonMinimapButton or not Minimap or not ns.MakeMinimapButton then return end
     PlanDeMisionesDB.minimapDungeon = PlanDeMisionesDB.minimapDungeon or { angle = 225, hide = false }
     ns.dungeonMinimapButton = ns.MakeMinimapButton("PlanDeMisionesDungeonMinimapButton", ns.SetDungeonTexture,
         function() return PlanDeMisionesDB.minimapDungeon end,
-        function() return ns.DungeonIconText(14) .. " |cffffd100" .. L.DUNGEON_PLAN .. "|r" end,
+        function() return "|cffffd100" .. L.DUNGEON_PLAN .. "|r" end,
         function() return L.MINIMAP_DUNGEON_TT end,
-        function() ns.ToggleDungeonPlan() end, ns.ToggleUI)
+        function() ns.ToggleDungeonPlan() end,
+        function()
+            if ns.OpenKbPage then ns.OpenKbPage("mazmorra", ns.ToggleDungeonPlan) else ns.ToggleDungeonPlan() end
+        end)
 end
 
 function ns.SetDungeonMinimapShown(show)

@@ -202,7 +202,7 @@ local function AddTip(tip, bag, slot)
     local getID = (C_Container and C_Container.GetContainerItemID) or rawget(_G, "GetContainerItemID")
     local c = ns.DECheck(link, ns.SlotBound and ns.SlotBound(bag, slot) or false, getID and getID(bag, slot))
     if not c then return end
-    tip:AddLine("|T" .. ns.ICON .. ":0|t |cffd4a017" .. ns.L("Plan de Oficios") .. ":|r |cff" .. c.color .. c.label .. "|r")
+    tip:AddLine((ns.PlanIconMarkup and ns.PlanIconMarkup(14) or ("|T" .. ns.ICON .. ":0|t")) .. " |cffd4a017" .. ns.L("Plan de Oficios") .. ":|r |cff" .. c.color .. c.label .. "|r")
     for line in c.detail:gmatch("[^\n]+") do tip:AddLine(line, 0.8, 0.8, 0.8) end
     tip:Show()
 end

@@ -94,7 +94,56 @@ function ns.QuestZoneName(rec)
     return pt and ns.ZoneName(pt.areaId) or ""
 end
 
-function ns.SetWaypoint(map, x, y, title)
+-- ¿Deja el juego poner su chincheta en este mapa? (en continentes y mazmorras, no siempre)
+local function CanPin(map)
+    if not (C_Map and C_Map.CanSetUserWaypointOnMap) then return true end
+    local ok, res = pcall(C_Map.CanSetUserWaypointOnMap, map)
+    return ok and res and true or false
+end
+
+-- Si el mapa de la misión no admite chincheta, busca el mapa de encima que sí (la zona de una cueva,
+-- el continente...) y pasa las coordenadas a ese mapa. Devuelve map, x, y (0-100) o nil.
+local function PinPoint(map, x, y)
+    if CanPin(map) then return map, x, y end
+    if not (C_Map and C_Map.GetWorldPosFromMapPos and C_Map.GetMapPosFromWorldPos and C_Map.GetMapInfo and CreateVector2D) then
+        return nil
+    end
+    local ok, continent, world = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x / 100, y / 100))
+    if not (ok and continent and world) then return nil end
+    local okI, info = pcall(C_Map.GetMapInfo, map)
+    local up = okI and info and info.parentMapID
+    for _ = 1, 6 do
+        if not up or up == 0 then break end
+        if CanPin(up) then
+            local okP, _, pos = pcall(C_Map.GetMapPosFromWorldPos, continent, world, up)
+            if okP and pos then
+                local px, py = pos:GetXY()
+                if px and py and px >= 0 and px <= 1 and py >= 0 and py <= 1 then return up, px * 100, py * 100 end
+            end
+        end
+        local okU, upInfo = pcall(C_Map.GetMapInfo, up)
+        up = okU and upInfo and upInfo.parentMapID
+    end
+    return nil
+end
+
+-- Abre el mapa del mundo donde está la chincheta (fuera de combate; si ya está abierto, solo cambia de mapa)
+local function ShowMap(map)
+    if InCombatLockdown and InCombatLockdown() then return end
+    local f = rawget(_G, "WorldMapFrame")
+    if not f then return end
+    if f:IsShown() then
+        if f.SetMapID then pcall(f.SetMapID, f, map) end
+    elseif OpenWorldMap then
+        pcall(OpenWorldMap, map)
+    end
+end
+ns.ShowMap = ShowMap
+
+-- Con TomTom: su flecha, como siempre. Sin TomTom: la chincheta del mapa del juego, seguida en el
+-- minimapa, y el mapa abierto en el sitio para que se vea dónde es.
+local warnedNoTomTom = false
+function ns.SetWaypoint(map, x, y, title, noMap)
     local tomtom = rawget(_G, "TomTom")
     if tomtom and tomtom.AddWaypoint then
         local ok = pcall(tomtom.AddWaypoint, tomtom, map, x / 100, y / 100, {
@@ -106,13 +155,18 @@ function ns.SetWaypoint(map, x, y, title)
         end
     end
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint then
-        local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(map, x / 100, y / 100))
+        local pmap, px, py = PinPoint(map, x, y)
+        local ok = pmap and pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(pmap, px / 100, py / 100))
         if ok then
             if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
                 pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
             end
-            ns.Print(L.NO_TOMTOM)
+            if not warnedNoTomTom then
+                warnedNoTomTom = true
+                ns.Print(L.NO_TOMTOM)
+            end
             ns.Print(L.WAYPOINT_SET:format(("%s (%.1f, %.1f)"):format(title, x, y)))
+            if not noMap then ShowMap(pmap) end
             return true
         end
     end

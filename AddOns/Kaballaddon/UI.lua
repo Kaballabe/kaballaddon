@@ -219,12 +219,16 @@ local function PaintLanding(page, key)
     local badge = soon and m.badge and K.Safe("estado " .. key, m.badge) or nil
     page.version:SetText(soon and K.Color(badge and "ff9933" or "66ccff", badge or L("Próximamente")) or (L("versión %s")):format(m.version or "?"))
     page.desc:SetText(Pick(m.desc) or "")
-    local lines = m.status and K.Safe("estado " .. key, m.status) or nil
+    -- El resumen (objetivo, profesiones, oro...) ya se ve dentro de cada plan: en los módulos cargados no
+    -- se repite aquí. Solo sale en las páginas de los que no se han cargado, para decir por qué.
+    local lines = soon and m.status and K.Safe("estado " .. key, m.status) or nil
+    local text = type(lines) == "table" and table.concat(lines, "\n") or ""
     page.status:ClearAllPoints()
     page.status:SetPoint("TOPLEFT", page.desc, "BOTTOMLEFT", 0, -10)
-    page.status:SetText(type(lines) == "table" and table.concat(lines, "\n") or "")
+    page.status:SetText(text)
     local actions = m.actions and K.Safe("accesos " .. key, m.actions) or {}
-    local top = 54 + (page.desc:GetStringHeight() or 40) + 10 + (page.status:GetStringHeight() or 0) + 16
+    local top = 54 + (page.desc:GetStringHeight() or 40) + 16
+    if text ~= "" then top = top + 10 + (page.status:GetStringHeight() or 0) end
     for i, a in ipairs(actions) do
         local b = page.buttons[i]
         if not b then
@@ -473,8 +477,13 @@ local function BuildOptions(page)
         if K.minimapButton then K.minimapButton:SetShown(on) end
     end)
     page.mini:SetPoint("TOPLEFT", 0, -32)
+    page.multi = Check(page, "", function(on) K.db.opts.multiWindow = on end)
+    page.multi:SetPoint("TOPLEFT", 0, -60)
+    Tip(page.multi, function()
+        return L("Si lo marcas, abrir una ventana (Plan de Oficios, Plan de Misiones...) ya no cierra las demás: puedes tenerlas a la vez y moverlas a tu gusto. Las bienvenidas y el tutorial siguen esperando a que no haya ninguna abierta.")
+    end)
     page.lang = K.Button(page, "", 200)
-    page.lang:SetPoint("TOPLEFT", 4, -64)
+    page.lang:SetPoint("TOPLEFT", 4, -92)
     page.lang:SetScript("OnClick", function()
         local cur = K.db.lang
         local nextChoice = (cur == nil and "es") or (cur == "es" and "en") or "auto"
@@ -482,10 +491,10 @@ local function BuildOptions(page)
         K.RefreshMain()
     end)
     page.tut = K.Button(page, "", 200)
-    page.tut:SetPoint("TOPLEFT", 214, -64)
+    page.tut:SetPoint("TOPLEFT", 214, -92)
     page.tut:SetScript("OnClick", function() K.ShowTutorial(1) end)
     page.modsTitle = K.Text(page, 12, 0.83, 0.63, 0.09)
-    page.modsTitle:SetPoint("TOPLEFT", 4, -100)
+    page.modsTitle:SetPoint("TOPLEFT", 4, -128)
     page.mods = {}
     page.reload = K.Button(page, L("Recargar"), 120)
     page.reload:SetPoint("BOTTOMRIGHT", -4, 40)
@@ -505,6 +514,8 @@ local function PaintOptions(page)
     page.news.label:SetText(L("Mostrar las novedades al entrar con una versión nueva"))
     page.mini:SetChecked(not K.db.opts.minimap.hide)
     page.mini.label:SetText(L("Botón en el minimapa"))
+    page.multi:SetChecked(K.MultiWindow())
+    page.multi.label:SetText(L("Permitir varias ventanas abiertas a la vez"))
     page.lang:SetText((L("Idioma: %s")):format(K.db.lang or L("automático")))
     page.tut:SetText(L("Ver el tutorial"))
     page.modsTitle:SetText(L("Módulos: quita los que no uses"))
@@ -514,8 +525,8 @@ local function PaintOptions(page)
         local w = page.mods[i]
         if not w then
             w = { label = K.Text(page, 12), btn = K.Button(page, "", 110, 22) }
-            w.label:SetPoint("TOPLEFT", 8, -122 - (i - 1) * 26)
-            w.btn:SetPoint("TOPLEFT", CONTENT_W - 120, -118 - (i - 1) * 26)
+            w.label:SetPoint("TOPLEFT", 8, -150 - (i - 1) * 26)
+            w.btn:SetPoint("TOPLEFT", CONTENT_W - 120, -146 - (i - 1) * 26)
             page.mods[i] = w
         end
         local off = r.state == "disabled"
@@ -834,6 +845,12 @@ function K.BuildMinimapButton()
     icon:SetSize(22, 22)
     icon:SetPoint("CENTER", 0, 1)
     icon:SetTexture(K.MEDIA .. "logo")
+    -- fondo oscuro redondo detrás del icono: sin él se transparenta el mapa y casi no se ve
+    local bg = btn:CreateTexture(nil, "BACKGROUND", nil, -8)
+    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    bg:SetVertexColor(0.08, 0.08, 0.1, 1)
+    bg:SetSize(25, 25)
+    bg:SetPoint("CENTER", icon, "CENTER")
     local border = btn:CreateTexture(nil, "OVERLAY")
     border:SetSize(53, 53)
     border:SetPoint("TOPLEFT")
@@ -872,7 +889,6 @@ function K.BuildMinimapButton()
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(L("Clic: abrir Kaballaddon"), 0.7, 0.7, 0.7)
         GameTooltip:AddLine(L("Clic derecho: módulos"), 0.7, 0.7, 0.7)
-        GameTooltip:AddLine(L("Arrastrar: mover el botón"), 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end) end)
     btn:SetScript("OnLeave", function() GameTooltip:Hide() end)

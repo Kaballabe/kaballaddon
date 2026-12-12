@@ -760,12 +760,21 @@ local function CreateWindow()
     AddResizeGrip(F)
     F:Hide()
 
-    local title = (type(F.TitleText) == "table") and F.TitleText
-    if not title then
-        title = F:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        title:SetPoint("TOP", 0, -5)
+    -- Shared look of the plans (Kaballaddon's K.Kit): icon + gold title on the left, gold line below
+    local K = rawget(_G, "Kaballaddon")
+    local look = type(K) == "table" and K.Kit
+    F.look = look
+    if look then
+        local head = look.Header(F, T("Plan de Equipo", "Gear Plan"), { icon = ns.EQUIPO_ICON, size = 20, rule = -27 })
+        TX(function() head.title:SetText(T("Plan de Equipo", "Gear Plan")) end)
+    else
+        local title = (type(F.TitleText) == "table") and F.TitleText
+        if not title then
+            title = F:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            title:SetPoint("TOP", 0, -5)
+        end
+        TX(function() title:SetText("|T" .. ns.EQUIPO_ICON .. ":14|t |cffffd100" .. T("Plan de Equipo", "Gear Plan") .. "|r") end)
     end
-    TX(function() title:SetText("|T" .. ns.EQUIPO_ICON .. ":14|t |cffffd100" .. T("Plan de Equipo", "Gear Plan") .. "|r") end)
 
     -- Role of the build (shared with Plan de Misiones). Click = choose it.
     local role = CreateFrame("Button", nil, F, "UIPanelButtonTemplate")
@@ -811,6 +820,7 @@ local function CreateWindow()
     F.dots:SetSize(22, 22)
     F.dots:SetPoint("TOPRIGHT", -230, -29)
     F.dots.text = F.dots:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    if look then look.Font(F.dots.text, 11) end
     F.dots.text:SetPoint("LEFT", F.dots, "RIGHT", 2, 1)
     TX(function() F.dots.text:SetText(T("Punto lila en la ficha de personaje", "Purple dot on the character sheet")) end)
     F.dots:SetScript("OnClick", function(self)
@@ -829,9 +839,13 @@ local function CreateWindow()
     panel:SetPoint("TOPLEFT", 12, -60)
     panel:SetPoint("BOTTOMLEFT", 12, 40)
     panel:SetWidth(PANEL_W)
-    local lbg = panel:CreateTexture(nil, "BACKGROUND")
-    lbg:SetAllPoints()
-    lbg:SetColorTexture(0, 0, 0, 0.35)
+    if look then
+        look.InsetOn(panel)
+    else
+        local lbg = panel:CreateTexture(nil, "BACKGROUND")
+        lbg:SetAllPoints()
+        lbg:SetColorTexture(0, 0, 0, 0.35)
+    end
     F.panel = panel
     local left = CreateFrame("Frame", nil, panel)
     left:SetPoint("CENTER", panel, "CENTER", 0, 10)   -- centred in the space above the line at the bottom
@@ -937,9 +951,13 @@ local function CreateWindow()
     local detail = CreateFrame("Frame", nil, F)
     detail:SetPoint("TOPLEFT", panel, "TOPRIGHT", 10, 0)
     detail:SetPoint("BOTTOMRIGHT", -12, 40)
-    local dbg = detail:CreateTexture(nil, "BACKGROUND")
-    dbg:SetAllPoints()
-    dbg:SetColorTexture(0, 0, 0, 0.3)
+    if look then
+        look.InsetOn(detail)
+    else
+        local dbg = detail:CreateTexture(nil, "BACKGROUND")
+        dbg:SetAllPoints()
+        dbg:SetColorTexture(0, 0, 0, 0.3)
+    end
     F.dTitle = detail:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     F.dTitle:SetPoint("TOPLEFT", 8, -8)
     F.dTitle:SetPoint("RIGHT", -8, 0)
@@ -1386,8 +1404,8 @@ function E.CreateMinimapButton()
         MiniSettings,
         function() return "|cffb84dff" .. T("Plan de Equipo", "Gear Plan") .. "|r" end,
         function()
-            return T("|cffffd100Clic|r: abre Plan de Equipo con la pieza que más conviene mejorar.\n|cffffd100Clic derecho|r: su página en Kaballaddon.\n|cffffd100Arrastrar|r: moverlo.",
-                "|cffffd100Click|r: opens Gear Plan on the piece most worth improving.\n|cffffd100Right-click|r: its Kaballaddon page.\n|cffffd100Drag|r: move it.")
+            return T("|cffffd100Clic|r: abre Plan de Equipo con la pieza que más conviene mejorar.\n|cffffd100Clic derecho|r: su página en Kaballaddon.",
+                "|cffffd100Click|r: opens Gear Plan on the piece most worth improving.\n|cffffd100Right-click|r: its Kaballaddon page.")
         end,
         OpenWorst,
         function()

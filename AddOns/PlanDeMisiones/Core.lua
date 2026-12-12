@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 _G.PlanDeMisiones = ns
-ns.VERSION = "1.10.1"
+ns.VERSION = "1.11.0"
 
 local L = ns.L
 local D = ns.Data
@@ -497,6 +497,11 @@ end
 ---------------------------------------------------------------------------
 local itemCache = {}
 local pendingItems = {}
+-- Items the server does not have (they are in Questie but not in this realm) or that never answered:
+-- they are not asked for again this session. Without this, asking again and again kept the list
+-- refreshing every half second and the status stuck on «loading 1 items from server».
+local itemGone, itemTries = {}, {}
+local ITEM_WAIT, ITEM_TRIES = 15, 3
 ns.pendingCount = 0
 
 local function GetItemInfoCompat(id)
@@ -528,11 +533,24 @@ function ns.ReadStats(link)
 end
 
 function ns.RequestItem(id)
-    if pendingItems[id] then return end
+    if pendingItems[id] or itemGone[id] then return end
+    itemTries[id] = (itemTries[id] or 0) + 1
+    if itemTries[id] > ITEM_TRIES then itemGone[id] = true; return end
     pendingItems[id] = true
     ns.pendingCount = ns.pendingCount + 1
     if C_Item and C_Item.RequestLoadItemDataByID then
         pcall(C_Item.RequestLoadItemDataByID, id)
+    end
+    -- no answer in a while: stop waiting for it (and stop counting it as «loading»)
+    if C_Timer and C_Timer.After then
+        C_Timer.After(ITEM_WAIT, function()
+            if pendingItems[id] then
+                pendingItems[id] = nil
+                itemGone[id] = true
+                ns.pendingCount = math.max(0, ns.pendingCount - 1)
+                if ns.pendingCount == 0 then ns.RequestRefresh(0.6) end
+            end
+        end)
     end
 end
 
@@ -996,9 +1014,15 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         if pendingItems[arg1] then
             pendingItems[arg1] = nil
             ns.pendingCount = math.max(0, ns.pendingCount - 1)
-            local c = itemCache[arg1]
-            if c then c.link = nil end
-            ns.RequestRefresh(0.6)
+            if arg2 == false then
+                -- the server does not have this item: do not ask again (only refresh to clear the status)
+                itemGone[arg1] = true
+                if ns.pendingCount == 0 then ns.RequestRefresh(0.6) end
+            else
+                local c = itemCache[arg1]
+                if c then c.link = nil end
+                ns.RequestRefresh(0.6)
+            end
         end
     elseif event == "PLAYER_LEVEL_UP" or event == "QUEST_TURNED_IN" or event == "QUEST_ACCEPTED" or event == "UPDATE_FACTION" then
         -- a picked level you have now reached goes back to "my level"

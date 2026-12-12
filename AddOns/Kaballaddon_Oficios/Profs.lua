@@ -156,21 +156,21 @@ ns.RANK_SOURCES = {
     [356] = {   -- Pesca
         [3] = { kind = "book", item = 16083, en = "Expert Fishing - The Bass and You", npcs = {
             { e = 2626, n = "Old Man Heming", f = "C", map = 1434, x = 27.6, y = 77.4 } } },
-        [4] = { kind = "quest", npcs = {
+        [4] = { kind = "quest", skill = 225, npcs = {
             { e = 12919, n = "Nat Pagle", f = "C", map = 1445, x = 58.6, y = 60.0 } } },
     },
     [185] = {   -- Cocina
         [3] = { kind = "book", item = 16072, en = "Expert Cookbook", npcs = {
             { n = "Shandrina", f = "A", map = 1440, x = 50.2, y = 67.2, wanders = true },
             { e = 12033, n = "Wulan", f = "H", map = 1443, x = 26.2, y = 69.6 } } },
-        [4] = { kind = "quest", npcs = {
+        [4] = { kind = "quest", skill = 225, npcs = {
             { e = 8125, n = "Dirge Quikcleave", f = "C", map = 1446, x = 52.6, y = 28.1 } } },
     },
     [129] = {   -- Primeros auxilios
         [3] = { kind = "book", item = 16084, en = "Expert First Aid - Under Wraps", npcs = {
             { e = 2805, n = "Deneb Walker", f = "A", map = 1417, x = 26.8, y = 58.6 },
             { e = 13476, n = "Balai Lok'Wein", f = "H", map = 1445, x = 36.5, y = 30.4 } } },
-        [4] = { kind = "quest", npcs = {
+        [4] = { kind = "quest", skill = 225, npcs = {
             { e = 12939, n = "Doctor Gustaf VanHowzen", f = "A", map = 1445, x = 67.8, y = 49.0 },
             { e = 12920, n = "Doctor Gregory Victor", f = "H", map = 1417, x = 73.4, y = 36.9 } } },
     },
@@ -206,6 +206,85 @@ function ns.RankSourcePoint(line, rank)
     end
     best.npcName = bestNpc.n
     return best, text
+end
+
+-- Habilidad que pide cada rango: con el instructor y los libros, la del rango de antes; las misiones
+-- de Artesano de Pesca, Cocina y Primeros auxilios piden 225.
+local RANK_SKILL = { 1, 50, 125, 200 }
+
+-- La lupa de la tarjeta: el siguiente rango de la profesión, quién lo enseña, cuánto cuesta y qué pide.
+-- Devuelve { head, lines = { ... }, pt } (pt para la flecha; nil si no se sabe dónde).
+function ns.NextRankInfo(line)
+    local p = ns.profs[line]
+    local name = ns.ProfName(line)
+    if not p then return nil end
+    local nr = ns.NextRank(line)
+    if not nr then
+        return { head = name, lines = { ns.L("Ya tienes el rango más alto: no hace falta entrenar más.") } }
+    end
+    local info = { head = (ns.L("%s: siguiente rango %s (hasta %d)")):format(name, ns.Loc(nr.rank), nr.max), lines = {} }
+    local L = info.lines
+    if ns.TrainReady(line) then L[#L + 1] = "|cff40ff40" .. ns.L("¡Ya puedes entrenarlo!") .. "|r" end
+    local function Req(ok, text) L[#L + 1] = (ok and "|cff40ff40" or "|cffff5050") .. text .. "|r" end
+
+    -- quién lo enseña
+    local src = ns.RANK_SOURCES[line] and ns.RANK_SOURCES[line][nr.index]
+    local pt, any = ns.TrainerPoint(line, nr.index)
+    local stext
+    if not pt then pt, stext = ns.RankSourcePoint(line, nr.index) end
+    if stext then
+        L[#L + 1] = stext
+    elseif pt then
+        L[#L + 1] = (ns.L("Instructor: |cffffd100%s|r, %s, %s.")):format(pt.npcName or pt.name, ns.PlaceText(pt), ns.DistanceText(pt))
+    elseif any then
+        L[#L + 1] = ns.L("Este rango no lo enseña un instructor normal: se aprende con un libro o una misión.")
+    else
+        L[#L + 1] = ns.L("No conozco ningún instructor de tu bando para este rango: pregunta a un guardia.")
+    end
+    info.pt = pt
+
+    -- coste
+    local cost = ns.RankCost and ns.RankCost(line, nr.index)
+    if cost then
+        L[#L + 1] = (ns.L("Coste: %s")):format(ns.Money(cost))
+    elseif src and src.kind == "book" then
+        L[#L + 1] = ns.L("Coste: lo que pida el vendedor por el libro.")
+    elseif src and src.kind == "quest" then
+        L[#L + 1] = ns.L("Coste: gratis (es una misión).")
+    else
+        L[#L + 1] = ns.L("Coste: no lo sé todavía.")
+    end
+
+    -- requisitos
+    L[#L + 1] = ns.L("Requisitos:")
+    local level = UnitLevel("player") or 1
+    Req(level >= nr.level, (ns.L("  Nivel %d (eres %d)")):format(nr.level, level))
+    local skill = (src and src.skill) or RANK_SKILL[nr.index] or 1
+    Req(p.rank >= skill, (ns.L("  %s %d (tienes %d)")):format(name, skill, p.rank))
+    if src and src.kind == "book" then
+        L[#L + 1] = "  " .. (ns.L("Comprar el libro %s")):format(ns.ItemName(src.item, src.en))
+    elseif src and src.kind == "quest" then
+        L[#L + 1] = "  " .. ns.L("Hacer la misión (te pedirá materiales)")
+    end
+    return info
+end
+
+-- Clic en la lupa: flecha, mapa abierto donde está y el resumen en el chat
+function ns.LocateNextRank(line)
+    local info = ns.NextRankInfo(line)
+    if not info then return end
+    ns.Print("|cffffd100" .. info.head .. "|r")
+    for _, l in ipairs(info.lines) do ns.Print(l) end
+    if info.pt then ns.ShowOnMap(info.pt, true) end
+end
+
+-- ¿Conviene ir ya al instructor? Te falta poco para el tope (o estás en él) y tienes el nivel.
+-- Es lo que enciende la flecha verde del libro de la tarjeta.
+function ns.TrainReady(line)
+    local p = ns.profs[line]
+    local nr = ns.NextRank(line)
+    if not (p and nr) or p.rank < p.max - 25 then return false end
+    return (UnitLevel("player") or 1) >= nr.level
 end
 
 -- Aviso al llegar al tope: una ventana con el instructor más cercano y el botón de marcarlo en el mapa.

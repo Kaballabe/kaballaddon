@@ -267,6 +267,7 @@ local function PanelCheck(parent, y, textFn, key)
     cb:SetScript("OnClick", function(self)
         ns.HelperSettings()[key] = self:GetChecked() and true or false
         P:Sync()
+        if ns.UpdateHelperButton then ns.UpdateHelperButton() end
     end)
     cb.key = key
     return cb
@@ -282,12 +283,20 @@ function ns.ToggleHelperPanel(anchor)
         P:SetClampedToScreen(true)
         P:EnableMouse(true)
         tinsert(UISpecialFrames, "PlanDeMisionesHelperFrame")
-        local title = (type(P.TitleText) == "table") and P.TitleText
-        if not title then
-            title = P:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            title:SetPoint("TOP", 0, -5)
+        local K = rawget(_G, "Kaballaddon")
+        local look = type(K) == "table" and K.Kit
+        if look then
+            -- same look as the other plans: icon + gold title, gold line below
+            local head = look.Header(P, L.HELPER_TITLE, { setIcon = ns.SetDungeonTexture, size = 18, rule = -27, textSize = 13 })
+            PT(function() head.title:SetText(L.HELPER_TITLE) end)
+        else
+            local title = (type(P.TitleText) == "table") and P.TitleText
+            if not title then
+                title = P:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+                title:SetPoint("TOP", 0, -5)
+            end
+            PT(function() title:SetText("|cffffd100" .. L.HELPER_TITLE .. "|r") end)
         end
-        PT(function() title:SetText("|cffffd100" .. L.HELPER_TITLE .. "|r") end)
 
         P.checks = {
             PanelCheck(P, -30, function() return L.HELPER_OPT_ENABLED end, "enabled"),

@@ -64,6 +64,11 @@ K.RegisterModule({
                 E.RefreshDots()
                 Refresh()
             end }
+        list[#list + 1] = { text = T("% de mejora al pasar el ratón: ", "% upgrade on hover: ") .. YesNo(s.tooltip), keepOpen = true,
+            func = function()
+                E.SetTooltipShown(not E.Settings().tooltip)
+                Refresh()
+            end }
         list[#list + 1] = { text = T("Botón en el minimapa: ", "Minimap button: ") .. YesNo(not E.MinimapSettings().hide), keepOpen = true,
             func = function()
                 E.SetMinimapShown(E.MinimapSettings().hide and true or false)
@@ -78,6 +83,15 @@ K.RegisterModule({
         return { { text = T("Plan de Equipo", "Gear Plan"), func = function() E.Open() end } }
     end,
     changelog = {
+        {
+            v = "1.5.0", d = "2026-12-11",
+            items = {
+                { "N", "Al pasar el ratón por cualquier pieza que te puedes poner (bolsas, botín, vendedor, recompensas de misión) sale abajo del todo «Plan de Equipo: +12%»: cuánto sube o baja ese hueco si te la pones, el mismo % que en la ventana. |cff40ff40Verde|r si mejora, |cffff9933naranja|r si es más o menos igual y |cffff4040rojo|r si es peor.",
+                    "Hovering any piece you can wear (bags, loot, vendor, quest rewards) shows «Plan de Equipo: +12%» at the very bottom: how much that slot goes up or down if you wear it, the same % as in the window. |cff40ff40Green|r if it's better, |cffff9933orange|r if it's about the same and |cffff4040red|r if it's worse." },
+                { "M", "Se quita y se pone en la página de Plan de Equipo en Kaballaddon o con «/equipo info».",
+                    "Turn it on or off on Gear Plan's page in Kaballaddon or with «/equipo info»." },
+            },
+        },
         {
             v = "1.4.0", d = "2026-12-10",
             items = {

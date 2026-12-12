@@ -3,7 +3,7 @@ local ADDON = ...
 local ns = PlanDeMisiones
 local D = ns.Data
 
-ns.EQUIPO_VERSION = "1.4.0"
+ns.EQUIPO_VERSION = "1.5.0"
 ns.EQUIPO_ICON = "Interface\\Icons\\INV_Chest_Plate06"
 
 local E = {}
@@ -16,7 +16,7 @@ local T = E.T
 ---------------------------------------------------------------------------
 -- Settings (per character, inside Plan de Misiones' character data)
 ---------------------------------------------------------------------------
-local DEFAULTS = { mode = "WORST", dots = true, weapon = "ALL" } -- weapon: ALL | 1H | 2H (mano derecha)
+local DEFAULTS = { mode = "WORST", dots = true, weapon = "ALL", tooltip = true } -- tooltip: % de mejora al pasar el ratón por una pieza -- weapon: ALL | 1H | 2H (mano derecha)
 -- tablas: collapsed = apartados plegados { QUEST = true, ... }; tracked = mejoras que sigues { [objeto] = {...} }
 local TABLES = { "collapsed", "tracked" }
 

@@ -6,6 +6,14 @@ K.modules.kaballaddon.changelog = {
     {
         v = "1.10.0", d = "2026-12-12",
         items = {
+            { "N", "Viene con Plan de Oficios 4.7.0: libro de entrenador junto a cada profesión (a quién ir, cuánto cuesta y qué te falta; flecha verde cuando toca). «Oficio en Zona» con todas las misiones de la zona, sus recompensas, mazmorra y cadenas, «Ocultar grises», rangos de habilidad y filtro del mapa por secciones. Arreglado el escaneo que bloqueaba «Crear subasta».",
+                "Comes with Profession Plan 4.7.0: trainer book by each profession (who to visit, how much it costs and what you're missing; green arrow when it's time). «Profession in Zone» with every quest of the zone, its rewards, dungeon and chains, «Hide grey», skill ranges and a map filter by sections. Fixed the scan that blocked «Create auction»." },
+            { "M", "Viene con Plan de Misiones 1.11.0: «Buscar misiones · Mis misiones», con Equipo, Reputación y Raras como botones del menú; sin TomTom pone un punto en el mapa del juego. Arreglada la búsqueda que no paraba («cargando 1 objetos del servidor») y la X de «Mis misiones» (1.10.1).",
+                "Comes with Quest Plan 1.11.0: «Find quests · My quests», with Gear, Reputation and Rare as menu buttons; without TomTom it puts a pin on the game map. Fixed the search that never stopped («loading 1 items from server») and the X in «My quests» (1.10.1)." },
+            { "M", "Viene con Plan de Mazmorra 1.9.0: punto de mapa en el nombre de la mazmorra (abre el mapa en la entrada), su nivel [X-Y] en color según el tuyo y el Consejero de botín como botón arriba. Más sencillo: sin «Ocultar gráfica» ni botón «Entrada».",
+                "Comes with Dungeon Plan 1.9.0: map pin on the dungeon's name (opens the map on the entrance), its level [X-Y] coloured for yours and the Loot Helper as a button at the top. Simpler: no «Hide chart» nor «Entrance» button." },
+            { "N", "Viene con Plan de Equipo 1.6.0: al pasar el ratón por cualquier pieza que te puedes poner sale «Plan de Equipo: +X%» (verde si mejora, rojo si empeora). Ventana con el mismo aspecto que los demás planes.",
+                "Comes with Gear Plan 1.6.0: hovering any piece you can wear shows «Gear Plan: +X%» (green if better, red if worse). The window looks like the other plans." },
             { "M", "Todos los planes se ven igual que Plan de Oficios: título con su icono y línea dorada, pestañas doradas y recuadros con borde dorado. Plan de Misiones, Plan de Mazmorra y Plan de Equipo ya parecen parte del mismo addon.",
                 "Every plan now looks like Profession Plan: title with its icon and a gold line, gold tabs and boxes with a gold edge. Quest Plan, Dungeon Plan and Gear Plan now look like part of the same addon." },
             { "M", "Todos los botones del minimapa explican lo mismo y sin «Arrastrar»: clic abre el plan y clic derecho, su página en Kaballaddon.",

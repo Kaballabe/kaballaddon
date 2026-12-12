@@ -294,7 +294,7 @@ end
 -- Avanzar el tiempo y lanzar temporizadores
 function W.Advance(sec)
     local target = W.now + sec
-    for _ = 1, 2000 do
+    for _ = 1, 400000 do
         table.sort(W.timers, function(a, b) return a.t < b.t end)
         local t = W.timers[1]
         if not t or t.t > target then break end

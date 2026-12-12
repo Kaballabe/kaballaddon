@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.10.1", d = "2026-12-12",
+        items = {
+            { "A", "Viene con Plan de Oficios 4.7.1: las zonas «seguras» ya lo son de verdad. Antes solo se miraba que la zona empezara cerca de tu nivel y con nivel 39 te mandaba a Tierras del Interior (40-50); ahora ni su parte más alta puede pasar de 4 niveles por encima de ti.",
+                "Comes with Profession Plan 4.7.1: «safe» zones are really safe now. Before, only the zone's lowest level was checked and at level 39 it sent you to the Hinterlands (40-50); now not even its highest part can be more than 4 levels above you." },
+        },
+    },
+    {
         v = "1.10.0", d = "2026-12-12",
         items = {
             { "N", "Viene con Plan de Oficios 4.7.0: libro de entrenador junto a cada profesión (a quién ir, cuánto cuesta y qué te falta; flecha verde cuando toca). «Oficio en Zona» con todas las misiones de la zona, sus recompensas, mazmorra y cadenas, «Ocultar grises», rangos de habilidad y filtro del mapa por secciones. Arreglado el escaneo que bloqueaba «Crear subasta».",

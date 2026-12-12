@@ -546,6 +546,12 @@ for _, key in ipairs({ "TAB_MINE", "MQ_HELP", "MQ_G_DO", "MQ_ABANDON_ASK" }) do
     ok(ns.Strings.esES[key] and ns.Strings.enUS[key] and ns.Strings.esES[key] ~= ns.Strings.enUS[key], "texto " .. key .. " en español e inglés")
 end
 
+-- 12. Zonas seguras: Tierras del Interior (40-50) no es segura con nivel 39
+local hint = { map = 1425, min = 40, max = 50 }
+ok(not Ofi.ZoneSafe(hint, 39), "Tierras del Interior (40-50) no es segura con nivel 39")
+ok(Ofi.ZoneSafe(hint, 46), "Tierras del Interior sí es segura con nivel 46")
+ok(Ofi.ZoneSafe({ map = 1417, min = 30, max = 40 }, 39), "Arathi (30-40) es segura con nivel 39")
+
 ok(#W.errors == 0, "sin errores al final (" .. #W.errors .. ")")
 for _, e in ipairs(W.errors) do print("  " .. e) end
 print(("\n%d comprobaciones, %d fallos"):format(checks, fails))

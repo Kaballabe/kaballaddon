@@ -125,8 +125,10 @@ end
 -- Zonas ordenadas por lo que valen sus bichos para el plan
 function ns.SkinZones(R, gold)
     local out = {}
-    local sideOf = {}
-    for _, z in ipairs(ns.ZONES) do sideOf[z.map] = z.side end
+    local sideOf, zoneOf = {}, {}
+    for _, z in ipairs(ns.ZONES) do sideOf[z.map] = z.side; zoneOf[z.map] = z end
+    -- modo seguro: las zonas con partes de mucho más nivel que tú van al final, aunque tus bichos sean de tu nivel
+    local safeMode = ns.ZoneMode() == "seguro"
     for map, list in pairs(ns.skinSpots) do
         if ns.SideOK(sideOf[map] or "C") then
             local val, best, mobs = 0, nil, {}
@@ -142,11 +144,15 @@ function ns.SkinZones(R, gold)
                 local top = {}
                 for e, n in pairs(mobs) do top[#top + 1] = { e = e, n = n } end
                 table.sort(top, function(a, b) return a.n > b.n end)
-                out[#out + 1] = { map = map, val = val, best = best.sp, mobs = top }
+                local unsafe = safeMode and ns.ZoneSafe and zoneOf[map] and not ns.ZoneSafe(zoneOf[map], R.level) or false
+                out[#out + 1] = { map = map, val = val, best = best.sp, mobs = top, unsafe = unsafe }
             end
         end
     end
-    table.sort(out, function(a, b) return a.val > b.val end)
+    table.sort(out, function(a, b)
+        if a.unsafe ~= b.unsafe then return not a.unsafe end
+        return a.val > b.val
+    end)
     return out
 end
 

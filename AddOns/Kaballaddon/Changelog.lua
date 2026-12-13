@@ -6,6 +6,12 @@ K.modules.kaballaddon.changelog = {
     {
         v = "1.12.0", d = "2026-12-13",
         items = {
+            { "N", "Viene con Plan de Vuelo 1.0.0 (nuevo): los puntos de vuelo que te faltan en el mapa, el tiempo de vuelo encima de cada destino al hablar con el maestro de vuelo (medido y compartido con la hermandad) y una cuenta atrás al volar: hasta el destino en grande y hasta la siguiente parada en pequeño. Su página en /kb y /vuelo.",
+                "Comes with Flight Plan 1.0.0 (new): the flight points you're missing on the map, the flight time above each destination at the flight master (measured and shared with the guild) and a countdown while flying: to the destination in big, to the next stop in small. Its page in /kb and /vuelo." },
+            { "M", "Viene con Plan de Oficios 4.9.0: fichas del recuadro cortas y claras; «¿Vendo o espero?» nueva con gráfica de 2 semanas, el día de la semana y el mejor día para vender; al pulsar un botón del plan se elige la receta; el rango Experto de Primeros auxilios, Cocina y Pesca te lleva a quien vende el libro.",
+                "Comes with Profession Plan 4.9.0: short, clear tracker tooltips; new «Sell or wait?» with a 2-week chart, the day of the week and the best day to sell; clicking a plan button selects the recipe; Expert First Aid, Cooking and Fishing take you to whoever sells the book." },
+            { "M", "Viene con Plan de Misiones 1.11.1 y Plan de Mazmorra 1.9.1: su página en /kb, más limpia (Rol y Lore Accurate se cambian dentro de cada plan).",
+                "Comes with Quest Plan 1.11.1 and Dungeon Plan 1.9.1: a cleaner page in /kb (Role and Lore Accurate are changed inside each plan)." },
             { "N", "Sitio para Plan de Vuelo (carpeta Kaballaddon_Vuelo): su página en /kb vuelo, con su nombre en los dos idiomas.",
                 "Room for Flight Plan (Kaballaddon_Vuelo folder): its page in /kb vuelo, with its name in both languages." },
         },

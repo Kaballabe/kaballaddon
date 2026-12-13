@@ -6,8 +6,8 @@ local D = ns.Data
 ---------------------------------------------------------------------------
 -- Al pasar el ratón por una pieza que te puedes poner (bolsas, botín, vendedor, recompensas de misión,
 -- enlaces del chat): abajo del todo, "Plan de Equipo: +12%", cuánto mejora o empeora lo que llevas en ese
--- hueco según los puntos de Plan de Misiones (los mismos que "puntos X · equipado Y"). No en lo que llevas
--- puesto ni en la ventana de Plan de Equipo (ya lo dicen).
+-- hueco según las stats que cuentan para tu clase y rol (E.CompareInfo, el mismo % que la ventana). No en lo
+-- que llevas puesto ni en la ventana de Plan de Equipo (ya lo dicen).
 ---------------------------------------------------------------------------
 local COLOR = { up = "40ff40", same = "ff9933", down = "ff4040" }
 
@@ -16,22 +16,6 @@ local function ItemId(link)
 end
 
 local function PlayerClass() return select(2, UnitClass("player")) end
-
--- Lo que llevas en el hueco con el que se compara: el peor de los dos anillos; con un arma a dos manos
--- solo la mano derecha. nil si ese hueco no cuenta (abalorios, mano izquierda con arma a dos manos).
-local function SlotEntryFor(equipLoc)
-    local slots = D.INV_SLOTS and D.INV_SLOTS[equipLoc]
-    if not (slots and E.byInv) then return nil end
-    local pick
-    for _, inv in ipairs(slots) do
-        local e = E.byInv[inv]
-        if e and not e.pending and not (e.empty and e.skip) then
-            local v = e.empty and 0 or (e.value or 0)
-            if not pick or v < (pick.empty and 0 or (pick.value or 0)) then pick = e end
-        end
-    end
-    return pick
-end
 
 local function IsEquipped(link)
     local id = ItemId(link)
@@ -42,31 +26,22 @@ local function IsEquipped(link)
     return false
 end
 
--- Compara con los mismos puntos que Plan de Misiones ("puntos X · equipado Y"): stats de la pieza por lo
--- que vale cada una para tu clase y rol, contra lo que llevas en ese hueco (el peor de los dos anillos...).
--- kind ("up" | "same" | "down"), diferencia en %, hueco, nivel que pide. nil si no se puede comparar.
+-- Compara con lo que llevas (E.CompareInfo: los puntos de Plan de Misiones). kind ("up" | "same" | "down"),
+-- diferencia en %, hueco, nivel que pide. nil si no se puede comparar.
 function E.CompareLink(link)
     local id = ItemId(link)
-    if not id or not ns.GetItem or not ns.Score or not ns.EquippedScore then return nil end
+    if not id or not ns.GetItem or not ns.EquippedScore then return nil end
     local ok, info = pcall(ns.GetItem, id)
     if not ok or not info then return nil end
     local loc = info.equipLoc
     if not loc or loc == "" or not (D.INV_SLOTS and D.INV_SLOTS[loc]) then return nil end
     local level = UnitLevel("player") or 1
-    local classFile = PlayerClass()
-    if not ns.CanUse(classFile, info, level, "ANY") then return nil end
+    if not ns.CanUse(PlayerClass(), info, level, "ANY") then return nil end
     E.Evaluate() -- 15 huecos: barato, y así sabemos qué huecos no cuentan (abalorios bajos, mano izquierda con 2 manos)
-    local e = SlotEntryFor(loc)
+    local e = E.SlotEntryFor(loc)
     if not e then return nil end
-    local selected = E.Stats(classFile)
-    local score = ns.Score(ns.ReadStats(link) or info.stats, classFile, selected)
-    if not score then return nil end
-    local equipped = ns.EquippedScore(loc, classFile, selected) or 0
-    local kind = (score > equipped and "up") or (score < equipped and "down") or "same"
-    local diff
-    if equipped > 0 then diff = math.floor((score / equipped - 1) * 100 + 0.5)
-    elseif score > 0 then diff = 100
-    else diff = 0 end
+    local kind, diff = E.CompareInfo({ id = id, link = link, equipLoc = loc, stats = info.stats })
+    if not kind then return nil end
     return kind, diff, e, info.reqLevel
 end
 

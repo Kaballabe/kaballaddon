@@ -86,6 +86,10 @@ K.RegisterModule({
         {
             v = "1.7.0", d = "2026-12-13",
             items = {
+                { "M", "El % de cada mejora en la ventana es ahora el mismo que sale al pasar el ratón: cuánto mejora lo que llevas según las stats que cuentan para tu clase y rol (antes era por nivel de objeto).",
+                    "Each upgrade's % in the window is now the same one shown on hover: how much it improves what you wear by the stats that count for your class and role (it used to go by item level)." },
+                { "A", "A paladines y chamanes ya no les ofrece orbes ni libros para la mano izquierda salvo que su rol sea sanador o lanzador: con rol de tanque, melé o subiendo nivel salen escudos y armas.",
+                    "Paladins and shamans are no longer offered orbs or books for the off hand unless their role is healer or caster: as tank, melee or levelling you get shields and weapons." },
                 { "M", "Plan de Equipo es ahora quien decide si una pieza te mejora: la marca «MEJORA» de Plan de Misiones y Plan de Mazmorra, «Solo mejoras sobre lo que llevo» y el consejo de tiradas de botín salen de aquí. Sin Plan de Equipo instalado no aparecen.",
                     "Gear Plan now decides whether a piece is an upgrade: the «UPGRADE» mark in Quest Plan and Dungeon Plan, «Only upgrades over what I wear» and the loot roll advice come from here. Without Gear Plan installed they don't show." },
                 { "A", "El «Plan de Equipo: +X%» al pasar el ratón por una pieza ahora usa los mismos puntos que Plan de Misiones («puntos X · equipado Y»): ya no dice que mejora una pieza que Plan de Misiones da por peor, ni al revés. Cuenta las stats que tienes marcadas para tu clase y rol.",

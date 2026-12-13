@@ -71,8 +71,7 @@ K.RegisterModule({
             { text = T("Abrir Plan de Mazmorra", "Open Dungeon Plan"), func = function() OpenDungeons() end },
             { text = T("Tutorial de Plan de Mazmorra", "Dungeon Plan tutorial"), func = function() ns.ShowDungeonTutorial(1) end },
         }
-        list[#list + 1] = { text = "Lore Accurate: " .. YesNo(ns.LoreOn()), keepOpen = true,
-            func = function() ns.SetLore(not ns.LoreOn()) end, tip = L.LORE_TT }
+        -- Lore Accurate se elige dentro del plan (ya no va aquí)
         list[#list + 1] = { text = T("Consejo en tiradas: ", "Roll advice: ") .. YesNo(h.enabled), keepOpen = true,
             func = function()
                 Helper().enabled = not Helper().enabled
@@ -95,6 +94,13 @@ K.RegisterModule({
         return { { text = T("Plan de Mazmorra", "Dungeon Plan"), func = function() OpenDungeons() end } }
     end,
     changelog = {
+        {
+            v = "1.9.1", d = "2026-12-13",
+            items = {
+                { "M", "Su página de Kaballaddon es más corta: Lore Accurate ya no está ahí, se elige dentro de Plan de Mazmorra.",
+                    "Its Kaballaddon page is shorter: Lore Accurate is no longer there, you pick it inside Dungeon Plan." },
+            },
+        },
         {
             v = "1.9.0", d = "2026-12-12",
             items = {

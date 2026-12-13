@@ -111,6 +111,21 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.9.0", d = "2026-12-13",
+            items = {
+                { "A", "Rango Experto de Primeros auxilios, Cocina y Pesca: el libro de instructor y el aviso de tope ya no te mandan a tu instructor (no lo enseña), sino a quien vende el libro, y en su sitio de verdad (Deneb Walker en Stromgarde, Tierras Altas de Arathi).",
+                    "Expert First Aid, Cooking and Fishing: the trainer book and the cap warning no longer send you to your trainer (who can't teach it) but to whoever sells the book, at their real spot (Deneb Walker in Stromgarde, Arathi Highlands)." },
+                { "M", "«¿Vendo o espero?» nueva: con la moneda del Plan de Oficios, filas más claras con una barrita del color del consejo y una gráfica de líneas del precio de las 2 últimas semanas con el día de la semana y el mejor día para vender (pincha un objeto para ver la suya). La lista se desplaza con la rueda del ratón y la ventana se estira por la esquina.",
+                    "New «Sell or wait?»: with the Profession Plan coin, clearer rows with a bar in the advice colour and a line chart of the last 2 weeks with the day of the week and the best day to sell (click an item to see its own). The list scrolls with the mouse wheel and the window resizes from the corner." },
+                { "M", "En la subasta, el botón ahora dice «¿Vendo o espero?» con la moneda y abre esa ventana. Mayús+clic escanea; también con «Escanear subasta» dentro de la ventana, que sale en gris si la subasta no está abierta.",
+                    "At the auction house the button now says «Sell or wait?» with the coin and opens that window. Shift+click scans; so does «Scan auction house» inside the window, greyed out when the auction house is closed." },
+                { "M", "Fichas del recuadro nuevas, cortas y fáciles de leer: el icono y el nivel arriba (162 / 225), qué hacer en una línea, los avisos con su icono, los datos clave en dos columnas (Ritmo, Coste, Beneficio...), lo que recoger, vender o te falta en una lista con su icono y su precio, y qué hace cada clic abajo. Fuera lo que ya sabes (nodos conocidos, de dónde salen las medidas...).",
+                    "New tracker tooltips, short and easy to read: icon and level at the top (162 / 225), what to do in one line, warnings with their icon, key facts in two columns (Pace, Cost, Profit...), what to gather, sell or what you're missing as a list with icons and prices, and what each click does at the bottom. Gone is what you already know (known nodes, where measurements come from...)." },
+                { "A", "Al pulsar una profesión del recuadro (o su tarjeta) ya se elige la receta aconsejada: antes solo se abría la ventana. Si la profesión ya estaba abierta, ya no se cierra: elige la receta. También en Encantamiento.",
+                    "Clicking a profession in the tracker (or its card) now selects the suggested recipe: before, it only opened the window. If the profession was already open, it no longer closes: it selects the recipe. Enchanting too." },
+            },
+        },
+        {
             v = "4.8.0", d = "2026-12-12",
             items = {
                 { "N", "Recolección por HORA: el plan ya no cuenta como si todos los nodos estuvieran siempre ahí. Mide lo que recoges de verdad en cada zona (minutos recogiendo y nodos de cada tipo) y elige la zona por oro por hora o puntos por hora. Así, 15 nodos de Invernalia que siempre hay le ganan a 5 de Gromsanguina que casi nunca salen, aunque cada una valga más.",

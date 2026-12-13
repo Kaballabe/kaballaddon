@@ -31,6 +31,7 @@ MODULES = {
     "Kaballaddon": ("Core.lua", "K.VERSION", "Changelog.lua", "KABALLADDON"),
     "Kaballaddon_Oficios": ("Core.lua", "ns.VERSION", "Module.lua", "Plan de Oficios"),
     "Kaballaddon_Encargos": ("Core.lua", "ns.VERSION", "Module.lua", "Plan de Encargos"),
+    "Kaballaddon_Vuelo": ("Core.lua", "ns.VERSION", "Module.lua", "Plan de Vuelo"),
     "PlanDeMisiones": ("Core.lua", "ns.VERSION", "Kaballaddon.lua", "Plan de Misiones"),
     "PlanDeMazmorra": ("Mazmorra.lua", "ns.DUNGEON_VERSION", "Kaballaddon.lua", "Plan de Mazmorra"),
     "PlanDeEquipo": ("Equipo.lua", "ns.EQUIPO_VERSION", "Kaballaddon.lua", "Plan de Equipo"),

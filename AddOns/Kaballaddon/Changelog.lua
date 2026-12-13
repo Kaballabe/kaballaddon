@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.12.0", d = "2026-12-13",
+        items = {
+            { "N", "Sitio para Plan de Vuelo (carpeta Kaballaddon_Vuelo): su página en /kb vuelo, con su nombre en los dos idiomas.",
+                "Room for Flight Plan (Kaballaddon_Vuelo folder): its page in /kb vuelo, with its name in both languages." },
+        },
+    },
+    {
         v = "1.11.0", d = "2026-12-12",
         items = {
             { "N", "Viene con Plan de Oficios 4.8.0: la recolección se elige por HORA. Mide cuántos nodos se recogen de verdad en cada zona (tú y la hermandad) y elige por oro por hora o puntos por hora, en vez de suponer que todos los nodos están siempre ahí.",

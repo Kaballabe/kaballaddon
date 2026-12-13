@@ -600,13 +600,192 @@ local function SpellToOpen(line)
     return (ns.ProfSpellName and ns.ProfSpellName(line)) or ns.ProfName(line)
 end
 
+---------------------------------------------------------------------------
+-- Fichas con estructura (en vez de un bloque de texto):
+--   cabecera  icono + nombre ............ nivel a la derecha
+--   avisos    lo que pide atención, arriba y con el icono de aviso
+--   datos     «Zona», «Ritmo», «Cebo»...: etiqueta a la izquierda y valor a la derecha si cabe,
+--             como las estadísticas de un objeto
+--   texto     las explicaciones, en su orden
+--   notas     lo secundario (en gris), al final
+--   clics     «Clic: ...» con «Clic» en dorado, como los botones del minimapa de los planes
+-- Los textos son los mismos de siempre (e.lines): solo cambia cómo se ordenan y se pintan.
+---------------------------------------------------------------------------
+local TIP_WARN = { ff7040 = true, ffa040 = true, ff4040 = true, ff9040 = true, ff9933 = true, ff6060 = true }
+local TIP_NOTE = { ["999999"] = true, aaaaaa = true, ["9d9d9d"] = true, ["808080"] = true, ["888888"] = true, b0b0b0 = true }
+local TIP_ALERT = "|TInterface\\DialogFrame\\UI-Dialog-Icon-AlertNew:14:14:0:0|t "
+local TIP_MIN_W = 260
+
+local function Plain(s)
+    return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "  "):gsub("|H.-|h(.-)|h", "%1"))
+end
+
+-- Qué es cada línea: "warn", "note", "text" o "kv" (con etiqueta, valor y color de la etiqueta)
+local function TipKind(l)
+    local code = l:match("^|cff(%x%x%x%x%x%x)")
+    code = code and code:lower()
+    local label, value = l:match("^|cff%x%x%x%x%x%x([^|]-):|r%s*(.+)$")
+    if code and TIP_WARN[code] then return "warn" end
+    if label and #label <= 24 then return "kv", label, value, code end
+    if code and TIP_NOTE[code] then return "note" end
+    -- "Cebo: Shiny Bauble (+25...)", "Recoge: ...": etiqueta corta sin color
+    local pl, pv = l:match("^([^:|%.%(]+):%s+(.+)$")
+    if pl and #pl <= 18 and select(2, pl:gsub("%s", "")) <= 2 then return "kv", pl, pv, nil end
+    return "text"
+end
+
+local function Rgb(code)
+    if not code then return 1, 0.82, 0 end
+    return tonumber(code:sub(1, 2), 16) / 255, tonumber(code:sub(3, 4), 16) / 255, tonumber(code:sub(5, 6), 16) / 255
+end
+
+-- "Clic: flecha · Mayús+clic: rehacer" -> una línea por clic, con el clic en dorado
+local function TipClicks(tt, text)
+    if not text or text == "" then return end
+    for part in (text:gsub(" · ", "\n") .. "\n"):gmatch("(.-)\n") do
+        local k, v = part:match("^([^:]+):%s*(.*)$")
+        if k then tt:AddLine("|cffffd100" .. k .. "|r: " .. v, 1, 1, 1, true)
+        elseif part ~= "" then tt:AddLine(part, 1, 1, 1, true) end
+    end
+end
+
+-- spec = { icon, title, right (texto a la derecha del título), lines = {...}, clicks = "Clic: ..." }
+function ns.RichTooltip(owner, anchor, spec)
+    local tt = GameTooltip
+    tt:SetOwner(owner, anchor or "ANCHOR_LEFT")
+    if tt.SetMinimumWidth then tt:SetMinimumWidth(TIP_MIN_W); tt.kbMinW = true end
+    local head = (spec.icon and ("|T" .. spec.icon .. ":16:16:0:0:64:64:5:59:5:59|t ") or "") .. (spec.title or "")
+    if spec.right then tt:AddDoubleLine(head, spec.right, 1, 0.82, 0, 1, 1, 1) else tt:AddLine(head, 1, 0.82, 0) end
+    local warns, body, notes = {}, {}, {}
+    for _, l in ipairs(spec.lines or {}) do
+        local kind = TipKind(l)
+        if kind == "warn" then warns[#warns + 1] = l
+        elseif kind == "note" then notes[#notes + 1] = l
+        else body[#body + 1] = l end
+    end
+    if spec.sub and spec.sub ~= "" then tt:AddLine(spec.sub, 1, 1, 1, true) end
+    for _, l in ipairs(warns) do tt:AddLine(TIP_ALERT .. l, 1, 0.55, 0.25, true) end
+    if #body > 0 then
+        tt:AddLine(" ")
+        for _, l in ipairs(body) do
+            local kind, label, value, code = TipKind(l)
+            if kind == "kv" then
+                local lr, lg, lb = Rgb(code)
+                -- "Mil Agujas (para Pesca 125-225)": lo principal a la derecha y el paréntesis debajo, en gris
+                local main, detail = value:match("^(.-)%s+%((.+)%)%.?$")
+                if not (main and main ~= "" and #Plain(main) <= 26) then main, detail = value, nil end
+                if #Plain(main) <= 26 and #label <= 14 then
+                    tt:AddDoubleLine(label, main, lr, lg, lb, 1, 1, 1)
+                    if detail then tt:AddLine("   " .. detail, 0.6, 0.6, 0.6, true) end
+                else
+                    tt:AddLine(("|cff%s%s:|r %s"):format(code or "ffd100", label, value), 1, 1, 1, true)
+                end
+            else
+                tt:AddLine(l, 0.9, 0.9, 0.9, true)
+            end
+        end
+    end
+    if #notes > 0 then
+        tt:AddLine(" ")
+        for _, l in ipairs(notes) do tt:AddLine(l, 0.6, 0.6, 0.6, true) end
+    end
+    if spec.clicks then
+        tt:AddLine(" ")
+        TipClicks(tt, spec.clicks)
+    end
+    tt:Show()
+end
+
+-- la línea agrandada vuelve a su tamaño en cuanto la ficha se cierra o se usa para otra cosa
+function ns.TipRestoreFont(tt)
+    local b = tt.kbBigLine
+    if b then
+        tt.kbBigLine = nil
+        pcall(b[1].SetFont, b[1], b[2], b[3], b[4])
+    end
+end
+if GameTooltip and GameTooltip.HookScript then
+    GameTooltip:HookScript("OnHide", function(tt)
+        if tt.kbMinW and tt.SetMinimumWidth then tt:SetMinimumWidth(0); tt.kbMinW = nil end
+        ns.TipRestoreFont(tt)
+    end)
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipCleared", function(tt) ns.TipRestoreFont(tt) end)
+end
+
+-- Ficha estructurada de una línea del plan (e.tip, Plan.lua):
+--   [icono] Pesca ........................ 162 / 225
+--   Pesca en Mil Agujas                      ← qué hacer
+--   ⚠ Zona de nivel 30-40 (eres 25)          ← avisos
+--
+--   Zona ................. Mil Agujas  Pesca 125-225
+--   Cebo .................. Shiny Bauble  +25
+--
+--   Te falta ........................... ~12s
+--      [i] 2× Raw Rockscale Cod ............ 6c
+--          sale al pescar en ...
+--
+--   Clic: flecha
+local IND, IND2 = "   ", "       "
+local function TipCard(owner, anchor, spec, tip)
+    local tt = GameTooltip
+    tt:SetOwner(owner, anchor or "ANCHOR_LEFT")
+    ns.TipRestoreFont(tt)
+    if tt.SetMinimumWidth then tt:SetMinimumWidth(TIP_MIN_W); tt.kbMinW = true end
+    local head = (spec.icon and ("|T" .. spec.icon .. ":16:16:0:0:64:64:5:59:5:59|t ") or "") .. (spec.title or "")
+    if spec.right then tt:AddDoubleLine(head, spec.right, 1, 0.82, 0, 1, 1, 1) else tt:AddLine(head, 1, 0.82, 0) end
+    if tip.act and tip.act ~= "" then
+        tt:AddLine(tip.act, 1, 1, 1, true)
+        -- al fabricar, la orden («Haz ...») en letra más grande
+        if tip.big then
+            local fs = tt.NumLines and _G["GameTooltipTextLeft" .. tt:NumLines()]
+            if fs and fs.GetFont then
+                local font, size, flags = fs:GetFont()
+                tt.kbBigLine = { fs, font, size, flags }
+                fs:SetFont(font, (size or 12) + 3, flags)
+            end
+        end
+    end
+    for _, w in ipairs(tip.warn or {}) do tt:AddLine(TIP_ALERT .. w, 1, 0.5, 0.25, true) end
+    if #(tip.facts or {}) > 0 then
+        tt:AddLine(" ")
+        for _, f in ipairs(tip.facts) do
+            local label, value, dim = f[1], f[2] or "", f[3]
+            local right = value .. (dim and ("  |cff999999" .. dim .. "|r") or "")
+            if #Plain(right) + #label <= 40 then
+                tt:AddDoubleLine(label, right, 1, 0.82, 0, 1, 1, 1)
+            else
+                -- no cabe en una línea: la etiqueta y, debajo y metido, el valor
+                tt:AddLine(label, 1, 0.82, 0)
+                tt:AddLine(IND .. right, 1, 1, 1, true)
+            end
+        end
+    end
+    for _, l in ipairs(tip.lists or {}) do
+        if #l.items > 0 then
+            tt:AddLine(" ")
+            local r, g, b = Rgb(l.color)
+            if l.right then tt:AddDoubleLine(l.title, l.right, r, g, b, 1, 1, 1) else tt:AddLine(l.title, r, g, b) end
+            for _, it in ipairs(l.items) do
+                local left = IND .. (it.icon and ("|T" .. it.icon .. ":14:14:0:0:64:64:5:59:5:59|t ") or "") .. it.text
+                if it.right then tt:AddDoubleLine(left, it.right, 1, 1, 1, 0.85, 0.85, 0.85) else tt:AddLine(left, 1, 1, 1) end
+                if it.sub then tt:AddLine(IND2 .. it.sub, 0.6, 0.6, 0.6, true) end
+            end
+        end
+    end
+    if tip.hint then
+        tt:AddLine(" ")
+        tt:AddLine(tip.hint, 0.6, 0.6, 0.6, true)
+    end
+    if spec.clicks then
+        tt:AddLine(" ")
+        TipClicks(tt, spec.clicks)
+    end
+    tt:Show()
+end
+
 local function RowTooltip(row)
     local e = row.entry
     if not e then return end
-    GameTooltip:SetOwner(row, "ANCHOR_LEFT")
-    GameTooltip:AddLine(e.title or e.name or "", 1, 0.82, 0)
-    for _, l in ipairs(e.lines or {}) do GameTooltip:AddLine(l, 1, 1, 1, true) end
-    GameTooltip:AddLine(" ")
     local click
     if e.kind == "gold" then click = ns.L("Clic: ¿vendo o espero?")
     elseif e.action == "open" then
@@ -614,9 +793,28 @@ local function RowTooltip(row)
         if e.find then click = click .. "\n" .. (ns.L("Mayús+clic: buscar %s en el mapa")):format(e.find.name) end
     elseif e.action == "route" then click = ns.L("Clic: flecha al siguiente nodo · Mayús+clic: rehacer la ruta")
     elseif e.target then click = ns.L("Clic: flecha") end
-    if click then GameTooltip:AddLine(click, 0.6, 0.8, 1) end
-    GameTooltip:Show()
+    local spec = { icon = e.icon, lines = e.lines, clicks = click }
+    if e.tip then
+        spec.title = e.name or e.title or ""
+        if e.rank and e.max then
+            spec.right = (e.alert and "|cffff9040%d|r" or "|cffffffff%d|r"):format(e.rank) .. ("|cff999999 / %d|r"):format(e.max)
+        else
+            spec.right = e.tip.right
+        end
+        TipCard(row, "ANCHOR_LEFT", spec, e.tip)
+        return
+    end
+    if e.rank and e.max and e.name then
+        -- «Pesca ........ 151 / 225»: el nivel a la derecha (naranja si toca entrenar)
+        spec.title = e.name
+        spec.right = (e.alert and "|cffff9040%d|r" or "|cffffffff%d|r"):format(e.rank) .. ("|cff999999 / %d|r"):format(e.max)
+    else
+        spec.title = e.title or e.name or ""
+    end
+    ns.RichTooltip(row, "ANCHOR_LEFT", spec)
 end
+
+ns.RowTooltip = RowTooltip   -- para el simulador (tools/simulador)
 
 local function RowClick(row, button)
     local e = row.entry
@@ -624,7 +822,8 @@ local function RowClick(row, button)
     if button == "RightButton" then return end -- las opciones van en la tuerca de la cabecera
     if e.kind == "gold" then ns.ToggleVentas(); return end
     if e.action == "open" then
-        ns.pendingSelect = e.select
+        -- si ya estaba abierta, la receta ya se eligió en PreClick (ns.HookOpenSelect)
+        if row.kbKeepType == nil then ns.pendingSelect = e.select end
         if not SpellToOpen(e.line) then ns.Print(ns.L("abre la profesión desde tu libro de hechizos.")) end
         if IsShiftKeyDown() then
             if e.find then
@@ -768,6 +967,7 @@ local function BuildTracker()
             if down then return end
             ns.Safe("clic", RowClick, self, button)
         end)
+        ns.HookOpenSelect(row)
         row:SetScript("OnEnter", function(self) ns.Safe("detalle", RowTooltip, self) end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
         row:Hide()
@@ -858,7 +1058,12 @@ local function PaintTracker()
             row.icon:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
             local head = e.kind == "gold" and e.title or ("%s %d"):format(e.name, e.rank or 0)
             local color = e.alert and "|cffff8040" or "|cffffffff"
-            row.text:SetText(color .. head .. "|r |cffaaaaaa·|r " .. (e.short or ""))
+            -- el oro solo enseña el dinero: lo que vender está en su ficha y en ¿Vendo o espero?
+            if e.kind == "gold" then
+                row.text:SetText(color .. head .. "|r")
+            else
+                row.text:SetText(color .. head .. "|r |cffaaaaaa·|r " .. (e.short or ""))
+            end
             if not combat then
                 local spell = e.action == "open" and SpellToOpen(e.line)
                 row:SetAttribute("type1", spell and "spell" or nil)
@@ -1108,8 +1313,9 @@ local function OpenButton(i)
     b:RegisterForClicks("AnyUp", "AnyDown")
     b:SetAttribute("useOnKeyDown", false)
     b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    ns.HookOpenSelect(b)
     b:HookScript("OnClick", function(self, _, down)
-        if down then return end
+        if down or self.kbKeepType ~= nil then return end
         local e = self.entry
         if e then ns.pendingSelect = e.select end
     end)
@@ -1303,11 +1509,8 @@ local function NewCard(parent)
     c.find:SetScript("OnEnter", function(self)
         local info = c.entry and c.entry.line and ns.NextRankInfo(c.entry.line)
         if not info then return end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(info.head, 1, 0.82, 0)
-        for _, l in ipairs(info.lines) do GameTooltip:AddLine(l, 1, 1, 1, true) end
-        if info.pt then GameTooltip:AddLine(ns.L("Clic: flecha y mapa"), 0.6, 0.8, 1) end
-        GameTooltip:Show()
+        ns.RichTooltip(self, "ANCHOR_RIGHT", { title = info.head, lines = info.lines,
+            clicks = info.pt and ns.L("Clic: flecha y mapa") or nil })
     end)
     c.find:SetScript("OnLeave", function() GameTooltip:Hide() end)
     c.now = Text(c, 12)
@@ -1880,65 +2083,472 @@ function ns.ToggleOptions() ns.ShowWindow("opciones", true) end
 -- ¿Vendo o espero?
 ---------------------------------------------------------------------------
 local ventas
-local VROWS = 16
+local MAXROWS = 40
+local ROW_H = 20
+local VW = 560
+local VH, VH_MIN, VH_MAX = 520, 340, 940
+local COIN = "Interface\\Icons\\INV_Misc_Coin_01"
+local CHART_DAYS = 14
 local ORDER = { de = 0, sell = 1, some = 2, ok = 3, wait = 4, old = 5, learn = 6, none = 7 }
+-- columnas: x dentro de la fila
+local COL = { name = 26, bags = 214, now = 262, normal = 336, advice = 410 }
+local ROW_W = VW - 24 - 14        -- deja sitio a la barra de desplazamiento
+
+local function Hex(code)
+    code = code or "ffffff"
+    return tonumber(code:sub(1, 2), 16) / 255, tonumber(code:sub(3, 4), 16) / 255, tonumber(code:sub(5, 6), 16) / 255
+end
+
+local function Strip(parent, a)
+    local t = parent:CreateTexture(nil, "BORDER")
+    t:SetColorTexture(1, 1, 1, a or 0.04)
+    return t
+end
+
+-- días de la semana (date("%w"): 0 = domingo)
+local WD_SHORT = { "do", "lu", "ma", "mi", "ju", "vi", "sá" }
+local WD_LONG = { "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado" }
+local function Weekday(day) return tonumber(date("%w", day * ns.DAY + 43200)) + 1 end
+
+---------------------------------------------------------------------------
+-- Gráfica de líneas: el precio más bajo de cada día de las 2 últimas semanas, con el día de la semana
+---------------------------------------------------------------------------
+local CHART_H = 104
+local function BuildChart(parent)
+    local c = CreateFrame("Frame", nil, parent)
+    c:SetSize(VW - 24, CHART_H)
+    c.bg = Strip(c, 0.035); c.bg:SetAllPoints()
+    c.title = Text(c, 12, 1, 0.82, 0)
+    c.title:SetPoint("TOPLEFT", 8, -6)
+    c.legend = Text(c, 10, 0.6, 0.6, 0.6)
+    c.legend:SetPoint("TOPRIGHT", -8, -8)
+    c.legend:SetJustifyH("RIGHT")
+    c.plotL, c.plotB, c.plotW, c.plotH = 50, 22, VW - 24 - 50 - 10, 52
+    c.yTop = Text(c, 10, 0.6, 0.6, 0.6); c.yTop:SetJustifyH("RIGHT"); c.yTop:SetWidth(42)
+    c.yTop:SetPoint("TOPRIGHT", c, "BOTTOMLEFT", c.plotL - 6, c.plotB + c.plotH + 5)
+    c.yBot = Text(c, 10, 0.6, 0.6, 0.6); c.yBot:SetJustifyH("RIGHT"); c.yBot:SetWidth(42)
+    c.yBot:SetPoint("BOTTOMRIGHT", c, "BOTTOMLEFT", c.plotL - 6, c.plotB - 4)
+    c.base = c:CreateTexture(nil, "ARTWORK")
+    c.base:SetColorTexture(1, 1, 1, 0.15)
+    c.base:SetPoint("BOTTOMLEFT", c.plotL, c.plotB)
+    c.base:SetSize(c.plotW, 1)
+    c.norm = c:CreateTexture(nil, "ARTWORK")
+    c.norm:SetColorTexture(1, 1, 1, 0.35)
+    c.norm:SetSize(c.plotW, 1)
+    c.normText = Text(c, 10, 0.75, 0.75, 0.75)
+    c.lines = {}
+    c.days = {}
+    local slot = c.plotW / CHART_DAYS
+    c.slot = slot
+    for i = 1, CHART_DAYS do
+        local hit = CreateFrame("Frame", nil, c)
+        hit:SetSize(slot, c.plotH + 18)
+        hit:SetPoint("BOTTOMLEFT", c.plotL + (i - 1) * slot, c.plotB - 18)
+        hit:EnableMouse(true)
+        hit.col = hit:CreateTexture(nil, "BACKGROUND", nil, 3)   -- columna al pasar el ratón / fin de semana
+        hit.col:SetPoint("BOTTOMLEFT", 0, 18)
+        hit.col:SetSize(slot, c.plotH)
+        hit.col:SetColorTexture(1, 1, 1, 0.06)
+        hit.col:Hide()
+        hit.dot = c:CreateTexture(nil, "OVERLAY")
+        hit.wd = Text(c, 10, 0.6, 0.6, 0.6)
+        hit.wd:SetPoint("TOP", hit, "BOTTOM", 0, 15)
+        hit.wd:SetJustifyH("CENTER")
+        hit:SetScript("OnEnter", function(self)
+            if not self.day then return end
+            self.col:Show()
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            local name = ns.L(WD_LONG[Weekday(self.day)])
+            GameTooltip:AddLine(self.isToday and (ns.L("Hoy") .. ", " .. name)
+                or (name .. " " .. date("%d/%m", self.day * ns.DAY + 43200)), 1, 0.82, 0)
+            if self.price then
+                GameTooltip:AddLine(ns.Money(self.price), 1, 1, 1)
+            else
+                GameTooltip:AddLine(ns.L("Sin datos ese día"), 0.6, 0.6, 0.6)
+            end
+            GameTooltip:Show()
+        end)
+        hit:SetScript("OnLeave", function(self) self.col:Hide(); GameTooltip:Hide() end)
+        c.days[i] = hit
+    end
+    c.empty = Text(c, 11, 0.6, 0.6, 0.6)
+    c.empty:SetPoint("CENTER", c, "BOTTOMLEFT", c.plotL + c.plotW / 2, c.plotB + c.plotH / 2)
+    c.empty:SetJustifyH("CENTER")
+    c.empty:SetWidth(c.plotW - 20)
+    return c
+end
+
+local function Line(c, i)
+    local l = c.lines[i]
+    if not l and c.CreateLine then
+        l = c:CreateLine(nil, "ARTWORK")
+        if l.SetThickness then l:SetThickness(2) end
+        c.lines[i] = l
+    end
+    return l
+end
+
+local function ClearChart(c, msg)
+    for _, d in ipairs(c.days) do d.dot:Hide(); d.day = nil end
+    for _, l in pairs(c.lines) do l:Hide() end
+    c.yTop:SetText(""); c.yBot:SetText(""); c.norm:Hide(); c.normText:SetText("")
+    c.empty:SetText(msg or "")
+end
+
+local function PaintChart(c, e)
+    local today = math.floor(time() / ns.DAY)
+    local first = today - CHART_DAYS + 1
+    for i, d in ipairs(c.days) do
+        local day = first + i - 1
+        d.wd:SetText(day == today and ns.L("hoy") or ns.L(WD_SHORT[Weekday(day)]))
+        d.wd:SetTextColor(0.6, 0.6, 0.6)
+    end
+    if not e then
+        c.title:SetText(ns.L("Precio de las 2 últimas semanas"))
+        c.legend:SetText("")
+        ClearChart(c, ns.L("Elige un objeto de la lista."))
+        return
+    end
+    local hist = ns.Market().days[e.id] or {}
+    local vals, lo, hi, n = {}, nil, nil, 0
+    for i = 1, CHART_DAYS do
+        local p = hist[first + i - 1]
+        if i == CHART_DAYS and e.info.current and not e.info.approx and not e.info.old and (not p or e.info.current < p) then p = e.info.current end
+        vals[i] = p
+        if p then n = n + 1; lo = math.min(lo or p, p); hi = math.max(hi or p, p) end
+    end
+    local normal = e.info.normal
+    if normal then lo = math.min(lo or normal, normal); hi = math.max(hi or normal, normal) end
+    c.title:SetText("|T" .. ns.ItemIcon(e.id) .. ":14:14:0:0:64:64:5:59:5:59|t " .. ns.ItemName(e.id))
+    if n == 0 then
+        c.legend:SetText("")
+        ClearChart(c, ns.L("Aún no hay precios de estos días: escanea la subasta y vuelve mañana."))
+        return
+    end
+    c.empty:SetText("")
+    -- el día de la semana que mejor se vende (con al menos 5 días de datos y un 3% sobre lo normal)
+    local sum, cnt = {}, {}
+    for i = 1, CHART_DAYS do
+        if vals[i] then
+            local w = Weekday(first + i - 1)
+            sum[w] = (sum[w] or 0) + vals[i]; cnt[w] = (cnt[w] or 0) + 1
+        end
+    end
+    local best, bestAvg
+    for w, s in pairs(sum) do
+        local avg = s / cnt[w]
+        if not bestAvg or avg > bestAvg then best, bestAvg = w, avg end
+    end
+    local ref = normal or ns.Median(vals) or 0
+    if n >= 5 and best and ref > 0 and bestAvg >= ref * 1.03 then
+        c.legend:SetText((ns.L("mejor día para vender: |cff40ff40%s|r")):format(ns.L(WD_LONG[best])))
+        for i, d in ipairs(c.days) do
+            if Weekday(first + i - 1) == best and first + i - 1 ~= today then d.wd:SetTextColor(0.25, 1, 0.25) end
+        end
+    else
+        c.legend:SetText(ns.L("lo más barato de cada día"))
+    end
+    -- escala que no empieza en 0, para que se vean las subidas y bajadas
+    local span = hi - lo
+    if span < hi * 0.1 then span = hi * 0.1 end
+    local bottom = math.max(0, lo - span * 0.25)
+    local top = hi + span * 0.15
+    local function Y(p) return (p - bottom) / (top - bottom) * c.plotH end
+    c.yTop:SetText(ns.Money(top, true)); c.yBot:SetText(ns.Money(bottom, true))
+    local ar, ag, ab = Hex(e.info.color)
+    local prevX, prevY, li = nil, nil, 0
+    for _, l in pairs(c.lines) do l:Hide() end
+    for i, d in ipairs(c.days) do
+        local p = vals[i]
+        d.day, d.price, d.isToday = first + i - 1, p, i == CHART_DAYS
+        if p then
+            local x, y = c.plotL + (i - 0.5) * c.slot, c.plotB + Y(p)
+            d.y = y
+            local size = d.isToday and 8 or 5
+            d.dot:SetSize(size, size)
+            d.dot:ClearAllPoints()
+            d.dot:SetPoint("CENTER", c, "BOTTOMLEFT", x, y)
+            if d.isToday then d.dot:SetColorTexture(ar, ag, ab, 1) else d.dot:SetColorTexture(1, 0.82, 0.2, 1) end
+            d.dot:Show()
+            if prevX then
+                li = li + 1
+                local l = Line(c, li)
+                if l then
+                    l:SetColorTexture(0.83, 0.63, 0.09, 0.9)
+                    l:SetStartPoint("BOTTOMLEFT", c, prevX, prevY)
+                    l:SetEndPoint("BOTTOMLEFT", c, x, y)
+                    l:Show()
+                end
+            end
+            prevX, prevY = x, y
+        else
+            d.dot:Hide(); d.y = nil
+        end
+    end
+    if normal then
+        c.norm:ClearAllPoints()
+        c.norm:SetPoint("BOTTOMLEFT", c.plotL, c.plotB + Y(normal))
+        c.norm:Show()
+        c.normText:ClearAllPoints()
+        c.normText:SetPoint("BOTTOMLEFT", c.norm, "TOPLEFT", 2, 1)
+        c.normText:SetText((ns.L("normal %s")):format(ns.Money(normal, true)))
+    else
+        c.norm:Hide(); c.normText:SetText("")
+    end
+end
+
+---------------------------------------------------------------------------
+-- La ventana
+---------------------------------------------------------------------------
+local PaintRows
+
+local function SelectRow(row)
+    if not row.entry then return end
+    ventas.selected = row.entry.id
+    PaintRows()
+    PaintChart(ventas.chart, row.entry)
+end
+
+local function RowTooltipVentas(self)
+    local e = self.entry
+    if not e then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("|T" .. ns.ItemIcon(e.id) .. ":16:16:0:0:64:64:5:59:5:59|t " .. ns.ItemName(e.id), 1, 1, 1)
+    if e.keep then
+        GameTooltip:AddLine(ns.L("Guárdalo"), 1, 0.63, 0.25)
+        GameTooltip:AddLine(ns.L("Lo usas para subir una profesión."), 0.85, 0.85, 0.85, true)
+    else
+        local r, g, b = Hex(e.info.color)
+        GameTooltip:AddLine(e.info.label, r, g, b)
+        if e.info.detail and e.info.detail ~= "" then GameTooltip:AddLine(e.info.detail, 0.85, 0.85, 0.85, true) end
+    end
+    if e.deText then GameTooltip:AddLine(e.deText, 0.75, 0.75, 0.75, true) end
+    if e.info.t then
+        local from = ns.SourceName(e.info.src)
+        GameTooltip:AddLine((ns.L("Precio de %s.")):format(ns.Ago(e.info.t) .. (from and (" (" .. from .. ")") or "")), 0.6, 0.6, 0.6)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("|cffffd100" .. ns.L("Clic") .. "|r: " .. ns.L("ver su gráfica de precio"), 1, 1, 1)
+    GameTooltip:Show()
+end
+
+local function MakeRow(i)
+    local row = CreateFrame("Button", nil, ventas)
+    row:SetSize(ROW_W, ROW_H)
+    row:SetPoint("TOPLEFT", 12, ventas.rowTop - (i - 1) * ROW_H)
+    row.stripe = Strip(row, i % 2 == 0 and 0.03 or 0)
+    row.stripe:SetAllPoints()
+    row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+    row.hl:SetAllPoints()
+    row.hl:SetColorTexture(1, 1, 1, 0.08)
+    row.sel = row:CreateTexture(nil, "BORDER", nil, 1)
+    row.sel:SetAllPoints()
+    row.sel:SetColorTexture(0.83, 0.63, 0.09, 0.18)
+    row.mark = row:CreateTexture(nil, "ARTWORK")      -- barrita del color del consejo
+    row.mark:SetSize(3, ROW_H - 4)
+    row.mark:SetPoint("LEFT", 2, 0)
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(16, 16)
+    row.icon:SetPoint("LEFT", 8, 0)
+    row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local function Col(x, w, r, g, b)
+        local t = Text(row, 11, r, g, b)
+        t:SetPoint("LEFT", x, 0)
+        t:SetJustifyV("MIDDLE")
+        if w then t:SetWidth(w) end
+        if t.SetWordWrap then t:SetWordWrap(false) end
+        return t
+    end
+    row.name = Col(COL.name, 182)
+    row.bags = Col(COL.bags)
+    row.now = Col(COL.now)
+    row.normal = Col(COL.normal, nil, 0.7, 0.7, 0.7)
+    row.advice = Col(COL.advice, ROW_W - COL.advice - 4)
+    row:SetScript("OnClick", SelectRow)
+    row:SetScript("OnEnter", RowTooltipVentas)
+    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    row:EnableMouseWheel(true)
+    row:SetScript("OnMouseWheel", function(_, delta) ventas:GetScript("OnMouseWheel")(ventas, delta) end)
+    ventas.rows[i] = row
+    return row
+end
+
+-- Cuántas filas caben con el alto que tiene ahora la ventana
+local function VisibleRows()
+    local h = ventas:GetHeight() or VH
+    local bottom = ventas.bottomH or (CHART_H + 50)
+    return math.max(3, math.min(MAXROWS, math.floor((h + ventas.rowTop - bottom - 6) / ROW_H)))
+end
+
+PaintRows = function()
+    local list = ventas.list or {}
+    local vis = VisibleRows()
+    local maxOff = math.max(0, #list - vis)
+    ventas.offset = math.max(0, math.min(ventas.offset or 0, maxOff))
+    for i = 1, math.max(vis, #ventas.rows) do
+        local row = ventas.rows[i] or (i <= vis and MakeRow(i))
+        if row then
+            local e = i <= vis and list[ventas.offset + i]
+            row.entry = e or nil
+            if e then
+                row.icon:SetTexture(ns.ItemIcon(e.id))
+                row.name:SetText((e.keep and "|cffffa040" or "|cffffffff") .. ns.ItemName(e.id) .. "|r")
+                row.bags:SetText(tostring(e.n))
+                row.now:SetText(e.info.current and ((e.info.approx and "~" or "") .. ns.Money(e.info.current, true)) or "-")
+                row.normal:SetText(e.info.normal and ns.Money(e.info.normal, true) or "-")
+                row.mark:SetColorTexture(Hex(e.keep and "ffa040" or e.info.color))
+                row.advice:SetText(e.keep and ("|cffffa040" .. ns.L("Guárdalo") .. "|r")
+                    or ("|cff" .. e.info.color .. e.info.label .. "|r" .. (e.info.old and "|cff999999 *|r" or "")))
+                row.sel:SetShown(e.id == ventas.selected)
+                row:Show()
+            else
+                row:Hide()
+            end
+        end
+    end
+    -- barra de desplazamiento: solo si no cabe todo
+    local sb = ventas.scroll
+    sb:ClearAllPoints()
+    sb:SetPoint("TOPRIGHT", -12, ventas.rowTop)
+    sb:SetHeight(vis * ROW_H)
+    if maxOff > 0 then
+        sb.busy = true
+        sb:SetMinMaxValues(0, maxOff)
+        sb:SetValue(ventas.offset)
+        sb.busy = false
+        sb:Show()
+    else
+        sb:Hide()
+    end
+    if #list == 0 then
+        ventas.empty:SetText(ns.L("No llevas nada con precio de subasta."))
+    else
+        ventas.empty:SetText("")
+    end
+end
+
+local function SaveSize()
+    ventas:StopMovingOrSizing()
+    local h = ventas:GetHeight()
+    if h and h > 0 then ns.char.ventasH = math.floor(h + 0.5) end
+    local point, _, rel, x, y = ventas:GetPoint()
+    ns.char.pos.ventas = { point, rel, x, y }
+    ns.RefreshVentas()
+end
 
 local function BuildVentas()
-    ventas = Panel("KbOficiosVentas", 520, 120)
+    ventas = Panel("KbOficiosVentas", VW, ns.char.ventasH or VH)
     ventas:SetFrameStrata("HIGH")
     Movable(ventas, "ventas")
     ventas:Hide()
     tinsert(UISpecialFrames, "KbOficiosVentas")
-    local title = Text(ventas, 14, 1, 0.82, 0)
-    title:SetPoint("TOPLEFT", 12, -10)
+    -- cabecera: la moneda del Plan de Oficios, el título y, en gris, de cuándo son los precios
+    local icon = ventas:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(22, 22)
+    icon:SetPoint("TOPLEFT", 12, -9)
+    icon:SetTexture(COIN)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local title = Text(ventas, 16, 0.83, 0.63, 0.09)
+    title:SetPoint("LEFT", icon, "RIGHT", 7, 0)
     title:SetText(ns.L("¿Vendo o espero?"))
     ventas.titleText = title
+    ventas.sub = Text(ventas, 11, 0.6, 0.6, 0.6)
+    ventas.sub:SetPoint("LEFT", title, "RIGHT", 8, -1)
     local close = CreateFrame("Button", nil, ventas, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -2, -2)
-    ventas.sub = Text(ventas, 11, 0.75, 0.75, 0.75)
-    ventas.sub:SetPoint("TOPLEFT", 12, -30)
-    ventas.sub:SetWidth(496)
-    for _, c in ipairs({ { ns.L("Objeto"), 12 }, { ns.L("Llevas"), 190 }, { ns.L("Ahora"), 236 }, { "Normal", 306 }, { ns.L("Consejo"), 376 } }) do
-        local h = Text(ventas, 11, 1, 0.82, 0)
-        h:SetPoint("TOPLEFT", c[2], -48)
-        h:SetText(c[1])
+    -- cabecera de columnas
+    local headY = -44
+    for _, c in ipairs({ { ns.L("Objeto"), COL.name }, { ns.L("Llevas"), COL.bags }, { ns.L("Ahora"), COL.now },
+        { "Normal", COL.normal }, { ns.L("Consejo"), COL.advice } }) do
+        local h = Text(ventas, 10, 0.6, 0.6, 0.6)
+        h:SetPoint("TOPLEFT", 12 + c[2], headY)
+        h:SetText(c[1]:upper())
     end
+    local line = ventas:CreateTexture(nil, "ARTWORK")
+    line:SetColorTexture(0.83, 0.63, 0.09, 0.5)
+    line:SetPoint("TOPLEFT", 12, headY - 14)
+    line:SetSize(VW - 24, 1)
+    ventas.rowTop = headY - 18
     ventas.rows = {}
-    for i = 1, VROWS do
-        local row = CreateFrame("Frame", nil, ventas)
-        row:SetSize(496, 17)
-        row:SetPoint("TOPLEFT", 12, -64 - (i - 1) * 18)
-        row:EnableMouse(true)
-        row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(15, 15)
-        row.icon:SetPoint("LEFT")
-        row.name = Text(row, 11); row.name:SetPoint("LEFT", 19, 0); row.name:SetWidth(156)
-        if row.name.SetWordWrap then row.name:SetWordWrap(false) end
-        row.bags = Text(row, 11); row.bags:SetPoint("LEFT", 178, 0)
-        row.now = Text(row, 11); row.now:SetPoint("LEFT", 224, 0)
-        row.normal = Text(row, 11, 0.75, 0.75, 0.75); row.normal:SetPoint("LEFT", 294, 0)
-        row.advice = Text(row, 11); row.advice:SetPoint("LEFT", 364, 0)
-        row:SetScript("OnEnter", function(self)
-            if not self.info then return end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(self.itemName or "")
-            GameTooltip:AddLine("|cff" .. self.info.color .. self.info.label .. "|r: " .. (self.info.detail or ""), 1, 1, 1, true)
-            if self.keep then GameTooltip:AddLine(ns.L("Lo usas para subir una profesión: guárdalo."), 1, 0.6, 0.2, true) end
-            if self.deText then GameTooltip:AddLine(self.deText, 0.8, 0.8, 0.8, true) end
-            if self.info.t then
-                local from = ns.SourceName(self.info.src)
-                GameTooltip:AddLine((ns.L("Precio de %s.")):format(ns.Ago(self.info.t) .. (from and (" (" .. from .. ")") or "")), 0.7, 0.7, 0.7)
-            end
-            GameTooltip:Show()
-        end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        ventas.rows[i] = row
-    end
-    ventas.foot = Text(ventas, 11, 0.85, 0.85, 0.85)
-    ventas.foot:SetWidth(380)
-    ventas.scan = Button(ventas, ns.L("Escanear"), 100)
-    ventas.scan:SetPoint("BOTTOMRIGHT", -12, 10)
+    ventas.offset = 0
+    ventas.empty = Text(ventas, 11, 0.6, 0.6, 0.6)
+    ventas.empty:SetPoint("TOPLEFT", 20, ventas.rowTop - 8)
+    -- desplazamiento: rueda del ratón sobre la lista y una barra fina a la derecha
+    local sb = CreateFrame("Slider", nil, ventas)
+    ventas.scroll = sb
+    sb:SetWidth(10)
+    if sb.SetOrientation then sb:SetOrientation("VERTICAL") end
+    if sb.SetValueStep then sb:SetValueStep(1) end
+    if sb.SetObeyStepOnDrag then sb:SetObeyStepOnDrag(true) end
+    sb.track = sb:CreateTexture(nil, "BACKGROUND")
+    sb.track:SetAllPoints()
+    sb.track:SetColorTexture(1, 1, 1, 0.05)
+    local thumb = sb:CreateTexture(nil, "OVERLAY")
+    thumb:SetColorTexture(0.83, 0.63, 0.09, 0.8)
+    thumb:SetSize(8, 28)
+    if sb.SetThumbTexture then sb:SetThumbTexture(thumb) end
+    sb:SetScript("OnValueChanged", function(self, v)
+        if self.busy then return end
+        local off = math.floor((v or 0) + 0.5)
+        if off ~= ventas.offset then ventas.offset = off; PaintRows() end
+    end)
+    sb:Hide()
+    ventas:EnableMouseWheel(true)
+    ventas:SetScript("OnMouseWheel", function(_, delta)
+        ventas.offset = (ventas.offset or 0) - delta * 3
+        PaintRows()
+    end)
+    ventas.chart = BuildChart(ventas)
+    ventas.foot = Text(ventas, 10, 0.6, 0.6, 0.6)
+    ventas.foot:SetWidth(VW - 24 - 160)
+    ventas.foot:SetJustifyV("BOTTOM")
+    ventas.foot:SetPoint("BOTTOMLEFT", 14, 14)
+    ventas.scan = Button(ventas, ns.L("Escanear subasta"), 140, 24)
+    ventas.scan:SetPoint("BOTTOMRIGHT", -24, 10)
     ventas.scan:SetScript("OnClick", function() ns.StartScan() end)
+    if ventas.scan.SetMotionScriptsWhileDisabled then ventas.scan:SetMotionScriptsWhileDisabled(true) end
+    ventas.scan:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(ns.L("Escanear toda la subasta"), 1, 0.82, 0)
+        GameTooltip:AddLine(ns.L("Tarda unos segundos. Los precios se comparten con tus amigos y tu hermandad."), 1, 1, 1, true)
+        if not ns.AHOpen() then GameTooltip:AddLine(ns.L("Abre la subasta para escanear."), 1, 0.5, 0.25, true) end
+        GameTooltip:Show()
+    end)
+    ventas.scan:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- la esquina de abajo a la derecha estira la ventana hacia abajo (más filas a la vista)
+    if ventas.SetResizable then
+        ventas:SetResizable(true)
+        if ventas.SetResizeBounds then
+            ventas:SetResizeBounds(VW, VH_MIN, VW, VH_MAX)
+        else
+            if ventas.SetMinResize then ventas:SetMinResize(VW, VH_MIN) end
+            if ventas.SetMaxResize then ventas:SetMaxResize(VW, VH_MAX) end
+        end
+        local grip = CreateFrame("Button", nil, ventas)
+        ventas.grip = grip
+        grip:SetSize(16, 16)
+        grip:SetPoint("BOTTOMRIGHT", -3, 3)
+        grip:SetFrameLevel(ventas:GetFrameLevel() + 20)
+        grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+        grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+        grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+        grip:SetScript("OnMouseDown", function(_, button)
+            if button == "LeftButton" and not InCombatLockdown() then ventas:StartSizing("BOTTOMRIGHT") end
+        end)
+        grip:SetScript("OnMouseUp", SaveSize)
+        grip:SetScript("OnDoubleClick", function()
+            ns.char.ventasH = nil
+            ventas:SetHeight(VH)
+            ns.RefreshVentas()
+        end)
+        grip:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+            GameTooltip:AddLine(ns.L("Arrastra para cambiar el tamaño."), 1, 1, 1)
+        end)
+        grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        -- mientras se estira, las filas siguen al tamaño
+        ventas:SetScript("OnSizeChanged", function() if ventas.list then PaintRows() end end)
+    end
     Restore(ventas, "ventas", { "CENTER", UIParent, "CENTER", 280, 0 })
 end
 
@@ -1981,45 +2591,39 @@ function ns.RefreshVentas()
         if oa ~= ob then return oa < ob end
         return a.v > b.v
     end)
-    local anyOld = false
-    for i, row in ipairs(ventas.rows) do
-        local e = list[i]
-        if e then
-            row.info, row.keep, row.deText = e.info, e.keep, e.deText
-            row.itemName = ns.ItemName(e.id)
-            row.icon:SetTexture(ns.ItemIcon(e.id))
-            row.name:SetText((e.keep and "|cffffa040" or "|cffffffff") .. row.itemName .. "|r")
-            row.bags:SetText(tostring(e.n))
-            row.now:SetText(e.info.current and ((e.info.approx and "~" or "") .. ns.Money(e.info.current)) or "-")
-            row.normal:SetText(e.info.normal and ns.Money(e.info.normal) or "-")
-            row.advice:SetText(e.keep and ns.L("|cffffa040Guárdalo|r")
-                or ("|cff" .. e.info.color .. e.info.label .. "|r" .. (e.info.old and "|cff999999 *|r" or "")))
-            if e.info.old and not e.keep then anyOld = true end
-            row:Show()
-        else
-            row:Hide()
-        end
+    ventas.list = list
+    -- el objeto de la gráfica: el que pinchaste o, si ya no lo llevas, el primero
+    local chosen, anyOld = nil, false
+    for _, e in ipairs(list) do
+        if e.id == ventas.selected then chosen = e end
+        if e.info.old and not e.keep then anyOld = true end
     end
-    local shown = math.min(#list, VROWS)
-    local last, who = ns.LastScan()
-    ventas.sub:SetText((ns.L("Último escaneo: %s%s. Pasa el ratón por una fila para ver el porqué.")):format(
-        ns.Ago(last), who and (" (" .. (who == "yo" and ns.L("tuyo") or who) .. ")") or ""))
-    ventas.foot:ClearAllPoints()
-    ventas.foot:SetPoint("TOPLEFT", 12, -(64 + shown * 18 + 6))
-    ventas.foot:SetText(#list == 0 and ns.L("No llevas nada con precio de subasta.")
-        or ((ns.L("Lo que puedes vender ya vale unos |cffffd100%s|r (sin el 5%% de la subasta).\nNo pongas más de 2 o 3 montones del mismo objeto a la vez.")):format(ns.Money(total))
-            .. (anyOld and ("\n" .. ns.L("|cff999999*|r Precio de hace más de 3 días: puede haber cambiado, escanea antes de vender.")) or "")
-            .. (anyDE and ("\n" .. ns.L("|cffc080ffDESENCANTA|r: «Ahora» es lo que suele valer al desencantarlo y «Normal», al venderlo.")) or "")))
+    chosen = chosen or list[1]
+    ventas.selected = chosen and chosen.id
+    -- abajo: notas y botón; encima, la gráfica; lo que queda de alto, para la lista
+    local notes = { ns.L("No pongas más de 2 o 3 montones del mismo objeto a la vez.") }
+    if anyOld then notes[#notes + 1] = ns.L("|cffcccccc*|r precio de hace más de 3 días: escanea antes de vender.") end
+    if anyDE then notes[#notes + 1] = ns.L("|cffc080ffDESENCANTA|r: «Ahora» es lo que da al desencantar; «Normal», al venderlo.") end
+    ventas.foot:SetText(table.concat(notes, "\n"))
+    local footH = math.max(24, ventas.foot:GetStringHeight() or 12)
+    ventas.chart:ClearAllPoints()
+    ventas.chart:SetPoint("BOTTOMLEFT", 12, 14 + footH + 8)
+    ventas.bottomH = 14 + footH + 8 + CHART_H
+    PaintRows()
+    PaintChart(ventas.chart, chosen)
+    local last = ns.LastScan()
+    ventas.sub:SetText((ns.L("precios de %s")):format(ns.Ago(last)))
+    -- el botón de escanear, gris si la subasta no está abierta o ya se está escaneando
     local pct, approx = ns.ScanProgress and ns.ScanProgress()
+    local open = ns.AHOpen() and not ventas.ahClosed
     if pct then
-        ventas.sub:SetText((ns.L("|cffffd100Escaneando la subasta: %s%d%%|r (no cierres la ventana).")):format(approx and "~" or "", pct))
-        ventas.scan:SetText(("%s%d%%"):format(approx and "~" or "", pct))
-        ventas.scan:SetEnabled(false)
+        ventas.sub:SetText((ns.L("|cffffd100escaneando %s%d%%|r · no cierres la subasta")):format(approx and "~" or "", pct))
+        ventas.scan:SetText((ns.L("Escaneando %s%d%%")):format(approx and "~" or "", pct))
+        ventas.scan:Disable()
     else
-        ventas.scan:SetText(ns.L("Escanear"))
-        ventas.scan:SetEnabled(ns.AHOpen())
+        ventas.scan:SetText(ns.L("Escanear subasta"))
+        if open then ventas.scan:Enable() else ventas.scan:Disable() end
     end
-    ventas:SetHeight(64 + shown * 18 + 6 + ventas.foot:GetStringHeight() + 42)
 end
 
 function ns.ToggleVentas()
@@ -2029,33 +2633,40 @@ function ns.ToggleVentas()
 end
 
 ---------------------------------------------------------------------------
--- En la subasta: botón de escanear y consejo de venta
+-- En la subasta: botón del Plan de Oficios que abre ¿Vendo o espero?
 ---------------------------------------------------------------------------
 local scanButton
+local AH_LABEL = "|T" .. COIN .. ":16:16:0:0:64:64:5:59:5:59|t "
 function ns.OnAuctionShow()
     local ah = rawget(_G, "AuctionHouseFrame") or rawget(_G, "AuctionFrame")
     if ah and not scanButton then
-        scanButton = Button(ah, ns.L("Plan: escanear"), 120, 22)
+        scanButton = Button(ah, AH_LABEL .. ns.L("¿Vendo o espero?"), 160, 24)
         scanButton:SetPoint("BOTTOMRIGHT", ah, "TOPRIGHT", -24, 2)
-        scanButton:SetScript("OnClick", function() ns.StartScan() end)
         scanButton:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:AddLine(ns.L("Escanear toda la subasta"), 1, 0.82, 0)
-            GameTooltip:AddLine(ns.L("Tarda unos segundos. Los precios se comparten con tus amigos y tu hermandad."), 1, 1, 1, true)
-            local last = ns.LastScan()
-            GameTooltip:AddLine((ns.L("Último escaneo: %s")):format(ns.Ago(last)), 0.7, 0.7, 0.7)
+            GameTooltip:AddDoubleLine("|T" .. COIN .. ":16:16:0:0:64:64:5:59:5:59|t " .. ns.L("¿Vendo o espero?"), ns.L("Plan de Oficios"), 1, 0.82, 0, 0.6, 0.6, 0.6)
+            GameTooltip:AddLine(ns.L("Qué vender ya y qué guardar de tus bolsas, con la gráfica de precios."), 1, 1, 1, true)
+            GameTooltip:AddLine((ns.L("Precios de %s")):format(ns.Ago(ns.LastScan())), 0.6, 0.6, 0.6)
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("|cffffd100" .. ns.L("Clic") .. "|r: " .. ns.L("abre o cierra la ventana"), 1, 1, 1)
+            GameTooltip:AddLine("|cffffd100" .. ns.L("Mayús+clic") .. "|r: " .. ns.L("escanea la subasta"), 1, 1, 1)
             GameTooltip:Show()
         end)
         scanButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        scanButton:SetScript("OnClick", function()
+            if IsShiftKeyDown() then ns.StartScan() else ns.ToggleVentas() end
+        end)
     end
     if not ventas then BuildVentas() end
+    ventas.ahClosed = nil
     if ah and not ns.char.pos.ventas then
         ventas:ClearAllPoints()
         ventas:SetPoint("TOPLEFT", ah, "TOPRIGHT", 8, 0)
     end
     for id in pairs(ns.SellableBagItems()) do
-        if ns.SellValue(id) and ns.Price(id) then ventas:Show(); ns.RefreshVentas(); break end
+        if ns.SellValue(id) and ns.Price(id) then ventas:Show(); break end
     end
+    ns.RefreshVentas()
 end
 
 -- Mientras se escanea: el % en el botón de la subasta y en ¿Vendo o espero?
@@ -2063,18 +2674,19 @@ function ns.OnScanProgress()
     local pct, approx = ns.ScanProgress()
     if scanButton then
         if pct then
-            scanButton:SetText((ns.L("Escaneando %s%d%%")):format(approx and "~" or "", pct))
-            scanButton:SetEnabled(false)
+            scanButton:SetText(AH_LABEL .. (ns.L("Escaneando %s%d%%")):format(approx and "~" or "", pct))
         else
-            scanButton:SetText(ns.L("Plan: escanear"))
-            scanButton:SetEnabled(true)
+            scanButton:SetText(AH_LABEL .. ns.L("¿Vendo o espero?"))
         end
     end
     if ventas and ventas:IsShown() then ns.RefreshVentas() end
 end
 
+-- Al cerrar la subasta: la ventana se cierra si no la has movido; si sigue abierta, el botón de escanear pasa a gris
 function ns.OnAuctionClosed()
-    if ventas and not ns.char.pos.ventas then ventas:Hide() end
+    if not ventas then return end
+    ventas.ahClosed = true
+    if not ns.char.pos.ventas then ventas:Hide() else ns.RefreshVentas() end
 end
 
 ---------------------------------------------------------------------------
@@ -2091,7 +2703,7 @@ local PAGES = {
     { title = "Mapa: nodos y ruta", body = "Hierbas y menas en el mapa y el minimapa: en color las que puedes recoger. Los |cffff9933puntos posibles|r (más tenues) vienen de la base clásica y pasan a reales cuando alguien recoge allí.\nLa línea amarilla es la vuelta más corta por lo que te interesa. Pasa el ratón por un nodo para ver qué es y qué nivel pide. Filtros: el botón de la caballa en el mapa y en el borde del minimapa (todo, solo lo descubierto, solo lo que puedes recoger...).", img = "map" },
     { title = "Desuello", body = "Con Desuello, el plan te dice de qué nivel son los bichos que te convienen y en qué zona hay más.\nUna |cffffd100huella|r marca dónde salen en grupo (más grande, más bichos). Con el ratón ves el bicho, su nivel, cuántos hay y el Desuello que pide.\nClic en la línea de Desuello del recuadro: flecha al mejor sitio.", img = "skin" },
     { title = "Buscador en el mapa", body = "Arriba a la derecha del mapa grande hay un |cffffd100buscador|r. Escribe una hierba, mena, cuero, tela (paño de lana), material de encantamiento (polvo extraño), \"verdes 25\" o un bicho (sin acentos vale) y elige uno de la lista.\nTe dice en qué zonas hay (clic en una para verla), lo remarca con brillo en el mapa y el minimapa y te pone la flecha al más cercano. Se quita con la X.\nTambién en el chat: /oficios buscar flor de paz.", img = "search" },
-    { title = "Subasta y precios", body = "Trae precios de partida para aconsejar desde el primer día.\nEn la subasta pulsa |cffffd100Plan: escanear|r (o usa Auctionator): los consejos de vender o esperar mejoran con cada escaneo.\nAl abrir la subasta sale |cffffd100¿Vendo o espero?|r con lo que llevas en las bolsas.", img = "auction" },
+    { title = "Subasta y precios", body = "Trae precios de partida para aconsejar desde el primer día.\nAl abrir la subasta sale |cffffd100¿Vendo o espero?|r con lo que llevas en las bolsas y la gráfica de precios de 2 semanas. Pulsa |cffffd100Escanear subasta|r (o usa Auctionator): los consejos mejoran con cada escaneo.", img = "auction" },
     { title = "Hermandad, amigos y layer", body = "Lo que escaneas y recoges se comparte solo con tu hermandad y tus amigos que tengan el addon, y lo suyo te llega a ti, aunque no estéis conectados a la vez.\nEl botón del |cffffd100destello|r pide cambiar de layer (para que vuelvan a salir los nodos): a tus compañeros de la zona les sale una línea para invitarte con un clic.", img = "layer" },
     { title = "Elige cómo empezar", body = "Elige el objetivo y las zonas para este personaje. Lo puedes cambiar cuando quieras.\n\nLo primero: abre una vez la ventana de cada profesión que fabrica (para que lea tus recetas) y escanea la subasta hoy. /oficios tutorial vuelve a abrir esta guía.", choose = true },
 }
@@ -2452,6 +3064,7 @@ end
 function ns.OnLanguageChanged()
     if journal and journal.titleText then journal.titleText:SetText(ns.L("Plan de Oficios")) end
     if ventas and ventas.titleText then ventas.titleText:SetText(ns.L("¿Vendo o espero?")) end
+    if scanButton then scanButton:SetText(AH_LABEL .. ns.L("¿Vendo o espero?")) end
     if ns.RefreshVentas then ns.RefreshVentas() end
 end
 

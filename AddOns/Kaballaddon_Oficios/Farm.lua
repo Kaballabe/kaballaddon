@@ -231,6 +231,7 @@ function ns.EnchantAdvice(e, reagents, skill, mode)
     local S = { kind = "de", key = mat, name = ns.ItemName(mat, ns.Loc(d)), icon = ns.ItemIcon(mat) }
     e.find = e.find or S
     e.lines[#e.lines + 1] = (ns.L("|cff40ff40Para %s:|r desencanta verdes de nivel %d-%d.")):format(S.name, d.il1, d.il2)
+    ns.TipFact(e, ns.L("Desencanta"), (ns.L("verdes de nivel %d-%d")):format(d.il1, d.il2), S.name)
     -- lo que llevas en las bolsas: ¿desencantar o vender? (Disenchant.lua)
     if ns.DEBagLine then
         local need = { [mat] = true }
@@ -245,14 +246,18 @@ function ns.EnchantAdvice(e, reagents, skill, mode)
     end
     if #parts > 0 then
         e.lines[#e.lines + 1] = ns.L("Donde más verdes caen: ") .. table.concat(parts, ", ")
+        local zl = ns.TipList(e, ns.L("Donde más verdes caen"))
+        for i = 1, math.min(3, #zones) do ns.TipItem(zl, ns.MapName(zones[i].map), ("%.1f%%"):format(zones[i].pct or 0)) end
     end
     local level = UnitLevel("player") or 1
     local price = ns.Price and ns.Price(mat)
     if d.il1 > level + 2 then
         e.lines[#e.lines + 1] = (ns.L("|cffff7040Esos bichos son de más nivel que tú (%d).|r Compra verdes de ese nivel en la subasta para desencantar.")):format(level)
+        ns.TipWarn(e, ns.L("Esos verdes caen de bichos de más nivel: cómpralos en la subasta"))
     end
     if price then
         e.lines[#e.lines + 1] = (ns.L("O cómpralo hecho: %s cada uno en la subasta.")):format(ns.Money(price))
+        ns.TipFact(e, ns.L("En la subasta"), ns.Money(price), ns.L("c/u"))
     end
     e.lines[#e.lines + 1] = ns.L("Mayús+clic: buscarlo en el mapa.")
 end
@@ -268,6 +273,8 @@ function ns.MissingAdvice(e, missing)
             local zones = ns.SearchZones(S)
             local where = zones[1] and (" · " .. ns.L("mejor zona: ") .. ns.MapName(zones[1].map)) or ""
             e.lines[#e.lines + 1] = "|cffd0d0a0" .. why .. where .. "|r"
+            e.tipSrc = e.tipSrc or {}
+            e.tipSrc[m.id] = why .. where
         end
     end
     if shown > 0 then e.lines[#e.lines + 1] = ns.L("Mayús+clic: buscarlo en el mapa.") end

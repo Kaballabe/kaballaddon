@@ -130,6 +130,8 @@ K.RegisterModule({
                     "Hovering a reward no longer shows the score («score X · equipped Y»): Gear Plan tells you whether it's an upgrade with its «+X%»." },
                 { "M", "La marca «MEJORA», «Solo mejoras sobre lo que llevo» y el empujón en «Hazlas» a las misiones cuya recompensa te mejora necesitan Plan de Equipo; sin él no salen.",
                     "The «UPGRADE» mark, «Only upgrades over what I wear» and the boost in «Do them» for quests whose reward is an upgrade need Gear Plan; without it they don't show." },
+                { "M", "Al pasar el ratón por una misión, en «Recompensas» sale el dinero y los objetos (con el «+X%» de Plan de Equipo si lo tienes) y ya no la reputación.",
+                    "Hovering a quest, «Rewards» shows the money and the items (with Gear Plan's «+X%» if you have it) and no longer the reputation." },
             },
         },
         {

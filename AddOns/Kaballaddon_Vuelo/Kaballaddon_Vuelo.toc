@@ -4,7 +4,7 @@
 ## Notes-esMX: Módulo de Kaballaddon. Puntos de vuelo que te faltan en el mapa, cuánto dura cada vuelo en el mapa del maestro de vuelo y una cuenta atrás mientras vuelas.
 ## Notes: Kaballaddon module. Missing flight points on the map, how long each flight takes on the flight master map, and a countdown while you fly.
 ## Author: Alfonso & Claude
-## Version: 1.0.0
+## Version: 1.1.0
 ## Dependencies: Kaballaddon
 ## SavedVariables: KbVueloDB
 ## SavedVariablesPerCharacter: KbVueloChar

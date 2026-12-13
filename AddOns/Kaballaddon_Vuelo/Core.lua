@@ -9,7 +9,7 @@ local ADDON, ns = ...
 local K = Kaballaddon
 local L = function(s) return ns.L(s) end
 
-ns.VERSION = "1.0.0"
+ns.VERSION = "1.1.0"
 ns.ICON = "Interface\\Minimap\\Tracking\\FlightMaster"   -- el hipogrifo de los maestros de vuelo
 ns.CONTINENTS = { 1414, 1415, 2665 }                      -- Kalimdor, Reinos del Este (y uno de Forever, si existe)
 ns.COLOR = "ff80c8"                                       -- el rosa de Plan de Vuelo (cian es Misiones, lila Equipo, dorado Mazmorra)
@@ -279,8 +279,70 @@ function ns.Learn(route, sec, taxiUnits, scaleKey)
     end
 end
 
--- Tiempo de una ruta: medido si se puede; si no, calculado. Devuelve segundos, medido(bool), datos
+---------------------------------------------------------------------------
+-- Frequent Flier (talento de Legado de Forever): el grifo vuela un 20% más rápido.
+-- Los tiempos se guardan y se comparten siempre "sin talento"; a quien lo tiene se le enseñan ×1/1,2.
+-- Se busca solo entre tus hechizos y auras; si no se encuentra, se marca a mano en la página de /kb.
+---------------------------------------------------------------------------
+ns.FLIER_BONUS = 1.2
+local FLIER_NAMES = { "frequent flier", "frequent flyer", "viajero frecuente", "pasajero frecuente", "volador frecuente" }
+
+local function IsFlierName(name)
+    if type(name) ~= "string" or K.IsSecret(name) then return false end
+    local l = name:lower()
+    for _, n in ipairs(FLIER_NAMES) do
+        if l:find(n, 1, true) then return true end
+    end
+    return false
+end
+
+local flierFound = false
+function ns.DetectFlier()
+    local found = false
+    if GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemName then
+        local okT, tabs = pcall(GetNumSpellTabs)
+        for tab = 1, (okT and tabs or 0) do
+            local ok, _, _, offset, num = pcall(GetSpellTabInfo, tab)
+            if ok and offset and num then
+                for i = offset + 1, offset + num do
+                    local okN, name = pcall(GetSpellBookItemName, i, BOOKTYPE_SPELL or "spell")
+                    if okN and IsFlierName(name) then found = true; break end
+                end
+            end
+            if found then break end
+        end
+    end
+    if not found and UnitBuff then
+        for i = 1, 40 do
+            local ok, name = pcall(UnitBuff, "player", i)
+            if not ok or not name then break end
+            if IsFlierName(name) then found = true; break end
+        end
+    end
+    flierFound = found
+    return found
+end
+
+-- ¿Tienes Frequent Flier? Detectado o marcado a mano. Devuelve sí/no y si lo detectó solo.
+function ns.HasFlier()
+    if flierFound then return true, true end
+    return (ns.char and ns.char.flier) and true or false, false
+end
+
+-- Cuánto más rápido vuelas tú (1 = normal)
+function ns.SpeedFactor()
+    return ns.HasFlier() and ns.FLIER_BONUS or 1
+end
+
+-- Tiempo de una ruta para ti: medido si se puede; si no, calculado. Devuelve segundos, medido(bool), datos
 function ns.RouteTime(route, taxiUnits, scaleKey)
+    local f = ns.SpeedFactor()
+    local s, measured, t = ns.BaseRouteTime(route, taxiUnits, scaleKey)
+    if s then return s / f, measured, t end
+end
+
+-- Lo mismo sin talento (como se guarda y se comparte)
+function ns.BaseRouteTime(route, taxiUnits, scaleKey)
     local from, to = route[1], route[#route]
     local s, t = ns.Measured(from, to)
     if s then return s, true, t end

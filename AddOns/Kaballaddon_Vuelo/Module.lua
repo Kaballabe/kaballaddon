@@ -17,6 +17,19 @@ function ns.ToggleOpt(opt)
 end
 local function Toggle(opt) ns.ToggleOpt(opt); ns.Print(Label(opt)) end
 
+-- Frequent Flier: detectado solo o marcado a mano (por personaje)
+local function FlierLabel()
+    local has, auto = ns.HasFlier()
+    if auto then return L("Frequent Flier: sí (detectado)") end
+    return L("Frequent Flier") .. ": " .. OnOff(has)
+end
+local function ToggleFlier()
+    local _, auto = ns.HasFlier()
+    if auto then return end -- detectado: no hace falta marcarlo
+    ns.char.flier = not ns.char.flier or nil
+    if K.RefreshMain then K.RefreshMain() end
+end
+
 local function Report()
     local known = ns.CountKnown()
     local total = ns.CountTimes()
@@ -31,9 +44,10 @@ local function Slash(msg)
     elseif cmd == "cuenta" or cmd == "countdown" then Toggle("counter")
     elseif cmd == "minimapa" or cmd == "minimap" then Toggle("minimap")
     elseif cmd == "mover" or cmd == "move" then ns.ToggleMove()
+    elseif cmd == "flier" or cmd == "talento" then ToggleFlier(); ns.Print(FlierLabel())
     elseif cmd == "informe" or cmd == "report" then Report()
     elseif cmd == "" then K.ShowMain("mod:vuelo")
-    else ns.Print(L("/kb vuelo · mapa · tiempos · cuenta · minimapa · mover · informe")) end
+    else ns.Print(L("/kb vuelo · mapa · tiempos · cuenta · minimapa · mover · talento · informe")) end
 end
 
 K.TITLES.vuelo = K.TITLES.vuelo or { "Plan de Vuelo", "Flight Plan" }
@@ -62,6 +76,8 @@ K.RegisterModule({
                 tip = L("Al hablar con un maestro de vuelo, encima de cada destino sale cuánto se tarda.") },
             { text = Label("counter"), keepOpen = true, func = function() ns.ToggleOpt("counter") end,
                 tip = L("Mientras vuelas, encima de tu personaje sale el tiempo que falta para llegar.") },
+            { text = FlierLabel(), keepOpen = true, func = ToggleFlier,
+                tip = L("Talento de Legado «Frequent Flier»: tu grifo vuela un 20% más rápido y los tiempos se ajustan. Se busca solo; si no lo detecta y lo tienes, márcalo aquí.") },
             { text = L("Mover cuenta atrás"), func = function() ns.ToggleMove() end,
                 tip = L("Enseña la cuenta atrás para que la arrastres donde quieras. Al soltarla se queda fijada.") },
             { text = Label("minimap"), keepOpen = true, func = function() ns.ToggleOpt("minimap") end,
@@ -76,6 +92,17 @@ K.RegisterModule({
         }
     end,
     changelog = {
+        {
+            v = "1.1.0", d = "2026-12-13",
+            items = {
+                { "N", "Tiene en cuenta el talento de Legado «Frequent Flier» (vuelas un 20% más rápido): los tiempos del mapa de vuelo y la cuenta atrás se ajustan. Se detecta solo y, si no, se marca en la página de Plan de Vuelo.",
+                    "Takes the Legacy talent «Frequent Flier» into account (you fly 20% faster): flight map times and the countdown adjust. It's detected automatically, or you can tick it in the Flight Plan page." },
+                { "M", "Quien tenga el talento comparte sus vuelos como si no lo tuviera, así los tiempos de la hermandad siguen valiendo para todos.",
+                    "Whoever has the talent shares their flights as if they didn't, so guild times stay right for everyone." },
+                { "A", "La cuenta atrás del vuelo ya no se queda parada ni sube en las curvas: baja siempre segundo a segundo y se reajusta al pasar cada parada.",
+                    "The flight countdown no longer stalls or goes up on bends: it always ticks down second by second and readjusts as you pass each stop." },
+            },
+        },
         {
             v = "1.0.0", d = "2026-12-13",
             items = {

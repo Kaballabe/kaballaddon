@@ -84,6 +84,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.7.0", d = "2026-12-13",
+            items = {
+                { "M", "Plan de Equipo es ahora quien decide si una pieza te mejora: la marca «MEJORA» de Plan de Misiones y Plan de Mazmorra, «Solo mejoras sobre lo que llevo» y el consejo de tiradas de botín salen de aquí. Sin Plan de Equipo instalado no aparecen.",
+                    "Gear Plan now decides whether a piece is an upgrade: the «UPGRADE» mark in Quest Plan and Dungeon Plan, «Only upgrades over what I wear» and the loot roll advice come from here. Without Gear Plan installed they don't show." },
+                { "A", "El «Plan de Equipo: +X%» al pasar el ratón por una pieza ahora usa los mismos puntos que Plan de Misiones («puntos X · equipado Y»): ya no dice que mejora una pieza que Plan de Misiones da por peor, ni al revés. Cuenta las stats que tienes marcadas para tu clase y rol.",
+                    "The «Plan de Equipo: +X%» shown when hovering a piece now uses the same score as Quest Plan («score X · equipped Y»): it no longer calls a piece better when Quest Plan says it's worse, or the other way round. It counts the stats you have ticked for your class and role." },
+            },
+        },
+        {
             v = "1.6.0", d = "2026-12-12",
             items = {
                 { "M", "Ventana con el mismo aspecto que los demás planes: título con su icono a la izquierda y línea dorada, y recuadros con borde dorado para el personaje y las mejoras.",

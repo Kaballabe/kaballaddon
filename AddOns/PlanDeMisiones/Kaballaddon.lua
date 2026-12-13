@@ -124,6 +124,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.12.0", d = "2026-12-13",
+            items = {
+                { "M", "Al pasar el ratón por una recompensa ya no salen los puntos («puntos X · equipado Y»): si te mejora lo dice Plan de Equipo con su «+X%».",
+                    "Hovering a reward no longer shows the score («score X · equipped Y»): Gear Plan tells you whether it's an upgrade with its «+X%»." },
+                { "M", "La marca «MEJORA», «Solo mejoras sobre lo que llevo» y el empujón en «Hazlas» a las misiones cuya recompensa te mejora necesitan Plan de Equipo; sin él no salen.",
+                    "The «UPGRADE» mark, «Only upgrades over what I wear» and the boost in «Do them» for quests whose reward is an upgrade need Gear Plan; without it they don't show." },
+            },
+        },
+        {
             v = "1.11.1", d = "2026-12-13",
             items = {
                 { "M", "Su página de Kaballaddon es más corta: el rol y Lore Accurate ya no están ahí, se eligen dentro de Plan de Misiones.",

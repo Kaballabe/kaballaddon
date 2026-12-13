@@ -3,11 +3,34 @@ local ADDON = ...
 local ns = PlanDeMisiones
 local D = ns.Data
 
-ns.EQUIPO_VERSION = "1.6.0"
+ns.EQUIPO_VERSION = "1.7.0"
 ns.EQUIPO_ICON = "Interface\\Icons\\INV_Chest_Plate06"
 
 local E = {}
 ns.Equipo = E
+
+-- Comparar con lo que llevas puesto (UPGRADE en Plan de Misiones y Plan de Mazmorra, "solo mejoras",
+-- consejo de tiradas y el +X% al pasar el ratón): los puntos más bajos entre los huecos que la pieza
+-- reemplazaría. Sin Plan de Equipo no existe y esos módulos no comparan.
+local equippedScoreCache
+function ns.ResetEquippedCache() equippedScoreCache = nil end
+
+function ns.EquippedScore(equipLoc, classFile, selected, role)
+    local slots = D.INV_SLOTS[equipLoc]
+    if not slots then return nil end
+    equippedScoreCache = equippedScoreCache or {}
+    local best
+    for _, slot in ipairs(slots) do
+        local s = equippedScoreCache[slot]
+        if s == nil then
+            local link = GetInventoryItemLink("player", slot)
+            s = link and ns.Score(ns.ReadStats(link), classFile, selected, role) or 0
+            equippedScoreCache[slot] = s
+        end
+        if best == nil or s < best then best = s end
+    end
+    return best
+end
 
 function E.Es() return ns.GetLang() == "esES" end
 function E.T(es, en) return E.Es() and es or en end

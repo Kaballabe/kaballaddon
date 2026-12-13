@@ -5,8 +5,9 @@ local D = ns.Data
 
 ---------------------------------------------------------------------------
 -- Al pasar el ratón por una pieza que te puedes poner (bolsas, botín, vendedor, recompensas de misión,
--- enlaces del chat): abajo del todo, "Plan de Equipo: +12%", cuánto sube o baja ese hueco (el mismo % que
--- la ventana). No en lo que llevas puesto ni en la ventana de Plan de Equipo (ya lo dicen).
+-- enlaces del chat): abajo del todo, "Plan de Equipo: +12%", cuánto mejora o empeora lo que llevas en ese
+-- hueco según los puntos de Plan de Misiones (los mismos que "puntos X · equipado Y"). No en lo que llevas
+-- puesto ni en la ventana de Plan de Equipo (ya lo dicen).
 ---------------------------------------------------------------------------
 local COLOR = { up = "40ff40", same = "ff9933", down = "ff4040" }
 
@@ -41,33 +42,35 @@ local function IsEquipped(link)
     return false
 end
 
--- kind ("up" | "same" | "down"), % con esta pieza, % ahora, hueco, nivel que pide. nil si no se puede comparar.
+-- Compara con los mismos puntos que Plan de Misiones ("puntos X · equipado Y"): stats de la pieza por lo
+-- que vale cada una para tu clase y rol, contra lo que llevas en ese hueco (el peor de los dos anillos...).
+-- kind ("up" | "same" | "down"), diferencia en %, hueco, nivel que pide. nil si no se puede comparar.
 function E.CompareLink(link)
     local id = ItemId(link)
-    if not id or not ns.GetItem then return nil end
+    if not id or not ns.GetItem or not ns.Score or not ns.EquippedScore then return nil end
     local ok, info = pcall(ns.GetItem, id)
     if not ok or not info then return nil end
     local loc = info.equipLoc
     if not loc or loc == "" or not (D.INV_SLOTS and D.INV_SLOTS[loc]) then return nil end
     local level = UnitLevel("player") or 1
-    if not ns.CanUse(PlayerClass(), info, level, "ANY") then return nil end
-    E.Evaluate() -- 15 huecos: barato, y así siempre compara con lo que llevas ahora
+    local classFile = PlayerClass()
+    if not ns.CanUse(classFile, info, level, "ANY") then return nil end
+    E.Evaluate() -- 15 huecos: barato, y así sabemos qué huecos no cuentan (abalorios bajos, mano izquierda con 2 manos)
     local e = SlotEntryFor(loc)
     if not e then return nil end
-    local get = E.ItemFn("GetItemInfo")
-    local quality
-    if get then
-        local okq, name, _, q = pcall(get, link)
-        if okq and name then quality = q end
-    end
-    local cand = { id = id, link = link, stats = ns.ReadStats(link) or info.stats, quality = quality or info.quality }
-    local kind, newPct, nowPct = E.Trend(cand, e)
-    if not kind then return nil end
-    return kind, newPct, nowPct, e, info.reqLevel
+    local selected = E.Stats(classFile)
+    local score = ns.Score(ns.ReadStats(link) or info.stats, classFile, selected)
+    if not score then return nil end
+    local equipped = ns.EquippedScore(loc, classFile, selected) or 0
+    local kind = (score > equipped and "up") or (score < equipped and "down") or "same"
+    local diff
+    if equipped > 0 then diff = math.floor((score / equipped - 1) * 100 + 0.5)
+    elseif score > 0 then diff = 100
+    else diff = 0 end
+    return kind, diff, e, info.reqLevel
 end
 
-local function DiffText(kind, newPct, nowPct)
-    local d = newPct - (nowPct or 0)
+local function DiffText(kind, d)
     if kind == "up" then d = math.max(1, d) elseif kind == "down" then d = math.min(-1, d) end
     return ("|cff%s%+d%%|r"):format(COLOR[kind], d)
 end
@@ -91,9 +94,9 @@ local function AddTooltip(tooltip, link, show)
     if tooltip.IsForbidden and tooltip:IsForbidden() then return end
     local owner = tooltip.GetOwner and tooltip:GetOwner()
     if InOurWindow(owner) or IsEquipped(link) then return end
-    local kind, newPct, nowPct = E.CompareLink(link)
+    local kind, diff = E.CompareLink(link)
     if not kind then return end
-    tooltip:AddLine("|cffb84dffPlan de Equipo:|r " .. DiffText(kind, newPct, nowPct))
+    tooltip:AddLine("|cffb84dffPlan de Equipo:|r " .. DiffText(kind, diff))
     if show then tooltip:Show() end
 end
 

@@ -84,7 +84,7 @@ function ns.LootAdvice(itemId, link, canNeed)
     if score <= 0 then return "GREED", L.HELPER_NO_STATS end
 
     local advice, reason
-    if h.upgrade then
+    if h.upgrade and ns.EquippedScore then -- comparar con lo puesto es de Plan de Equipo
         local equipped = ns.EquippedScore(info.equipLoc, myClass, selected, myRole) or 0
         if equipped <= 0 then
             advice, reason = "NEED", L.HELPER_EMPTY_SLOT
@@ -336,7 +336,8 @@ function ns.ToggleHelperPanel(anchor)
             for _, cb in ipairs(self.checks) do cb:SetChecked(h[cb.key] and true or false) end
             self.pct:SetValue(h.minPct or 0)
             self.pctText:SetText(L.HELPER_OPT_MINPCT:format(h.minPct or 0))
-            local on = h.enabled and h.upgrade
+            local on = h.enabled and h.upgrade and ns.EquippedScore and true or false
+            if not ns.EquippedScore then self.checks[2]:Hide(); self.pct:Hide(); self.pctText:Hide() end -- sin Plan de Equipo no se compara con lo puesto
             self.pct:SetAlpha(on and 1 or 0.4)
             self.pctText:SetAlpha(on and 1 or 0.4)
             if ns.DungeonUI and ns.DungeonUI:IsShown() then ns.DungeonUI:RenderDetail() end

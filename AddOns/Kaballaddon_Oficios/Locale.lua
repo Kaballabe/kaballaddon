@@ -392,6 +392,7 @@ local EN = {
     ["/oficios · /oficios subir|oro · /oficios seguro|max · /oficios ruta · /oficios nodos · /oficios layer"] = "/po · /po level|gold · /po safe|max · /po route · /po nodes · /po layer",
     ["Abrir la profesión"] = "Open the profession",
     ["Aún no veo tus profesiones: abre la ventana de cada una una vez."] = "I can't see your professions yet: open each one's window once.",
+    ["En combate: el plan sale en cuanto termine."] = "In combat: the plan shows as soon as it ends.",
     ["Botones de filtro en el mapa"] = "Filter buttons on the map",
     ["Buscar en el mapa"] = "Search the map",
     ["Cambiar"] = "Change",

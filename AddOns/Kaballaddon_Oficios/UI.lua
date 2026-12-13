@@ -1687,7 +1687,15 @@ local function PaintPlanTab()
     journal.status:SetText(StatusLine())
     -- en combate no se tocan las tarjetas (llevan un botón seguro): se repintan al salir
     local combat = InCombatLockdown()
-    if combat then return end
+    if combat then
+        -- sin tarjetas todavía: que no diga que no ve tus profesiones, sino que espera a salir de combate
+        if not (t.cards[1] and t.cards[1]:IsShown()) then
+            t.empty:SetText(ns.L("En combate: el plan sale en cuanto termine."))
+            t.empty:Show()
+        end
+        return
+    end
+    t.empty:SetText(ns.L("Aún no veo tus profesiones: abre la ventana de cada una una vez."))
     -- las tarjetas, en tantas columnas como quepan; cada una va a la columna más corta
     local W = ContentWidth()
     local GAP = 8
@@ -2073,7 +2081,14 @@ function ns.ShowWindow(tab, toggle)
     if toggle and journal:IsShown() and journal.tab == tab then journal:Hide(); return end
     SelectTab(tab)
     journal:Show()
-    ns.PaintJournal()
+    -- Al abrirla, el plan recién hecho: si aún no se había calculado (abierta nada más entrar) o es de
+    -- hace rato, se rehace ya en vez de enseñar "Aún no veo tus profesiones" hasta el siguiente repaso.
+    if ns.Refresh and (not ns.planAt or GetTime() - ns.planAt > 9) then
+        if not next(ns.profs or {}) and ns.ScanProfessions then ns.Safe("profesiones", ns.ScanProfessions) end
+        ns.Safe("refresco", ns.Refresh)
+    else
+        ns.PaintJournal()
+    end
 end
 
 function ns.ToggleJournal() ns.ShowWindow("plan", true) end

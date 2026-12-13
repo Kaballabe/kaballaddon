@@ -95,6 +95,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.10.0", d = "2026-12-13",
+            items = {
+                { "M", "La marca «MEJORA» del botín y el consejo de tiradas «te mejora un X%» usan Plan de Equipo; sin él no salen y el consejo solo mira si la pieza es para ti.",
+                    "The loot «UPGRADE» mark and the roll advice «X% upgrade» use Gear Plan; without it they don't show and the advice only checks whether the piece is for you." },
+            },
+        },
+        {
             v = "1.9.1", d = "2026-12-13",
             items = {
                 { "M", "Su página de Kaballaddon es más corta: Lore Accurate ya no está ahí, se elige dentro de Plan de Mazmorra.",

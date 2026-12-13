@@ -345,9 +345,8 @@ local STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
 local GUILD_ICON = "Interface\\GossipFrame\\TabardGossipIcon" -- te la hace alguien de la hermandad
 local PLUS, MINUS = "Interface\\Buttons\\UI-PlusButton-Up", "Interface\\Buttons\\UI-MinusButton-Up"
 
-local function TrendText(kind, newPct, nowPct)
-    if not (kind and newPct) then return "" end
-    local d = newPct - (nowPct or 0)
+local function TrendText(kind, d)
+    if not (kind and d) then return "" end
     if kind == "up" then return (" |cff40ff40+%d%%|r"):format(math.max(1, d)) end
     if kind == "same" then return (" |cffff9933%+d%%|r"):format(d) end
     return (" |cffff4040%d%%|r"):format(math.min(-1, d))
@@ -360,9 +359,10 @@ local function AddTrendLines(self)
         or T("Empeora este hueco", "Makes this slot worse")
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(head, 1, 0.82, 0)
-    if self.newPct then
-        GameTooltip:AddLine(self.nowPct and (T("Con esta pieza: %d%% (ahora %d%%)", "With this piece: %d%% (now %d%%)")):format(self.newPct, self.nowPct)
-            or (T("Con esta pieza: %d%% (ahora vacío)", "With this piece: %d%% (now empty)")):format(self.newPct), 1, 1, 1)
+    if self.trendDiff then
+        GameTooltip:AddLine(self.trendEmpty and T("Ahora no llevas nada en este hueco.", "You wear nothing in this slot now.")
+            or (T("%+d%% respecto a lo que llevas (según las stats que cuentan para tu clase y rol).", "%+d%% compared to what you wear (by the stats that count for your class and role).")):format(self.trendDiff),
+            1, 1, 1, true)
     end
 end
 
@@ -1283,7 +1283,7 @@ local function CreateWindow()
             self.listRows[i] = row
             row.entry = en
             row.result = nil
-            row.trendKind, row.newPct, row.nowPct = nil, nil, nil
+            row.trendKind, row.trendDiff, row.trendEmpty = nil, nil, nil
             local h = en.section and HEAD_H or (en.note and NOTE_H or ITEM_H)
             row:SetHeight(h)
             row:ClearAllPoints()
@@ -1317,11 +1317,11 @@ local function CreateWindow()
                     if E.IsGuildCraft(en.craft) then row.icon.guild:Show() end
                 end
                 local slotEntry = E.byInv and E.byInv[en.inv]
-                local kind, newPct, nowPct
-                if info and slotEntry then kind, newPct, nowPct = E.Trend(info, slotEntry) end
-                row.trendKind, row.newPct, row.nowPct = kind, newPct, nowPct
+                local kind, diff
+                if info and slotEntry then kind, diff = E.CompareInfo(info, en.inv) end
+                row.trendKind, row.trendDiff, row.trendEmpty = kind, diff, slotEntry and slotEntry.empty or nil
                 local need = info and (info.reqLevel or 1) > lvl and (" |cffff8800(" .. (T("nivel %d", "level %d")):format(info.reqLevel) .. ")|r") or ""
-                row.line1:SetText((info and ns.ItemLinkOrName(info) or "?") .. TrendText(kind, newPct, nowPct) .. need)
+                row.line1:SetText((info and ns.ItemLinkOrName(info) or "?") .. TrendText(kind, diff) .. need)
                 row.line2:SetText(en.line2 or "")
                 if en.id then
                     row.star:Show()

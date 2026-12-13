@@ -156,12 +156,12 @@ local function EvalGear(res, ctx)
         if ok then
             local score = ns.Score(info.stats, ctx.class, ctx.stats, ctx.role)
             local equipped, upgrade
-            if score and ctx.isPlayerClass and D.INV_SLOTS[info.equipLoc] then
+            if score and ctx.isPlayerClass and ns.EquippedScore and D.INV_SLOTS[info.equipLoc] then
                 equipped = ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats, ctx.role)
                 upgrade = score > (equipped or 0)
             end
             if ctx.slot ~= "BAG" and ctx.hasStats and score == 0 then ok = false end
-            if ok and ctx.onlyUpgrades and score and not upgrade then ok = false end
+            if ok and ctx.onlyUpgrades and ns.EquippedScore and score and not upgrade then ok = false end
             if ok then
                 passed[#passed + 1] = { info = info, score = score, equipped = equipped, upgrade = upgrade }
             end

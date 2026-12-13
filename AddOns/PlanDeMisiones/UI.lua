@@ -161,12 +161,7 @@ local function ShowItemTooltip(self)
     else
         GameTooltip:SetHyperlink("item:" .. data.info.id)
     end
-    if data.score then
-        local line = L.SCORE:format(("%.1f"):format(data.score))
-        if data.equipped then line = line .. "   " .. L.EQUIPPED_SCORE:format(("%.1f"):format(data.equipped)) end
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine("|cff33ccff" .. L.ADDON_NAME .. "|r " .. line .. (data.upgrade and ("  |cff00ff00" .. L.UPGRADE .. "|r") or ""))
-    end
+    -- Si te mejora o no lo dice Plan de Equipo con su línea "+X%" (si está instalado)
     GameTooltip:AddLine(L.HINT_ICON, 0.7, 0.7, 0.7)
     GameTooltip:Show()
 end
@@ -223,33 +218,33 @@ local function ShowQuestTooltip(row)
         GameTooltip:AddLine(text, 0.9, 0.9, 0.9, true)
     end
 
+    -- Recompensas: dinero y objetos (la reputación no: casi nunca decide). A la derecha de cada pieza, el %
+    -- de Plan de Equipo respecto a lo que llevas (sin Plan de Equipo no se compara).
     local rewardIds = ns.index.rewardsByQuest and ns.index.rewardsByQuest[r.qid]
-    if rewardIds then
-        local scored = {}
-        for _, it in ipairs(r.items or {}) do scored[it.info.id] = it end
+    local money = 0
+    local getMoney = rawget(_G, "GetQuestLogRewardMoney")
+    if getMoney then
+        local ok, m = pcall(getMoney, r.qid)
+        if ok and type(m) == "number" then money = m end
+    end
+    if rewardIds or money > 0 then
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(L.REWARDS, 1, 0.82, 0)
-        for i, itemId in ipairs(rewardIds) do
+        if money > 0 then GameTooltip:AddLine(ns.MoneyText(money), 1, 1, 1) end
+        local compare = ns.Equipo and ns.Equipo.CompareLink
+        local COLOR = { up = "40ff40", same = "ff9933", down = "ff4040" }
+        for i, itemId in ipairs(rewardIds or {}) do
             if i > 8 then break end
             local info = ns.GetItem(itemId)
-            local it = scored[itemId]
             local right = ""
-            if it and it.score then
-                right = ("%.1f"):format(it.score)
-                if it.upgrade then right = "|cff00ff00" .. L.UPGRADE .. "|r " .. right end
+            if compare then
+                local ok, kind, d = pcall(compare, "item:" .. itemId)
+                if ok and kind and COLOR[kind] then
+                    if kind == "up" then d = math.max(1, d or 0) elseif kind == "down" then d = math.min(-1, d or 0) end
+                    right = ("|cff%s%+d%%|r"):format(COLOR[kind], d or 0)
+                end
             end
             GameTooltip:AddDoubleLine("|T" .. info.icon .. ":0|t " .. ns.ItemLinkOrName(info), right, 1, 1, 1, 1, 1, 1)
-        end
-    end
-
-    local rep = ns.ReputationRewards(r.qid)
-    if rep and #rep > 0 then
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(L.REP_REWARDS, 1, 0.82, 0)
-        for _, pair in ipairs(rep) do
-            local v = pair[2] or 0
-            local cr, cg = v >= 0 and 0.3 or 1, v >= 0 and 1 or 0.3
-            GameTooltip:AddLine(("%s%d %s"):format(v >= 0 and "+" or "", v, ns.FactionName(pair[1])), cr, cg, 0.3)
         end
     end
     local step = ns.NextStep and ns.NextStep(r.qid)
@@ -671,10 +666,12 @@ local function BuildLeftPanel()
         c().armorType = v
         Refresh()
     end):SetPoint("TOPLEFT", 74, -40)
-    Check(gear, nil, function() return L.ONLY_UPGRADES end, function() return c().onlyUpgrades end, function(v)
+    local onlyUp = Check(gear, nil, function() return L.ONLY_UPGRADES end, function() return c().onlyUpgrades end, function(v)
         c().onlyUpgrades = v
         Refresh()
-    end):SetPoint("TOPLEFT", 0, -62)
+    end)
+    onlyUp:SetPoint("TOPLEFT", 0, -62)
+    if not ns.EquippedScore then onlyUp:Hide() end -- comparar con lo puesto es de Plan de Equipo
 
     Label(gear, "GameFontNormalSmall", function() return L.STATS end):SetPoint("TOPLEFT", 2, -94)
     local preset = CreateFrame("Button", nil, gear, "UIPanelButtonTemplate")

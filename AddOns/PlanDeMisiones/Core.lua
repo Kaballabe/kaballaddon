@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 _G.PlanDeMisiones = ns
-ns.VERSION = "1.11.1"
+ns.VERSION = "1.12.0"
 
 local L = ns.L
 local D = ns.Data
@@ -616,26 +616,9 @@ function ns.Score(stats, classFile, selected, role)
     return score
 end
 
-local equippedScoreCache
-function ns.ResetEquippedCache() equippedScoreCache = nil end
-
--- Lowest score among the character slots an item would replace.
-function ns.EquippedScore(equipLoc, classFile, selected, role)
-    local slots = D.INV_SLOTS[equipLoc]
-    if not slots then return nil end
-    equippedScoreCache = equippedScoreCache or {}
-    local best
-    for _, slot in ipairs(slots) do
-        local s = equippedScoreCache[slot]
-        if s == nil then
-            local link = GetInventoryItemLink("player", slot)
-            s = link and ns.Score(ns.ReadStats(link), classFile, selected, role) or 0
-            equippedScoreCache[slot] = s
-        end
-        if best == nil or s < best then best = s end
-    end
-    return best
-end
+-- Comparar con lo que llevas puesto (UPGRADE, "solo mejoras") es cosa de Plan de Equipo: define
+-- ns.EquippedScore y su ns.ResetEquippedCache. Sin Plan de Equipo, ns.EquippedScore es nil y no se compara.
+function ns.ResetEquippedCache() end
 
 -- armorMode: "AUTO" = best armor your class wears at that level, "ANY" = any armor it can wear,
 -- 1-4 = only cloth / leather / mail / plate (your explicit choice, even outside class proficiency).

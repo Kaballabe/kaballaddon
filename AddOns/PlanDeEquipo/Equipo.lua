@@ -3,11 +3,34 @@ local ADDON = ...
 local ns = PlanDeMisiones
 local D = ns.Data
 
-ns.EQUIPO_VERSION = "1.6.0"
+ns.EQUIPO_VERSION = "1.7.0"
 ns.EQUIPO_ICON = "Interface\\Icons\\INV_Chest_Plate06"
 
 local E = {}
 ns.Equipo = E
+
+-- Comparar con lo que llevas puesto (UPGRADE en Plan de Misiones y Plan de Mazmorra, "solo mejoras",
+-- consejo de tiradas y el +X% al pasar el ratón): los puntos más bajos entre los huecos que la pieza
+-- reemplazaría. Sin Plan de Equipo no existe y esos módulos no comparan.
+local equippedScoreCache
+function ns.ResetEquippedCache() equippedScoreCache = nil end
+
+function ns.EquippedScore(equipLoc, classFile, selected, role)
+    local slots = D.INV_SLOTS[equipLoc]
+    if not slots then return nil end
+    equippedScoreCache = equippedScoreCache or {}
+    local best
+    for _, slot in ipairs(slots) do
+        local s = equippedScoreCache[slot]
+        if s == nil then
+            local link = GetInventoryItemLink("player", slot)
+            s = link and ns.Score(ns.ReadStats(link), classFile, selected, role) or 0
+            equippedScoreCache[slot] = s
+        end
+        if best == nil or s < best then best = s end
+    end
+    return best
+end
 
 function E.Es() return ns.GetLang() == "esES" end
 function E.T(es, en) return E.Es() and es or en end
@@ -202,39 +225,56 @@ function E.Evaluate()
     return out
 end
 
--- Una pieza candidata medida igual que el % de la izquierda (nivel de objeto, calidad y si sus stats
--- son de tu clase), comparada con lo que llevas en ese hueco:
--- "up" (mejora más de un 3%), "same" (más o menos igual), "down" (empeora). También los dos %.
--- Valor de una pieza candidata (el mismo que el de lo que llevas puesto). Sin datos del juego aún, usa el
--- nivel de objeto de Questie. nil si no se sabe.
-function E.ItemValue(info)
-    if not info then return nil end
-    local quality, ilvl
-    local get = ItemFn("GetItemInfo")
-    if get then
-        local ok, name, _, q, l = pcall(get, info.link or info.id)
-        if ok and name then quality, ilvl = q, l end
-    end
-    if not ilvl and info.id and ns.HasQuestie and ns.HasQuestie() then
-        local ok, l = pcall(ns.IGet, info.id, "itemLevel")
-        if ok and type(l) == "number" and l > 0 then ilvl = l end
-    end
-    if not ilvl then return nil end
-    local fit = E.ClassFit(info.stats, PlayerClass())
-    return math.max(1, ilvl + (QUALITY_ADJ[quality or info.quality or 1] or 0)) * (fit and (0.7 + 0.3 * fit) or 0.85)
+-- Piezas "de mano izquierda" que no son escudo ni arma (orbes, libros): para paladines y chamanes solo
+-- si van de sanador o lanzador. Con hacha y escudo (o subiendo nivel) no tiene sentido ofrecer un orbe.
+local HOLDABLE_ONLY_CASTER = { PALADIN = true, SHAMAN = true }
+function E.RoleAllows(info)
+    if not (info and info.equipLoc == "INVTYPE_HOLDABLE") then return true end
+    local classFile = PlayerClass()
+    if not HOLDABLE_ONLY_CASTER[classFile] then return true end
+    local role = ns.RoleFor and ns.RoleFor(classFile)
+    return role == "HEAL" or role == "CASTER"
 end
 
-function E.Trend(info, e)
-    if not (info and e) then return nil end
-    local value = E.ItemValue(info)
-    if not value then return nil end
-    local newPct = math.floor(value / E.Expected(UnitLevel("player")) * 100 + 0.5)
-    if e.empty or not e.value or e.value <= 0 then return "up", newPct, nil end
-    local nowPct = E.Percent(e)
-    local r = value / e.value
-    if r > 1.03 then return "up", newPct, nowPct end
-    if r >= 0.97 then return "same", newPct, nowPct end
-    return "down", newPct, nowPct
+-- Lo que llevas en el hueco con el que se compara: el peor de los dos anillos; con un arma a dos manos
+-- solo la mano derecha. nil si ese hueco no cuenta (abalorios bajos, mano izquierda con arma a dos manos).
+function E.SlotEntryFor(equipLoc)
+    local slots = D.INV_SLOTS and D.INV_SLOTS[equipLoc]
+    if not (slots and E.byInv) then return nil end
+    local pick
+    for _, inv in ipairs(slots) do
+        local e = E.byInv[inv]
+        if e and not e.pending and not (e.empty and e.skip) then
+            local v = e.empty and 0 or (e.value or 0)
+            if not pick or v < (pick.empty and 0 or (pick.value or 0)) then pick = e end
+        end
+    end
+    return pick
+end
+
+-- Una pieza comparada con lo que llevas, con los puntos de Plan de Misiones (stats por lo que vale cada
+-- una para tu clase y rol). inv: compara con ese hueco; sin él, con el peor de los que reemplazaría.
+-- Devuelve "up" | "same" | "down" y la diferencia en % (vacío = +100%). nil si no se puede comparar.
+function E.CompareInfo(info, inv)
+    if not (info and ns.Score) then return nil end
+    local classFile = PlayerClass()
+    local selected = E.Stats(classFile)
+    local stats = (info.link and ns.ReadStats(info.link)) or info.stats
+    local score = ns.Score(stats, classFile, selected)
+    if not score then return nil end
+    local equipped
+    if inv then
+        local link = GetInventoryItemLink("player", inv)
+        equipped = link and ns.Score(ns.ReadStats(link), classFile, selected) or 0
+    else
+        equipped = ns.EquippedScore(info.equipLoc, classFile, selected) or 0
+    end
+    local kind = (score > equipped and "up") or (score < equipped and "down") or "same"
+    local diff
+    if equipped > 0 then diff = math.floor((score / equipped - 1) * 100 + 0.5)
+    elseif score > 0 then diff = 100
+    else diff = 0 end
+    return kind, diff
 end
 
 -- Marks the pieces to improve: the worst one, or every one clearly below your own average (15 % under it).
@@ -439,7 +479,7 @@ function E.CraftedUpgrades(s)
         local info = ns.GetItem(c.item)
         if not info.stats and not info.link then
             pending = true
-        elseif (info.reqLevel or 1) <= level + 3 and ns.CanUse(ctx.class, info, level, ctx.armorMode) then
+        elseif (info.reqLevel or 1) <= level + 3 and ns.CanUse(ctx.class, info, level, ctx.armorMode) and E.RoleAllows(info) then
             local score = ns.Score(info.stats, ctx.class, ctx.stats)
             if score and not (ctx.hasStats and score == 0) then
                 local equipped = D.INV_SLOTS[info.equipLoc] and ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats) or nil
@@ -722,7 +762,7 @@ function E.WorldDrops(s, done)
                         pending = true
                     elseif (info.reqLevel or 1) <= level + 3
                         and (not ns.SlotMatches or ns.SlotMatches(info, ctx.slot))
-                        and ns.CanUse(ctx.class, info, level, ctx.armorMode) then
+                        and ns.CanUse(ctx.class, info, level, ctx.armorMode) and E.RoleAllows(info) then
                         local score, equipped, isUp
                         score = ns.Score(info.stats, ctx.class, ctx.stats)
                         if score and not (ctx.hasStats and score == 0) then
@@ -849,9 +889,17 @@ function E.FindUpgrades(s, done)
     end
     if ns.FindQuestRewards then
         ns.FindQuestRewards(over, function(list)
-            for i, r in ipairs(list) do
-                if i > 25 then break end
-                result.quests[#result.quests + 1] = r
+            for _, r in ipairs(list) do
+                if #result.quests >= 25 then break end
+                -- sin orbes ni libros si tu rol no es de sanador o lanzador (E.RoleAllows)
+                local items = {}
+                for _, it in ipairs(r.items or {}) do
+                    if E.RoleAllows(it.info) then items[#items + 1] = it end
+                end
+                if #items > 0 then
+                    r.items = items
+                    result.quests[#result.quests + 1] = r
+                end
             end
             finish()
         end)
@@ -877,7 +925,7 @@ function E.FindUpgrades(s, done)
                     for _, it in ipairs(loot) do
                         -- como en misiones: nada que pida más de tu nivel +3 para equiparlo
                         local id = it.info and it.info.id
-                        if it.upgrade and (it.info.reqLevel or 1) <= level + 3 and not (id and seen[id]) then
+                        if it.upgrade and (it.info.reqLevel or 1) <= level + 3 and not (id and seen[id]) and E.RoleAllows(it.info) then
                             items[#items + 1] = it
                             if id then seen[id] = true end
                         end

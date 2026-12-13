@@ -464,11 +464,11 @@ local function DungeonLoot(d, level, quests, over)
                 local score = ns.Score(info.stats, ctx.class, ctx.stats, ctx.role)
                 if not (ctx.hasStats and score == 0) then
                     local equipped, upgrade
-                    if score and ctx.isPlayerClass and D.INV_SLOTS[info.equipLoc] then
+                    if score and ctx.isPlayerClass and ns.EquippedScore and D.INV_SLOTS[info.equipLoc] then
                         equipped = ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats, ctx.role)
                         upgrade = score > (equipped or 0)
                     end
-                    if not (ctx.onlyUpgrades and score and not upgrade) then
+                    if not (ctx.onlyUpgrades and ns.EquippedScore and score and not upgrade) then
                         entry = { info = info, score = score, equipped = equipped, upgrade = upgrade, sources = {} }
                         out[#out + 1] = entry
                     end

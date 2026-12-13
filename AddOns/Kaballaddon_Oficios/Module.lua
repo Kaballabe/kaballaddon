@@ -111,6 +111,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.9.1", d = "2026-12-13",
+            items = {
+                { "A", "Al abrir Plan de Oficios justo después de entrar o de /reload (o en combate) a veces decía «Aún no veo tus profesiones» aunque las tuvieras: ahora calcula el plan al abrirlo y, en combate, avisa de que sale al terminar.",
+                    "Opening Profession Plan right after logging in or /reload (or in combat) sometimes said «I can't see your professions yet» even though you had them: it now works out the plan when opened and, in combat, says it shows when combat ends." },
+            },
+        },
+        {
             v = "4.9.0", d = "2026-12-13",
             items = {
                 { "A", "Rango Experto de Primeros auxilios, Cocina y Pesca: el libro de instructor y el aviso de tope ya no te mandan a tu instructor (no lo enseña), sino a quien vende el libro, y en su sitio de verdad (Deneb Walker en Stromgarde, Tierras Altas de Arathi).",

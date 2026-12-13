@@ -4,6 +4,17 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.13.0", d = "2026-12-13",
+        items = {
+            { "M", "Viene con Plan de Equipo 1.7.0, Plan de Misiones 1.12.0 y Plan de Mazmorra 1.10.0: Plan de Equipo decide si una pieza te mejora y lo dice en % (el mismo en su ventana y al pasar el ratón); sin él no sale «MEJORA». Ya no ofrece orbes a paladines y chamanes que no curan. Al pasar el ratón por una misión salen el dinero y los objetos de recompensa, no la reputación.",
+                "Comes with Gear Plan 1.7.0, Quest Plan 1.12.0 and Dungeon Plan 1.10.0: Gear Plan decides whether a piece is an upgrade and says it in % (the same in its window and on hover); without it there is no «UPGRADE». No more orbs for paladins and shamans who don't heal. Hovering a quest shows its money and item rewards, not reputation." },
+            { "N", "Viene con Plan de Vuelo 1.1.0: tiene en cuenta el talento de Legado «Frequent Flier» (20% más rápido) y la cuenta atrás ya no se queda parada en las curvas.",
+                "Comes with Flight Plan 1.1.0: takes the Legacy talent «Frequent Flier» into account (20% faster) and the countdown no longer stalls on bends." },
+            { "A", "Viene con Plan de Oficios 4.9.1: ya no sale «aún no veo tus profesiones» al abrir la ventana justo después de entrar.",
+                "Comes with Profession Plan 4.9.1: no more «I can't see your professions yet» when opening the window right after logging in." },
+        },
+    },
+    {
         v = "1.12.0", d = "2026-12-13",
         items = {
             { "N", "Viene con Plan de Vuelo 1.0.0 (nuevo): los puntos de vuelo que te faltan en el mapa, el tiempo de vuelo encima de cada destino al hablar con el maestro de vuelo (medido y compartido con la hermandad) y una cuenta atrás al volar: hasta el destino en grande y hasta la siguiente parada en pequeño. Su página en /kb y /vuelo.",

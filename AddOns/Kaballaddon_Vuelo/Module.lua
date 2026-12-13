@@ -99,6 +99,8 @@ K.RegisterModule({
                     "Takes the Legacy talent «Frequent Flier» into account (you fly 20% faster): flight map times and the countdown adjust. It's detected automatically, or you can tick it in the Flight Plan page." },
                 { "M", "Quien tenga el talento comparte sus vuelos como si no lo tuviera, así los tiempos de la hermandad siguen valiendo para todos.",
                     "Whoever has the talent shares their flights as if they didn't, so guild times stay right for everyone." },
+                { "A", "La cuenta atrás del vuelo ya no se queda parada ni sube en las curvas: baja siempre segundo a segundo y se reajusta al pasar cada parada.",
+                    "The flight countdown no longer stalls or goes up on bends: it always ticks down second by second and readjusts as you pass each stop." },
             },
         },
         {

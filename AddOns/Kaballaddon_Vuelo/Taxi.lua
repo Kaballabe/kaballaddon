@@ -223,46 +223,62 @@ function ns.ToggleMove()
     f:Show()
 end
 
+-- Cuánto dura cada tramo (de una parada a la siguiente): el total repartido según lo largo de cada tramo
+-- (en yardas si sabemos dónde están las paradas; si no, según el mapa de vuelos).
+local function SegmentTimes(fl)
+    local n = #fl.names - 1
+    local lens, sum = {}, 0
+    for i = 1, n do
+        local d = ns.Yards(ns.Node(fl.names[i]), ns.Node(fl.names[i + 1]))
+        if not d then lens = nil break end
+        lens[i] = d
+        sum = sum + d
+    end
+    if not lens or sum <= 0 then
+        lens, sum = {}, 0
+        for i = 1, n do
+            lens[i] = math.max((fl.segs and fl.segs[i]) or 1, 0.0001)
+            sum = sum + lens[i]
+        end
+    end
+    local out = {}
+    for i = 1, n do out[i] = lens[i] / sum * fl.total end
+    return out
+end
+
+-- El reloj cuenta siempre hacia abajo con el tiempo real. La posición solo sirve para saber cuándo pasas
+-- una parada, y entonces se reajusta lo que falta. (Antes se medía la distancia en línea recta, y como el
+-- grifo da curvas el contador se quedaba parado o subía.)
 local function Remaining()
     local now = GetTime()
-    local names = flight.names
+    local names, segT = flight.names, flight.segT
     local me = ns.PlayerWorld()
-    local nodes, havePos = {}, me ~= nil
-    for i, name in ipairs(names) do
-        nodes[i] = ns.Node(name)
-        if not (nodes[i] and nodes[i].wx) then havePos = false end
-    end
-    if havePos and flight.yards and flight.yards > 0 then
-        local speed = flight.yards / math.max(flight.total, 1)
-        -- ¿ya hemos pasado el siguiente punto?
+    if me then
         while flight.next < #names do
-            local d = ns.Yards(me, nodes[flight.next]) or 0
+            local d = ns.Yards(me, ns.Node(names[flight.next]))
+            if not d then break end
             flight.minD = math.min(flight.minD or d, d)
             if d < 120 or (flight.minD < 500 and d > flight.minD + 150) then
                 flight.next = flight.next + 1
                 flight.minD = nil
+                flight.segStart = now
             else
                 break
             end
         end
-        local toNext = (ns.Yards(me, nodes[flight.next]) or 0) / speed
-        local rest = toNext
-        for i = flight.next + 1, #names do rest = rest + (ns.Yards(nodes[i - 1], nodes[i]) or 0) / speed end
-        return toNext, rest
     end
-    -- sin posiciones: por el tiempo pasado, repartido según lo largo de cada tramo
-    local elapsed = now - flight.start
-    local total = flight.total
-    local units = math.max(flight.units or 0, 0.0001)
-    local acc = 0
-    for i, u in ipairs(flight.segs) do
-        acc = acc + u / units * total
-        if elapsed < acc or i == #flight.segs then
-            flight.next = math.min(i + 1, #names)
-            return acc - elapsed, total - elapsed
-        end
+    -- sin posiciones, pasamos de parada cuando se acaba el tiempo del tramo (con posiciones, si llevamos
+    -- medio minuto de más y no la hemos visto pasar)
+    local grace = me and 30 or 0
+    while flight.next < #names and now - flight.segStart >= segT[flight.next - 1] + grace do
+        flight.segStart = flight.segStart + segT[flight.next - 1]
+        flight.next = flight.next + 1
+        flight.minD = nil
     end
-    return total - elapsed, total - elapsed
+    local toNext = segT[flight.next - 1] - (now - flight.segStart)
+    local rest = toNext
+    for i = flight.next, #names - 1 do rest = rest + segT[i] end
+    return math.max(toNext, 0), math.max(rest, 0)
 end
 
 local function UpdateCounter()
@@ -322,7 +338,8 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
         pending = nil
         flight.start = GetTime()
         flight.next = 2
-        flight.yards = ns.RouteYards(flight.names)
+        flight.segStart = flight.start
+        flight.segT = SegmentTimes(flight)
     elseif pending and GetTime() - pending.at > 15 then
         pending = nil
     end

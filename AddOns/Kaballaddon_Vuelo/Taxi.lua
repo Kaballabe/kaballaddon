@@ -141,6 +141,7 @@ local function OnButtonEnter(button)
     else
         note = L("calculado")
     end
+    if ns.HasFlier() then note = note .. ", " .. L("con Frequent Flier") end
     GameTooltip:AddLine(("|cff%s%s:|r |cffffffff%s%s|r |cff999999(%s)|r"):format(ns.COLOR, K.TitleOf("vuelo"),
         measured and "" or "~", ns.Clock(s), note))
     GameTooltip:Show()
@@ -301,9 +302,11 @@ local function Land()
     local d = ns.Yards(me, dest)
     if d and d > 400 then return end
     if sec < 5 then return end
-    ns.SaveTime(from, to, sec)
-    ns.Learn(fl.names, sec, fl.units, fl.key)
-    ns.Share(from, to, sec)
+    -- se guarda y se comparte "sin talento": con Frequent Flier has tardado 1/1,2 de lo normal
+    local base = sec * ns.SpeedFactor()
+    ns.SaveTime(from, to, base)
+    ns.Learn(fl.names, base, fl.units, fl.key)
+    ns.Share(from, to, base)
     ns.Print((L("vuelo de %s a %s: %s.")):format(ns.Place(from), ns.Place(to), ns.Clock(sec)))
 end
 
@@ -329,6 +332,15 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 end)
 
 function ns.InitTaxi()
+    K.Safe("vuelo talento", ns.DetectFlier)
+    local detectAt = 0
+    for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_ENTERING_WORLD" }) do
+        K.On(e, function()
+            if GetTime() - detectAt < 2 then return end
+            detectAt = GetTime()
+            K.After(1, function() K.Safe("vuelo talento", ns.DetectFlier) end)
+        end)
+    end
     K.On("TAXIMAP_OPENED", OnTaxiOpened)
     K.On("TAXIMAP_CLOSED", HideLabels)
     if type(TakeTaxiNode) == "function" then

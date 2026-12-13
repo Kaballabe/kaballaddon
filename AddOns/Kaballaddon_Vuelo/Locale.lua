@@ -43,6 +43,11 @@ local EN = {
     ["El hipogrifo del minimapa. Con Kaballaddon puedes abrirlo todo desde la caballa y quitar este botón."] = "The minimap hippogryph. With Kaballaddon you can open everything from the mackerel and hide this button.",
     ["|cffffd100Clic|r: su página en Kaballaddon.\n|cffffd100Clic derecho|r: puntos de vuelo en el mapa sí/no."] = "|cffffd100Click|r: its Kaballaddon page.\n|cffffd100Right-click|r: flight points on the map on/off.",
     ["calculado"] = "estimated",
+    ["con Frequent Flier"] = "with Frequent Flier",
+    ["Frequent Flier"] = "Frequent Flier",
+    ["Frequent Flier: sí (detectado)"] = "Frequent Flier: on (detected)",
+    ["/kb vuelo · mapa · tiempos · cuenta · minimapa · mover · talento · informe"] = "/kb vuelo · mapa · tiempos · cuenta · minimapa · mover · talento · informe",
+    ["Talento de Legado «Frequent Flier»: tu grifo vuela un 20% más rápido y los tiempos se ajustan. Se busca solo; si no lo detecta y lo tienes, márcalo aquí."] = "Legacy talent «Frequent Flier»: your flight mount flies 20% faster and times adjust. It's looked up automatically; if it isn't detected and you have it, tick it here.",
 }
 
 function ns.L(text)

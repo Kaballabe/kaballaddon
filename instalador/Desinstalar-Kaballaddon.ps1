@@ -145,7 +145,7 @@ if ($ResetQuestieOnly) {
 }
 
 # What the addon knows, read before its files are deleted
-$folders = @('Kaballaddon', 'Kaballaddon_Oficios', 'Kaballaddon_Encargos', 'PlanDeOficios', 'PlanDeMisiones', 'PlanDeMazmorra', 'PlanDeEquipo', 'QuestRadar')
+$folders = @('Kaballaddon', 'Kaballaddon_Oficios', 'Kaballaddon_Encargos', 'Kaballaddon_Vuelo', 'PlanDeOficios', 'PlanDeMisiones', 'PlanDeMazmorra', 'PlanDeEquipo', 'QuestRadar')
 $dirs = $folders | ForEach-Object { Join-Path $addons $_ } | Where-Object { Test-Path $_ }
 $ours = $false
 foreach ($m in 'Kaballaddon-installed.txt', 'PlanDeMisiones-installed.txt', 'QuestRadar-installed.txt') { if (Test-Path (Join-Path $addons "Questie\$m")) { $ours = $true } }
@@ -153,7 +153,7 @@ foreach ($d in $dirs) {
     $inst = Join-Path $d 'Installed.lua'
     if ((Test-Path $inst) -and ((Get-Content $inst -Raw) -match 'questie(Ours)?\s*=\s*true')) { $ours = $true }
 }
-$saved = Get-Saved @('Kaballaddon', 'Kaballaddon_Oficios', 'Kaballaddon_Encargos', 'PlanDeOficios', 'PlanDeMisiones', 'QuestRadar')
+$saved = Get-Saved @('Kaballaddon', 'Kaballaddon_Oficios', 'Kaballaddon_Encargos', 'Kaballaddon_Vuelo', 'PlanDeOficios', 'PlanDeMisiones', 'QuestRadar')
 $leftQuiet = $false
 foreach ($f in $saved) {
     if ($f.Name -in @('PlanDeMisiones.lua', 'QuestRadar.lua') -and ((Get-Content $f.FullName -Raw) -match '\["quietQuestie"\]\s*=\s*true')) { $leftQuiet = $true }

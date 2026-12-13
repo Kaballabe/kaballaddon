@@ -76,26 +76,13 @@ K.RegisterModule({
     -- for other modules (Plan de Encargos): your role, as a group letter ("t" | "s" | "d") and as a key
     role = function() return ns.PlayerGroupRole(), ns.PlayerRole() end,
     actions = function()
-        local me = select(2, UnitClass("player"))
+        -- el rol y Lore Accurate se eligen dentro del plan (ya no van aquí)
         return {
             { text = T("Abrir Plan de Misiones", "Open Quest Plan"), func = function() OpenTab(ns.char.tab or "GEAR") end,
                 tip = T("Las misiones que te convienen: equipo, reputación y recompensas raras.", "Quests that suit you: gear, reputation and rare rewards.") },
             { text = T("Mis misiones", "My quests"), func = function() OpenTab("MINE") end,
                 tip = T("Qué hacer con cada misión de tu registro: entregar, hacer, dejar para más tarde o abandonar.", "What to do with each quest in your log: turn in, do, leave for later or abandon.") },
             { text = T("Tutorial de Plan de Misiones", "Quest Plan tutorial"), func = function() ns.ShowTutorial(1) end },
-            { text = T("Rol: ", "Role: ") .. ns.RoleName(ns.ChosenRole(me), me), keepOpen = true,
-                func = function()
-                    -- next role of your class (Auto, then each one)
-                    local list, cur = ns.RolesFor(me), ns.ChosenRole(me)
-                    local nextRole = list[1]
-                    for i, r in ipairs(list) do if r == cur then nextRole = list[i % #list + 1] end end
-                    ns.SetRole(me, nextRole)
-                    ns.Print(L.ROLE_SET:format(ns.ClassName(me), ns.RoleName(nextRole, me)))
-                end,
-                tip = L.ROLE_TT },
-            { text = "Lore Accurate: " .. YesNo(ns.LoreOn()), keepOpen = true,
-                func = function() ns.SetLore(not ns.LoreOn()) end,
-                tip = L.LORE_TT },
             { text = T("Puntos en las bolsas: ", "Bag dots: ") .. YesNo(PlanDeMisionesDB.bagDots), keepOpen = true,
                 func = function()
                     PlanDeMisionesDB.bagDots = not PlanDeMisionesDB.bagDots
@@ -136,6 +123,13 @@ K.RegisterModule({
         }
     end,
     changelog = {
+        {
+            v = "1.11.1", d = "2026-12-13",
+            items = {
+                { "M", "Su página de Kaballaddon es más corta: el rol y Lore Accurate ya no están ahí, se eligen dentro de Plan de Misiones.",
+                    "Its Kaballaddon page is shorter: role and Lore Accurate are no longer there, you pick them inside Quest Plan." },
+            },
+        },
         {
             v = "1.11.0", d = "2026-12-12",
             items = {

@@ -151,7 +151,7 @@ end
 
 -- Rangos que no enseña un instructor normal (Pesca, Cocina y Primeros auxilios): Experto sale de un libro
 -- que vende un vendedor y Artesano de una misión. Puntos del vendedor / de quien da la misión.
--- e = id del PNJ (si está en los datos de recetas se usan sus coordenadas); si no, las de aquí.
+-- e = id del PNJ; manda la posición de aquí (la de los datos de recetas, solo si aquí no hay).
 ns.RANK_SOURCES = {
     [356] = {   -- Pesca
         [3] = { kind = "book", item = 16083, en = "Expert Fishing - The Bass and You", npcs = {
@@ -184,13 +184,19 @@ function ns.RankSourcePoint(line, rank)
     local best, bestScore, bestNpc
     for _, s in ipairs(src.npcs) do
         if ns.SideOK(s.f) then
-            local npc = s.e and d.npcs[s.e]
-            local pt = npc and ns.NpcPoint and ns.NpcPoint(npc) or nil
-            if not pt then pt = { map = s.map, x = s.x, y = s.y } end
-            pt.name = s.n
-            local dist = ns.Distance(pt)
-            local score = dist or 2e7
-            if not bestScore or score < bestScore then best, bestScore, bestNpc = pt, score, s end
+            -- manda la posición escrita aquí (revisada a mano); la de la base de PNJ solo si falta
+            local pt
+            if s.map and s.x then
+                pt = { map = s.map, x = s.x, y = s.y }
+            else
+                local npc = s.e and d.npcs[s.e]
+                pt = npc and ns.NpcPoint and ns.NpcPoint(npc) or nil
+            end
+            if pt then
+                pt.name = s.n
+                local score = ns.Distance(pt) or 2e7
+                if not bestScore or score < bestScore then best, bestScore, bestNpc = pt, score, s end
+            end
         end
     end
     if not best then return nil end
@@ -483,29 +489,148 @@ local function ReadCraft()
     return line
 end
 
--- Lo que se pidió desde el recuadro: seleccionar esa receta al abrirse la ventana
+-- Lo que se pidió desde el recuadro: seleccionar esa receta al abrirse la ventana.
+-- La ventana de profesiones de Forever (la moderna, ProfessionsFrame) termina de prepararse después de
+-- abrirse y vuelve a poner la receta que tenía: por eso se elige, se comprueba y se repite unos segundos.
 ns.pendingSelect = nil
+
+-- receta elegida ahora en la ventana moderna (su número)
+local function ModernSelected()
+    local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+    local form = page and page.SchematicForm
+    if form and form.GetRecipeInfo then
+        local ok, info = pcall(form.GetRecipeInfo, form)
+        if ok and type(info) == "table" and info.recipeID then return info.recipeID end
+    end
+    if C_TradeSkillUI and C_TradeSkillUI.GetSelectedRecipeID then
+        local ok, id = pcall(C_TradeSkillUI.GetSelectedRecipeID)
+        if ok then return id end
+    end
+end
+
+local function SelectModern(id)
+    local T = C_TradeSkillUI
+    local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+    local ok, info = pcall(T.GetRecipeInfo, id)
+    info = ok and info or nil
+    -- la lista de recetas: la elige y baja hasta ella
+    local list = page and page.RecipeList
+    if info and list and list.SelectRecipe then pcall(list.SelectRecipe, list, info, true) end
+    if ModernSelected() == id then return true end
+    if info and page and page.SelectRecipe then pcall(page.SelectRecipe, page, info) end
+    if ModernSelected() == id then return true end
+    if T.OpenRecipe then pcall(T.OpenRecipe, id) end
+    return ModernSelected() == id
+end
+
+-- ventana clásica de profesiones (TradeSkillFrame): elegirla y bajar la lista hasta ella
+local function SelectClassic(name)
+    if not (GetNumTradeSkills and GetTradeSkillInfo) then return end
+    for i = 1, GetNumTradeSkills() do
+        local ok, rname = pcall(GetTradeSkillInfo, i)
+        if ok and rname == name then
+            if SelectTradeSkill then pcall(SelectTradeSkill, i) end
+            if TradeSkillFrame_SetSelection then pcall(TradeSkillFrame_SetSelection, i) end
+            local sf = TradeSkillListScrollFrame
+            if sf and FauxScrollFrame_SetOffset and TRADE_SKILL_HEIGHT then
+                local shown = TRADE_SKILLS_DISPLAYED or 8
+                local offset = math.max(0, math.min(i - 1, GetNumTradeSkills() - shown))
+                pcall(FauxScrollFrame_SetOffset, sf, offset)
+                local bar = sf.ScrollBar or _G[(sf:GetName() or "") .. "ScrollBar"]
+                if bar then pcall(bar.SetValue, bar, offset * TRADE_SKILL_HEIGHT) end
+            end
+            if TradeSkillFrame_Update then pcall(TradeSkillFrame_Update) end
+            return true
+        end
+    end
+end
+
+-- ventana de Encantamiento (CraftFrame)
+local function SelectCraftWindow(name)
+    if not (GetNumCrafts and GetCraftInfo) then return end
+    for i = 1, GetNumCrafts() do
+        local ok, rname = pcall(GetCraftInfo, i)
+        if ok and rname == name then
+            if SelectCraft then pcall(SelectCraft, i) end
+            if CraftFrame_SetSelection then pcall(CraftFrame_SetSelection, i) end
+            local sf = CraftListScrollFrame
+            if sf and FauxScrollFrame_SetOffset and CRAFT_SKILL_HEIGHT then
+                local shown = CRAFTS_DISPLAYED or 8
+                local offset = math.max(0, math.min(i - 1, GetNumCrafts() - shown))
+                pcall(FauxScrollFrame_SetOffset, sf, offset)
+                local bar = sf.ScrollBar or _G[(sf:GetName() or "") .. "ScrollBar"]
+                if bar then pcall(bar.SetValue, bar, offset * CRAFT_SKILL_HEIGHT) end
+            end
+            if CraftFrame_Update then pcall(CraftFrame_Update) end
+            return true
+        end
+    end
+end
+
 local function SelectPending(line)
     local want = ns.pendingSelect
     if not want or want.line ~= line then return end
     ns.pendingSelect = nil
-    -- ventana moderna: abrir la receta por su número
     local book = ns.char.recipes[line]
     local r = book and book[want.name]
-    if r and r.id and C_TradeSkillUI and C_TradeSkillUI.OpenRecipe and ProfessionsFrame and ProfessionsFrame:IsShown() then
-        pcall(C_TradeSkillUI.OpenRecipe, r.id)
-        return
-    end
-    if not GetNumTradeSkills then return end
-    for i = 1, GetNumTradeSkills() do
-        local ok, name = pcall(GetTradeSkillInfo, i)
-        if ok and name == want.name then
-            if TradeSkillFrame_SetSelection then pcall(TradeSkillFrame_SetSelection, i) end
-            if TradeSkillFrame_Update then pcall(TradeSkillFrame_Update) end
-            if SelectTradeSkill then pcall(SelectTradeSkill, i) end
+    local id = r and r.id
+    local tries = 0
+    local function Try()
+        tries = tries + 1
+        local modern = id and C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo and ProfessionsFrame and ProfessionsFrame:IsShown()
+        if modern then
+            -- elegida y comprobada; se repite un poco por si la ventana la cambia al terminar de abrirse
+            local ok = SelectModern(id)
+            if tries < 6 and (not ok or tries < 3) then ns.After(0.35, Try) end
             return
         end
+        if (CraftFrame and CraftFrame:IsShown() and SelectCraftWindow(want.name)) or SelectClassic(want.name) then
+            if tries < 2 then ns.After(0.3, Try) end
+            return
+        end
+        if tries < 6 then ns.After(0.35, Try) end   -- la lista aún no está: otra vez en un momento
     end
+    Try()
+end
+ns.SelectPending = SelectPending
+
+-- Profesión que está abierta ahora mismo en su ventana (o nil)
+function ns.OpenLine()
+    local T = C_TradeSkillUI
+    if ProfessionsFrame and ProfessionsFrame:IsShown() and T and T.GetBaseProfessionInfo then
+        local ok, base = pcall(T.GetBaseProfessionInfo)
+        if ok and base then
+            return (ns.PROFS[base.professionID or 0] and base.professionID) or LineFromName(base.professionName)
+                or LineFromName(base.parentProfessionName)
+        end
+    end
+    if TradeSkillFrame and TradeSkillFrame:IsShown() and GetTradeSkillLine then
+        local ok, lname = pcall(GetTradeSkillLine)
+        if ok then return LineFromName(lname) end
+    end
+    if CraftFrame and CraftFrame:IsShown() and GetCraftDisplaySkillLine then
+        local ok, lname = pcall(GetCraftDisplaySkillLine)
+        if ok then return LineFromName(lname) end
+    end
+end
+
+-- Botón de «abrir la profesión» (fila del recuadro o tarjeta): si esa profesión ya está abierta, el clic
+-- no lanza el hechizo (lo cerraría) y solo elige la receta. Se pone en PreClick y se deshace en PostClick.
+function ns.HookOpenSelect(b)
+    b:SetScript("PreClick", function(self, button, down)
+        if down or button ~= "LeftButton" or InCombatLockdown() then return end
+        local e = self.entry
+        if not (e and e.action == "open" and e.select and ns.OpenLine() == e.line) then return end
+        self.kbKeepType = self:GetAttribute("type1") or false
+        self:SetAttribute("type1", nil)
+        ns.pendingSelect = e.select
+        ns.Safe("elegir receta", SelectPending, e.line)
+    end)
+    b:SetScript("PostClick", function(self)
+        if self.kbKeepType == nil or InCombatLockdown() then return end
+        self:SetAttribute("type1", self.kbKeepType or nil)
+        self.kbKeepType = nil
+    end)
 end
 
 local readPending, retries = false, 0
@@ -530,7 +655,7 @@ ns.On("TRADE_SKILL_SHOW", function() retries = 0; ReadSoon() end)
 ns.On("TRADE_SKILL_UPDATE", ReadSoon)
 ns.On("TRADE_SKILL_LIST_UPDATE", ReadSoon)
 ns.On("TRADE_SKILL_DATA_SOURCE_CHANGED", ReadSoon)
-ns.On("CRAFT_SHOW", function() ns.After(0.4, ReadCraft) end)
+ns.On("CRAFT_SHOW", function() ns.After(0.4, function() local line = ReadCraft(); if line then SelectPending(line) end end) end)
 ns.On("CRAFT_UPDATE", function() ns.After(0.4, ReadCraft) end)
 
 ---------------------------------------------------------------------------
@@ -622,6 +747,9 @@ function ns.TrainerPoint(line, rank)
         if nr and p and p.rank >= p.max - 25 then rank = nr.index end
     end
     rank = rank or 1
+    -- rangos que se aprenden con un libro o una misión (Experto y Artesano de Pesca, Cocina y Primeros
+    -- auxilios): ningún instructor los enseña, aunque sea de esa profesión. Quien llama usa RankSourcePoint.
+    if ns.RANK_SOURCES[line] and ns.RANK_SOURCES[line][rank] then return nil, true end
     local pt, any, npc, dist = nil, false, nil, nil
     if ns.TrainerFor then pt, any, npc, dist = ns.TrainerFor(line, rank) end
     if pt then pt.npcName = npc and npc.n end

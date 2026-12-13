@@ -186,6 +186,47 @@ local function ZonePoint(z, keys)
     return { map = z.map, x = 50, y = 50, name = ns.MapName(z.map) }
 end
 
+---------------------------------------------------------------------------
+-- La ficha del recuadro (e.tip): corta y con estructura. e.lines sigue siendo el texto de las tarjetas.
+--   act    qué hacer, en una línea
+--   warn   avisos (pocos y cortos)
+--   facts  { etiqueta, valor, detalle en gris al lado }
+--   lists  { title, right, color, items = { { text, right, icon, sub } } }
+--   hint   un solo consejo corto, en gris
+---------------------------------------------------------------------------
+local function Tip(e)
+    e.tip = e.tip or { warn = {}, facts = {}, lists = {} }
+    return e.tip
+end
+local function Fact(e, label, value, dim)
+    local t = Tip(e)
+    t.facts[#t.facts + 1] = { label, value, dim }
+end
+local function Warn(e, text)
+    local t = Tip(e)
+    t.warn[#t.warn + 1] = text
+end
+local function List(e, title, right, color)
+    local t = Tip(e)
+    local l = { title = title, right = right, color = color, items = {} }
+    t.lists[#t.lists + 1] = l
+    return l
+end
+local function Item(l, text, right, icon, sub)
+    l.items[#l.items + 1] = { text = text, right = right, icon = icon, sub = sub }
+end
+ns.Tip, ns.TipFact, ns.TipWarn, ns.TipList, ns.TipItem = Tip, Fact, Warn, List, Item
+
+-- Peligro de la zona, corto
+local function ShortDanger(z, level)
+    if not (z and z.min and z.max) then return end
+    if z.min > level + 2 then return (ns.L("Zona de nivel %d-%d (eres %d)")):format(z.min, z.max, level) end
+    if z.max > level + 2 then return (ns.L("Hay bichos de hasta nivel %d (eres %d)")):format(z.max, level) end
+end
+local function LevelRange(z)
+    if z and z.min and not z.learned then return (ns.L("nivel %d-%d")):format(z.min, z.max) end
+end
+
 -- La zona a la que el plan te manda ahora para una profesión (para medir el ritmo)
 function ns.PlanZoneFor(line)
     for _, e in ipairs(ns.plan or {}) do
@@ -270,6 +311,7 @@ local function GatherPlan(e, line, mode)
     if not pick then
         e.short = ns.L("no sé dónde recoger aún")
         e.lines[#e.lines + 1] = ns.L("Recoge lo que veas: el addon aprende los nodos de cada zona.")
+        Tip(e).act = ns.L("Recoge lo que veas: así aprendo dónde están los nodos.")
         return
     end
     table.sort(pick.keys, function(a, b)
@@ -281,6 +323,12 @@ local function GatherPlan(e, line, mode)
     e.short = ns.MapName(z.map)
     if pick.keys[1] then e.short = e.short .. " · " .. ns.ItemName(pick.keys[1].k) end
     e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.ZoneTag(z.map), ZoneLevelText(z))
+    Tip(e).act = (ns.L("Recoge en %s")):format(ns.MapName(z.map)) .. (LevelRange(z) and ("  |cff999999" .. LevelRange(z) .. "|r") or "")
+    Tip(e).hint = note
+    if ZoneMode() == "seguro" and not pick.fits and not z.learned then
+        Warn(e, ns.L("No hay zona segura de tu nivel: esta es la menos mala"))
+    end
+    if ShortDanger(z, level) then Warn(e, ShortDanger(z, level)) end
     if note then e.lines[#e.lines + 1] = "|cffffa040" .. note .. "|r" end
     if ZoneMode() == "seguro" and not pick.fits and not z.learned then
         e.lines[#e.lines + 1] = ns.L("|cffff7040No hay ninguna zona segura de tu nivel para esto:|r esta es la menos mala. Sube algún nivel o ve acompañado.")
@@ -295,6 +343,17 @@ local function GatherPlan(e, line, mode)
         parts[#parts + 1] = ("|cff%s%s|r%s"):format(code, ns.ItemName(k.k), mode == "oro" and price or "")
     end
     e.lines[#e.lines + 1] = ns.L("Recoge: ") .. table.concat(parts, ", ")
+    if mode == "oro" then
+        Fact(e, ns.L("Ritmo"), "~" .. ns.Money(pick.val, true) .. ns.L("/h"))
+    else
+        Fact(e, ns.L("Ritmo"), ("~%d %s"):format(math.floor((pick.pts or 0) + 0.5), ns.L("puntos/h")))
+    end
+    local nodesList = List(e, ns.L("Nodos"))
+    for i = 1, math.min(5, #pick.keys) do
+        local k = pick.keys[i]
+        Item(nodesList, ("|cff%s%s|r"):format(ChanceColor(k.ch), ns.ItemName(k.k)),
+            (mode == "oro" and k.price > 0) and ns.Money(k.price, true) or nil, ns.ItemIcon(k.k))
+    end
     -- ritmo: por hora, medido o estimado
     if mode == "oro" then
         e.lines[#e.lines + 1] = (ns.L("|cffffd100Ritmo:|r ~%s por hora (unos %d nodos/h).")):format(ns.Money(pick.val, true), math.floor((pick.rate or 0) + 0.5))
@@ -319,6 +378,7 @@ local function GatherPlan(e, line, mode)
     end
     if nextReq then
         e.lines[#e.lines + 1] = (ns.L("A %d podrás recoger %s.")):format(nextReq.skill, ns.ItemName(nextReq.k))
+        Fact(e, (ns.L("A %d")):format(nextReq.skill), ns.ItemName(nextReq.k))
     end
     -- la flecha: el siguiente nodo de la ruta si ya estás allí
     if ns.PlayerZone() == z.map and ns.route and ns.route.map == z.map then
@@ -495,6 +555,7 @@ local function SkinPlan(e, line, mode)
     if not R then return end
     e.skin = R
     e.short = (ns.L("bichos de nivel %d-%d")):format(R.lo, R.hi)
+    Tip(e).act = (ns.L("Despelleja bichos de nivel %d-%d")):format(R.lo, R.hi)
     e.lines[#e.lines + 1] = (ns.L("Despelleja bichos de nivel %d a %d: con %d puedes hasta nivel %d.")):format(R.lo, R.hi, R.s, R.lmax)
     if ZoneMode() == "seguro" and R.lmax > level + 1 then
         e.lines[#e.lines + 1] = ns.L("Tu Desuello va por delante de tu nivel: en modo maximizado te mandaría a bichos de más nivel.")
@@ -516,21 +577,32 @@ local function SkinPlan(e, line, mode)
             parts[#parts + 1] = ("%s (%s)"):format(ns.SkinMobName(pick.mobs[i].e), lv)
         end
         if #parts > 0 then e.lines[#e.lines + 1] = ns.L("Bichos: ") .. table.concat(parts, ", ") end
+        Tip(e).act = Tip(e).act .. "\n" .. (ns.L("en %s")):format(ns.MapName(pick.map))
+            .. (zinfo and LevelRange(zinfo) and ("  |cff999999" .. LevelRange(zinfo) .. "|r") or "")
+        local mobs = List(e, ns.L("Bichos"))
+        for i = 1, math.min(3, #pick.mobs) do
+            local mm = ns.skinMobs[pick.mobs[i].e]
+            Item(mobs, ns.SkinMobName(pick.mobs[i].e), mm.min == mm.max and tostring(mm.min) or (mm.min .. "-" .. mm.max))
+        end
         e.lines[#e.lines + 1] = ns.L("Están marcados con una huella en el mapa y el minimapa; la flecha te lleva al mejor sitio.")
         local m = ns.skinMobs[pick.best.e]
         if m and m.max > level + 2 then
             e.lines[#e.lines + 1] = (ns.L("|cffff7040Ojo:|r son bichos de nivel %d y tú eres %d. Ve con cuidado o acompañado.")):format(m.max, level)
+            Warn(e, (ns.L("Bichos de nivel %d (eres %d)")):format(m.max, level))
         elseif zinfo then
             -- tus bichos son de tu nivel, pero los de alrededor pueden no serlo
             local danger = DangerLine(zinfo, level)
             if danger then e.lines[#e.lines + 1] = danger end
+            if ShortDanger(zinfo, level) then Warn(e, ShortDanger(zinfo, level)) end
         end
         e.target = { map = pick.map, x = pick.best.x / 100, y = pick.best.y / 100,
             name = ns.MapName(pick.map) .. ": " .. ns.SkinMobName(pick.best.e) }
     elseif ns.skinState ~= "cargado" then
         e.lines[#e.lines + 1] = ns.L("Cargando los sitios de bichos...")
+        Tip(e).act = ns.L("Cargando los sitios de bichos...")
     else
         e.lines[#e.lines + 1] = ns.L("No encuentro bichos de tu rango en tu bando: prueba el modo maximizado.")
+        Tip(e).act = ns.L("No encuentro bichos de tu rango: prueba el modo maximizado.")
     end
     if mode == "oro" then
         e.lines[#e.lines + 1] = ns.L("Los bichos de más nivel dan cuero que vale más; donde hay muchos juntos sale más cuero por hora.")
@@ -593,6 +665,9 @@ local function FishPlan(e, line, mode)
             e.short = ns.MapName(best.map) .. " · " .. name
             e.lines[#e.lines + 1] = (ns.L("|cffffd100Pesca:|r %s (%s cada uno)")):format(name, ns.Money(best.v, true))
             local where = best.c.note and FISH_NOTE[best.c.note]
+            Tip(e).act = (ns.L("Pesca %s en %s")):format(name, ns.MapName(best.map))
+                .. (where and ("  |cff999999" .. ns.L(where) .. "|r") or "")
+            Fact(e, ns.L("Precio"), ns.Money(best.v, true), ns.L("c/u"))
             e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.ZoneTag(best.map), where and (", " .. ns.L(where)) or "")
             local others = {}
             for _, c in ipairs(ns.FISH_CATCH) do
@@ -601,10 +676,19 @@ local function FishPlan(e, line, mode)
                 end
             end
             if #others > 0 then e.lines[#e.lines + 1] = ns.L("También se vende bien: ") .. table.concat(others, ", ") end
+            local alsoList
+            for _, c in ipairs(ns.FISH_CATCH) do
+                local v = ns.SellValue(c.id) or 0
+                if c ~= best.c and s >= c.skill and v > 0 and (not alsoList or #alsoList.items < 3) then
+                    alsoList = alsoList or List(e, ns.L("También se vende"))
+                    Item(alsoList, ns.ItemName(c.id, c.en), ns.Money(v, true), ns.ItemIcon(c.id))
+                end
+            end
             e.target = ZonePoint({ map = best.map })
             return
         end
         e.lines[#e.lines + 1] = ns.L("Aún no sé lo que vale el pescado en tu subasta: escanéala. Mientras, te digo dónde subir la Pesca.")
+        Tip(e).hint = ns.L("Escanea la subasta para saber qué pescado vale más.")
     end
     -- subir: la zona de tu tramo de habilidad
     local maps = {}
@@ -618,14 +702,23 @@ local function FishPlan(e, line, mode)
     if not map then
         e.short = ns.L("pesca en cualquier agua")
         e.lines[#e.lines + 1] = ns.L("Pesca en cualquier agua: cada pez da un punto al principio.")
+        Tip(e).act = ns.L("Pesca en cualquier agua")
         return
     end
     local z = FishZoneInfo(map)
     e.zone = map
     e.short = ns.MapName(map)
     e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s (para Pesca %d-%d)")):format(ns.ZoneTag(map), z.from, z.to)
+    Tip(e).act = (ns.L("Pesca en %s")):format(ns.MapName(map)) .. "  |cff999999" .. (ns.L("Pesca %d-%d")):format(z.from, z.to) .. "|r"
+    Fact(e, ns.L("Cebo"), ns.ItemName(ns.FISH_LURE, "Shiny Bauble"), "+25")
+    if s < 75 then Tip(e).hint = Tip(e).hint or ns.L("Al principio cualquier agua vale.") end
     local danger
-    for _, zz in ipairs(ns.ZONES) do if zz.map == map then danger = DangerLine(zz, level) end end
+    for _, zz in ipairs(ns.ZONES) do
+        if zz.map == map then
+            danger = DangerLine(zz, level)
+            if ShortDanger(zz, level) then Warn(e, ShortDanger(zz, level)) end
+        end
+    end
     if danger then e.lines[#e.lines + 1] = danger end
     if s < 75 then
         e.lines[#e.lines + 1] = ns.L("Al principio cada pez da un punto: pesca en la primera agua que veas.")
@@ -693,6 +786,7 @@ local function CraftPlan(e, line, mode)
     if not book or not next(book) then
         e.short = ns.L("clic aquí: leer recetas")
         e.lines[#e.lines + 1] = (ns.L("Haz clic en esta línea: se abre la ventana de %s y leo tus recetas (te aviso en el chat). Después te digo qué receta hacer, qué te falta y de dónde sale.")):format(e.name)
+        Tip(e).act = ns.L("Haz clic para que lea tus recetas.")
         if line == 333 and ns.EnchantAdvice then ns.EnchantAdvice(e, nil, e.rank, mode) end
         return
     end
@@ -773,16 +867,22 @@ local function CraftPlan(e, line, mode)
                 e.short = #trainable == 1 and ns.L("aprende 1 receta nueva") or (ns.L("aprende %d recetas nuevas")):format(#trainable)
                 e.lines[#e.lines + 1] = ns.L("Tus recetas ya no dan puntos. El instructor te puede enseñar: ")
                     .. trainable[1].name .. (#trainable > 1 and (" (+" .. (#trainable - 1) .. ")") or "") .. "."
+                Tip(e).act = ns.L("Tus recetas ya no dan puntos: aprende nuevas.")
+                local tl = List(e, ns.L("En el instructor"))
+                for i = 1, math.min(4, #trainable) do Item(tl, trainable[i].name) end
+                if #trainable > 4 then Item(tl, "|cff999999+" .. (#trainable - 4) .. "|r") end
                 e.target = ns.TrainerPoint(line)
                 e.action = e.target and "trainer" or "open"
             else
                 e.short = ns.L("nada da puntos ahora")
                 e.lines[#e.lines + 1] = ns.L("Ninguna receta que conozcas da puntos. Visita al instructor o busca recetas nuevas.")
+                Tip(e).act = ns.L("Ninguna receta da puntos: busca recetas nuevas.")
                 e.target = ns.TrainerPoint(line)
             end
         else
             e.short = ns.L("nada rentable ahora")
             e.lines[#e.lines + 1] = ns.L("Con los precios de ahora, nada de lo que sabes ni de lo que puedes aprender deja beneficio. Vende los materiales en bruto.")
+            Tip(e).act = ns.L("Nada deja beneficio ahora: vende los materiales.")
         end
         if line == 333 and ns.EnchantAdvice then ns.EnchantAdvice(e, nil, s, mode) end
         return
@@ -791,6 +891,10 @@ local function CraftPlan(e, line, mode)
     if r.p then ns.NoteItem(pick.name, r.p) end -- lo que fabrica: se puede pasar el ratón por encima
     local code = ns.COLOR_CODE[r.c] or "ffffff"
     e.short = ("|cff%s%s|r"):format(code, pick.name)
+    local made = ("|cff%s%s|r"):format(code, pick.name)
+    if r.p then made = "|T" .. ns.ItemIcon(r.p) .. ":0|t " .. made end
+    Tip(e).act = (pick.learn and ns.L("Aprende y haz %s") or ns.L("Haz %s")):format(made)
+    Tip(e).big = true
     if pick.learn then
         e.short = e.short .. ns.L(" (aprender)")
     else
@@ -803,9 +907,14 @@ local function CraftPlan(e, line, mode)
         if pick.cost > 0 then
             e.lines[#e.lines + 1] = (ns.L("Coste: %s cada una; unos %s por punto.")):format(ns.Money(pick.cost),
                 ns.Money(pick.score or pick.cost))
+            -- lo que cuesta hacer una y, como no siempre da punto, lo que sale cada punto de habilidad
+            local per = pick.score or pick.cost
+            Fact(e, ns.L("Coste por unidad"), ns.Money(pick.cost, true))
+            if per >= 1 and ns.Money(per, true) ~= ns.Money(pick.cost, true) then Fact(e, ns.L("Coste por punto"), "~" .. ns.Money(per, true)) end
         end
         if r.c == "medium" or r.c == "easy" then
             e.lines[#e.lines + 1] = ns.L("No da punto siempre: haz alguna más de las que te falten.")
+            Tip(e).hint = ns.L("Amarilla o verde: no siempre da punto.")
         end
     else
         local function Deal(c)
@@ -826,6 +935,17 @@ local function CraftPlan(e, line, mode)
             e.lines[#e.lines + 1] = ns.L("|cff80c0ffLa mejor que puedes tener:|r la que ya tienes; ninguna receta que puedas aprender ahora deja más.")
         end
         e.lines[#e.lines + 1] = ns.L("Haz 2 o 3 y mira si se venden antes de hacer más.")
+        if pick.profit and pick.profit > 0 then
+            Fact(e, ns.L("Ganas por unidad"), "|cff40ff40+" .. ns.Money(pick.profit, true) .. "|r")
+            Fact(e, ns.L("Se vende a"), ns.Money(pick.value, true))
+            Fact(e, ns.L("Coste por unidad"), ns.Money(pick.cost, true))
+        end
+        if bestLearn and bestLearn ~= pick then
+            local bc = ns.COLOR_CODE[bestLearn.r.c] or "ffffff"
+            local bl = List(e, ns.L("Mejor si la aprendes"), nil, "80c0ff")
+            Item(bl, ("|cff%s%s|r"):format(bc, bestLearn.name), "|cff40ff40+" .. ns.Money(bestLearn.profit, true) .. "|r",
+                bestLearn.r.p and ns.ItemIcon(bestLearn.r.p) or nil, bestLearn.learn.text)
+        end
     end
     if pick.learn and mode == "oro" then
         if pick ~= bestLearn then e.lines[#e.lines + 1] = "|cff80c0ff" .. ns.L("Aún no la sabes: ") .. pick.learn.text .. ".|r" end
@@ -849,8 +969,10 @@ local function CraftPlan(e, line, mode)
             end
         end
     end
+    if pick.learn then Fact(e, ns.L("Se aprende"), pick.learn.text) end
     if pick.canMake > 0 and pick.canMake < 999 then
         e.lines[#e.lines + 1] = (ns.L("Con lo que llevas puedes hacer %d.")):format(pick.canMake)
+        Fact(e, ns.L("Puedes hacer"), tostring(pick.canMake))
     end
     if #pick.missing > 0 then
         local parts, total = {}, 0
@@ -873,14 +995,22 @@ local function CraftPlan(e, line, mode)
         if not pick.learn then e.target = ns.AuctionPoint() end
         -- de dónde sale lo que falta (tela, menas, cuero, polvos...)
         if ns.MissingAdvice and line ~= 333 then ns.MissingAdvice(e, pick.missing) end
+        -- en la ficha: lo que falta, uno por línea, con lo que cuesta y de dónde sale
+        local ml = List(e, ns.L("Te falta"), (total > 0 and #pick.missing > 1) and ("~" .. ns.Money(total, true)) or nil, "ffa040")
+        for _, m in ipairs(pick.missing) do
+            Item(ml, ("%d× %s"):format(m.n, ns.ItemName(m.id)), m.cost and ns.Money(m.cost * m.n, true) or nil,
+                ns.ItemIcon(m.id), e.tipSrc and e.tipSrc[m.id])
+        end
     end
     if line == 333 and ns.EnchantAdvice then ns.EnchantAdvice(e, r.r, s, mode) end
     if #trainable > 0 and not pick.learn then
         e.lines[#e.lines + 1] = #trainable == 1 and ns.L("El instructor te puede enseñar 1 receta nueva.")
             or (ns.L("El instructor te puede enseñar %d recetas nuevas.")):format(#trainable)
+        Fact(e, ns.L("Instructor"), #trainable == 1 and ns.L("1 receta nueva") or (ns.L("%d recetas nuevas")):format(#trainable))
     end
     if seenAt and time() - seenAt > 3 * ns.DAY then
         e.lines[#e.lines + 1] = ns.L("|cffaaaaaaAbre la ventana de la profesión para refrescar los colores.|r")
+        Tip(e).hint = Tip(e).hint or ns.L("Abre la profesión para refrescar los colores.")
     end
     -- materiales que usas: no se recomienda venderlos
     e.keep = {}
@@ -892,12 +1022,14 @@ end
 ---------------------------------------------------------------------------
 -- Oro
 ---------------------------------------------------------------------------
+local SELL_RANK = { sell = 1, ok = 2, some = 3 }
 local function GoldPlan(e, keep)
     local money = GetMoney() or 0
     local goal = ns.char.goal
     e.name = ns.L("Oro")
     e.icon = "Interface\\Icons\\INV_Misc_Coin_01"
     e.title = goal and (ns.L("Oro %s / %s")):format(ns.Money(money, true), ns.Money(goal, true)) or (ns.L("Oro ") .. ns.Money(money))
+    Tip(e).right = ns.Money(money, true)
     e.lines = {}
     e.action = "ventas"
     local sell, wait, total, anyOld = {}, {}, 0, false
@@ -907,22 +1039,31 @@ local function GoldPlan(e, keep)
             local adv = ns.Advice(id)
             if adv.old then anyOld = true end
             if adv.code == "sell" or adv.code == "ok" or adv.code == "some" then
-                sell[#sell + 1] = { id = id, v = v * n }
+                sell[#sell + 1] = { id = id, v = v * n, rank = SELL_RANK[adv.code] }
                 total = total + v * n
             elseif adv.code == "wait" then
                 wait[#wait + 1] = { id = id, v = v * n }
             end
         end
     end
-    table.sort(sell, function(a, b) return a.v > b.v end)
+    -- primero lo que dice VENDE, luego «Puedes vender» y «Vende poco»; dentro de cada uno, lo que más deja
+    table.sort(sell, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        return a.v > b.v
+    end)
     table.sort(wait, function(a, b) return a.v > b.v end)
     if #sell > 0 then
         local parts = {}
         for i = 1, math.min(4, #sell) do parts[i] = ns.ItemName(sell[i].id) end
         e.short = (ns.L("vende ya: %s")):format(parts[1])
         e.lines[#e.lines + 1] = (ns.L("|cff40ff40Puedes vender ya|r (unos %s): %s.")):format(ns.Money(total), table.concat(parts, ", "))
+        Tip(e).act = (ns.L("Puedes vender ya por ~%s")):format(ns.Money(total))
+        local sl = List(e, ns.L("Vende ya"), "~" .. ns.Money(total, true), "40ff40")
+        for i = 1, math.min(4, #sell) do Item(sl, ns.ItemName(sell[i].id), ns.Money(sell[i].v, true), ns.ItemIcon(sell[i].id)) end
+        if #sell > 4 then Item(sl, ("|cff999999+%d|r"):format(#sell - 4)) end
     else
         e.short = ns.L("nada que vender ahora")
+        Tip(e).act = ns.L("Nada que vender ahora.")
     end
     if #wait > 0 then
         local parts = {}
@@ -933,18 +1074,23 @@ local function GoldPlan(e, keep)
         local left = goal - money
         e.lines[#e.lines + 1] = left > 0 and (ns.L("Te faltan %s para tu objetivo.")):format(ns.Money(left))
             or ns.L("|cff40ff40¡Objetivo conseguido!|r Pon otro con clic derecho.")
+        Tip(e).right = ns.Money(money, true) .. "|cff999999 / " .. ns.Money(goal, true) .. "|r"
+        Fact(e, ns.L("Objetivo"), left > 0 and (ns.L("faltan %s")):format(ns.Money(left)) or ("|cff40ff40" .. ns.L("¡conseguido!") .. "|r"))
     end
     local last, who = ns.LastScan()
     if last then
         e.lines[#e.lines + 1] = (ns.L("Último escaneo: %s%s.")):format(ns.Ago(last), who and (" (" .. (who == "yo" and ns.L("tuyo") or who) .. ")") or "")
+        Fact(e, ns.L("Último escaneo"), ns.Ago(last))
     elseif ns.SEED and ns.SEED.faction == ns.Faction() then
         e.lines[#e.lines + 1] = (ns.L("Precios de referencia del %s (escaneo de Seladrin).")):format(date("%d/%m", ns.SEED.time))
     end
     if anyOld then
         e.lines[#e.lines + 1] = ns.L("|cff999999Algunos consejos usan precios de hace más de 3 días: confírmalos en la subasta.|r")
+        Tip(e).hint = ns.L("Algunos precios tienen más de 3 días.")
     end
     if not last or time() - last > ns.DAY then
         e.lines[#e.lines + 1] = ns.L("|cffffa040Escanea la subasta hoy|r para que los consejos sean buenos.")
+        Warn(e, ns.L("Escanea la subasta hoy"))
     end
     e.target = ns.AuctionPoint()
 end
@@ -972,6 +1118,9 @@ function ns.BuildPlan()
             if hint and capped then
                 e.lines = e.lines or {}
                 table.insert(e.lines, 1, "|cffff4040" .. hint .. ".|r")
+                local t = Tip(e)
+                table.insert(t.warn, 1, hint)
+                t.act = ns.L("Entrena el siguiente rango.")
                 e.short = ns.L("entrena el siguiente rango")
                 local pt = ns.TrainerPoint(line)
                 if not pt and ns.RankSourcePoint then

@@ -6,7 +6,7 @@
 local ADDON, K = ...
 
 Kaballaddon = K
-K.VERSION = "1.11.0"
+K.VERSION = "1.12.0"
 K.DAY = 86400
 K.modules = {}   -- [clave] = info
 K.order = {}     -- claves en orden de registro (el núcleo primero)
@@ -163,6 +163,7 @@ K.TITLES = {
     equipo = { "Plan de Equipo", "Gear Plan" },
     oficios = { "Plan de Oficios", "Profession Plan" },
     encargos = { "Plan de Encargos", "Request Plan" },
+    vuelo = { "Plan de Vuelo", "Flight Plan" },
 }
 
 function K.TitleOf(key, fallback)

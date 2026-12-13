@@ -6,6 +6,8 @@ Un solo addon con un módulo por apartado:
     para ganar oro, layer y, si eres encantador, qué vale más desencantar que vender.
   - Plan de Encargos 1.0.1: el tablón de la hermandad (fabricar, conseguir, ayuda), guardado en
     el calendario de la hermandad.
+  - Plan de Vuelo 1.0.0: los puntos de vuelo que te faltan en el mapa (con el icono del maestro de
+    vuelo), cuánto dura cada vuelo encima de cada destino y una cuenta atrás mientras vuelas.
   - Plan de Misiones 1.8.3: las misiones cuyas recompensas te convienen (equipo, reputación,
     recompensas raras), pasos de las cadenas y puntos en las bolsas.
   - Plan de Mazmorra 1.7.5: mazmorras por nivel, comprobar el grupo, misiones (las cadenas,
@@ -41,7 +43,7 @@ INSTALAR (a mano)
   Copia el contenido de la carpeta "AddOns" del zip en
     ...\World of Warcraft\_forever_\Interface\AddOns\
   de forma que queden estas carpetas, cada una con su .toc dentro (sin carpetas dentro de carpetas):
-    Kaballaddon, Kaballaddon_Oficios, Kaballaddon_Encargos, PlanDeOficios, PlanDeMisiones, PlanDeMazmorra,
+    Kaballaddon, Kaballaddon_Oficios, Kaballaddon_Encargos, Kaballaddon_Vuelo, PlanDeOficios, PlanDeMisiones, PlanDeMazmorra,
     PlanDeEquipo
   Para Plan de Misiones y Plan de Mazmorra hace falta Questie (CurseForge, WowUp o su GitHub).
 
@@ -54,9 +56,10 @@ CÓMO SE USA
   - La caballa del minimapa: clic abre Kaballaddon (una página por módulo); clic derecho, menú
     de módulos; arrastrar, la mueve. El catalejo (Plan de Misiones) y la calavera (Plan de
     Mazmorra) también están en el minimapa; se pueden quitar desde sus páginas.
-  - /kb                    Kaballaddon (/kb oficios, /kb encargos, /kb misiones, /kb mazmorra, /kb equipo)
+  - /kb                    Kaballaddon (/kb oficios, /kb encargos, /kb vuelo, /kb misiones, /kb mazmorra, /kb equipo)
   - /oficios               Plan de Oficios
   - /encargos              el tablón de Plan de Encargos
+  - /vuelo                 Plan de Vuelo (/vuelo mapa · tiempos · cuenta · mover)
   - /pdm                   Plan de Misiones (/pdm tutorial, /pdm questie, /pdm minimapa)
   - /mazmorra              Plan de Mazmorra (/mazmorra tutorial, /mazmorra minimapa)
   - /equipo                Plan de Equipo (o el botón junto a la cabeza en la ficha de personaje;

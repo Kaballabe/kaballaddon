@@ -45,6 +45,11 @@ function Frame:CreateTexture(name, layer, tmpl, sub)
     table.insert(self._regions, t)
     return t
 end
+function Frame:CreateLine(name, layer)
+    local t = setmetatable({ _kind = "Line", _layer = layer or "ARTWORK", _shown = true, _points = {}, _scripts = {}, _events = {} }, Frame)
+    table.insert(self._regions, t)
+    return t
+end
 function Frame:CreateFontString(name, layer)
     local t = setmetatable({ _kind = "FontString", _layer = layer or "OVERLAY", _shown = true, _text = "", _points = {}, _scripts = {}, _events = {} }, Frame)
     if self._regions then table.insert(self._regions, t) end

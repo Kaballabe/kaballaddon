@@ -10,7 +10,7 @@ do
     ns.oldRunning = ok and isLoaded and not rawget(_G, "PlanDeOficios_Migracion") and rawget(_G, "SLASH_PLANDEOFICIOS1") ~= nil
 end
 
-ns.VERSION = "4.8.0"
+ns.VERSION = "4.9.0"
 ns.G = 10000 -- cobre por moneda de oro
 ns.DAY = 86400
 
@@ -190,7 +190,7 @@ function ns.Money(copper, short)
     local c = copper % 100
     if g >= 100 or (short and g > 0) then return ("%dg"):format(g) end
     if g > 0 then return ("%dg %ds"):format(g, s) end
-    if s > 0 then return ("%ds %dc"):format(s, c) end
+    if s > 0 then return short and ("%ds"):format(s) or ("%ds %dc"):format(s, c) end
     return ("%dc"):format(c)
 end
 

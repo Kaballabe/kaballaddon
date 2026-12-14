@@ -806,6 +806,7 @@ for es, en in pairs({
 for es, en in pairs({
     ["«Ahora»: |cff%stu escaneo|r · |cff%sde un compañero|r · |cff%sotros|r, y hace cuánto (m, h, d)."] = "«Now»: |cff%syour scan|r · |cff%sfrom a guildmate|r · |cff%sother|r, and how long ago (m, h, d).",
     ["último escaneo %s"] = "last scan %s",
+    ["Escaneo parcial"] = "Partially Scanned",
 }) do EN[es] = EN[es] or en end
 
 -- ¿Vendo o espero? nueva (4.9.0)

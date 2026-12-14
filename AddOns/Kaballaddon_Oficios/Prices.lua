@@ -214,8 +214,12 @@ local function FinishScan(reason)
     local AH = C_AuctionHouse
     local ok, results = pcall(AH.GetBrowseResults)
     if not ok or type(results) ~= "table" then results = {} end
+    -- ¿Se ha quedado a medias? (has ido a Vender, has cerrado la subasta o se ha acabado el tiempo)
+    -- Si se para por tiempo pero ya tiene casi todas las filas de un escaneo completo, cuenta como completo.
+    local lastRows = ns.Market().lastRows
+    local partial = reason ~= "completo" and not (lastRows and #results >= lastRows * 0.9)
     -- cuántas filas trae un escaneo completo: sirve para el % del siguiente
-    if #results >= 50 and (reason == "completo" or reason == "tiempo") then ns.Market().lastRows = #results end
+    if #results >= 50 and not partial then ns.Market().lastRows = #results end
     local best = {}
     for _, r in ipairs(results) do
         local id = r.itemKey and r.itemKey.itemID
@@ -240,9 +244,13 @@ local function FinishScan(reason)
         ns.Log("escaneo", "pocos resultados: " .. n .. " (" .. tostring(reason) .. ")")
     else
         local m = ns.Market()
-        table.insert(m.scans, { t = now, n = n, who = "yo" })
+        table.insert(m.scans, { t = now, n = n, who = "yo", partial = partial or nil })
         ns.TrimPrices()
-        ns.Print((ns.L("escaneo terminado: %d objetos con precio. Se comparte solo con tus amigos y tu hermandad.")):format(n))
+        if partial then
+            ns.Print(ns.L("Escaneo parcial"))
+        else
+            ns.Print((ns.L("escaneo terminado: %d objetos con precio. Se comparte solo con tus amigos y tu hermandad.")):format(n))
+        end
         ns.AfterScan()
     end
     if ns.OnScanProgress then ns.Safe("progreso del escaneo", ns.OnScanProgress) end
@@ -515,6 +523,13 @@ function ns.Advice(id)
         r.detail = (ns.L("%s bajo lo normal: guárdalo y mira mañana")):format(pctText) .. few
     end
     return Done()
+end
+
+-- ¿El último escaneo tuyo se quedó a medias (y no hay nada más nuevo)?
+function ns.LastScanPartial()
+    local m = ns.Market()
+    local last = m.scans[#m.scans]
+    return last and last.partial and last.t >= (m.newest or 0) or false
 end
 
 -- Cuándo es el último escaneo que conoces (tuyo, de Auctionator o compartido)

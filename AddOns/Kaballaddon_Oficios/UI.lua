@@ -2653,6 +2653,7 @@ function ns.RefreshVentas()
     local last, who = ns.LastScan()
     who = who == "yo" and ns.L("tuyo") or who
     ventas.sub:SetText((ns.L("último escaneo %s")):format(ns.Ago(last)) .. (last and who and (" (" .. tostring(who) .. ")") or ""))
+    if ns.LastScanPartial() then ventas.sub:SetText("|cffffa040" .. ns.L("Escaneo parcial") .. "|r") end
     -- el botón de escanear, gris si la subasta no está abierta o ya se está escaneando
     local pct, approx = ns.ScanProgress and ns.ScanProgress()
     local open = ns.AHOpen() and not ventas.ahClosed

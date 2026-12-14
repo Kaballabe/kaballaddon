@@ -111,6 +111,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.9.3", d = "2026-12-14",
+            items = {
+                { "A", "Si el escaneo de la subasta se para antes de acabar (al ir a Vender, cerrar la subasta o tardar demasiado), «¿Vendo o espero?» ya no dice que los precios son de ahora mismo: pone «Escaneo parcial».",
+                    "If the auction house scan stops before it finishes (going to Sell, closing the auction house or taking too long), «Sell or wait?» no longer says the prices are from just now: it shows «Partially Scanned»." },
+            },
+        },
+        {
             v = "4.9.2", d = "2026-12-14",
             items = {
                 { "M", "«¿Vendo o espero?»: junto al precio de «Ahora» sale hace cuánto es (5m, 27h, 3d) en color: verde si es de tu escaneo, azul si lo ha compartido un compañero y gris si es de otro sitio. Arriba pone de quién es el último escaneo.",

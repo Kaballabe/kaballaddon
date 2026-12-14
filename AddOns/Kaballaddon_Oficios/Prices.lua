@@ -525,11 +525,18 @@ function ns.Advice(id)
     return Done()
 end
 
--- ¿El último escaneo tuyo se quedó a medias (y no hay nada más nuevo)?
-function ns.LastScanPartial()
-    local m = ns.Market()
-    local last = m.scans[#m.scans]
-    return last and last.partial and last.t >= (m.newest or 0) or false
+-- El último escaneo completo (tuyo o de Auctionator): ni los parciales ni los precios sueltos.
+-- Los escaneos de antes de 4.9.3 no llevan la marca de parcial: cuenta como completo si trae
+-- al menos el 80% de objetos del mayor escaneo guardado.
+function ns.LastCompleteScan()
+    local scans = ns.Market().scans
+    local most = 0
+    for _, s in ipairs(scans) do most = math.max(most, s.n or 0) end
+    for i = #scans, 1, -1 do
+        local s = scans[i]
+        if not s.partial and (s.n or 0) >= most * 0.8 then return s.t, s.who end
+    end
+    return nil
 end
 
 -- Cuándo es el último escaneo que conoces (tuyo, de Auctionator o compartido)

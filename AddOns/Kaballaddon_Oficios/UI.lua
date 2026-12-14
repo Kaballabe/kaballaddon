@@ -2114,26 +2114,11 @@ local function Hex(code)
     return tonumber(code:sub(1, 2), 16) / 255, tonumber(code:sub(3, 4), 16) / 255, tonumber(code:sub(5, 6), 16) / 255
 end
 
--- De quién y de cuándo es el precio de «Ahora»: verde = tu escaneo, azul = de un compañero,
--- gris = otros (Auctionator, precios de referencia...). El número es hace cuánto (min, h, días).
-local SRC_YOU, SRC_PEER, SRC_OTHER = "40ff40", "66bbff", "999999"
+-- En la ayuda de cada fila, de quién es el precio: verde = tu escaneo, azul = de un compañero, gris = otros
 local function SourceColor(src)
-    if src == "yo" then return SRC_YOU end
-    if type(src) == "string" and src:sub(1, 4) == "red:" then return SRC_PEER end
-    return SRC_OTHER
-end
-local function AgeTag(t)
-    if not t then return "" end
-    local d = math.max(0, time() - t)
-    if d < 3600 then return math.max(1, math.floor(d / 60)) .. "m" end
-    if d < 2 * ns.DAY then return math.floor(d / 3600) .. "h" end
-    return math.floor(d / ns.DAY) .. "d"
-end
-local function NowText(info)
-    if not info.current then return "-" end
-    local price = (info.approx and "~" or "") .. ns.Money(info.current, true)
-    if info.approx or not info.t then return price end
-    return price .. " |cff" .. SourceColor(info.src) .. AgeTag(info.t) .. "|r"
+    if src == "yo" then return "40ff40" end
+    if type(src) == "string" and src:sub(1, 4) == "red:" then return "66bbff" end
+    return "999999"
 end
 
 local function Strip(parent, a)
@@ -2432,7 +2417,7 @@ PaintRows = function()
                 row.icon:SetTexture(ns.ItemIcon(e.id))
                 row.name:SetText((e.keep and "|cffffa040" or "|cffffffff") .. ns.ItemName(e.id) .. "|r")
                 row.bags:SetText(tostring(e.n))
-                row.now:SetText(NowText(e.info))
+                row.now:SetText(e.info.current and ((e.info.approx and "~" or "") .. ns.Money(e.info.current, true)) or "-")
                 row.normal:SetText(e.info.normal and ns.Money(e.info.normal, true) or "-")
                 row.mark:SetColorTexture(Hex(e.keep and "ffa040" or e.info.color))
                 row.advice:SetText(e.keep and ("|cffffa040" .. ns.L("Guárdalo") .. "|r")
@@ -2639,8 +2624,7 @@ function ns.RefreshVentas()
     chosen = chosen or list[1]
     ventas.selected = chosen and chosen.id
     -- abajo: notas y botón; encima, la gráfica; lo que queda de alto, para la lista
-    local notes = { ns.L("No pongas más de 2 o 3 montones del mismo objeto a la vez."),
-        (ns.L("«Ahora»: |cff%stu escaneo|r · |cff%sde un compañero|r · |cff%sotros|r, y hace cuánto (m, h, d).")):format(SRC_YOU, SRC_PEER, SRC_OTHER) }
+    local notes = { ns.L("No pongas más de 2 o 3 montones del mismo objeto a la vez.") }
     if anyOld then notes[#notes + 1] = ns.L("|cffcccccc*|r precio de hace más de 3 días: escanea antes de vender.") end
     if anyDE then notes[#notes + 1] = ns.L("|cffc080ffDESENCANTA|r: «Ahora» es lo que da al desencantar; «Normal», al venderlo.") end
     ventas.foot:SetText(table.concat(notes, "\n"))
@@ -2650,10 +2634,11 @@ function ns.RefreshVentas()
     ventas.bottomH = 14 + footH + 8 + CHART_H
     PaintRows()
     PaintChart(ventas.chart, chosen)
-    local last, who = ns.LastScan()
+    -- arriba, solo el último escaneo completo: así sabes lo al día que está la lista
+    local last, who = ns.LastCompleteScan()
     who = who == "yo" and ns.L("tuyo") or who
-    ventas.sub:SetText((ns.L("último escaneo %s")):format(ns.Ago(last)) .. (last and who and (" (" .. tostring(who) .. ")") or ""))
-    if ns.LastScanPartial() then ventas.sub:SetText("|cffffa040" .. ns.L("Escaneo parcial") .. "|r") end
+    ventas.sub:SetText(last and ((ns.L("último escaneo completo %s")):format(ns.Ago(last)) .. (who and (" (" .. tostring(who) .. ")") or ""))
+        or ns.L("aún sin escaneo completo"))
     -- el botón de escanear, gris si la subasta no está abierta o ya se está escaneando
     local pct, approx = ns.ScanProgress and ns.ScanProgress()
     local open = ns.AHOpen() and not ventas.ahClosed

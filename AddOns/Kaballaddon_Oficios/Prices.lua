@@ -54,6 +54,7 @@ end
 
 -- Apunta un precio visto. t = hora del escaneo, src = quién lo vio.
 -- one = un solo objeto (lo que miras en la subasta): no cuenta como escaneo nuevo para «precios de…»
+-- Devuelve true si este precio pasa a ser el actual (era más nuevo que el que tenías).
 function ns.Observe(id, price, t, src, one)
     if not (id and price and price > 0 and t) then return end
     local m = ns.Market()
@@ -61,12 +62,14 @@ function ns.Observe(id, price, t, src, one)
     local live = src == "yo" or src == "Auctionator" or (type(src) == "string" and src:sub(1, 4) == "red:")
     -- lo que ve un jugador siempre gana al precio de partida
     local overSeed = live and cur and cur.s == "semilla"
-    if not cur or overSeed or t >= cur.t then m.cur[id] = { p = price, t = t, s = src } end
+    local newer = not cur or overSeed or t >= cur.t
+    if newer then m.cur[id] = { p = price, t = t, s = src } end
     local d = math.floor(t / DAY)
     local hist = m.days[id] or {}
     m.days[id] = hist
     if not hist[d] or price < hist[d] then hist[d] = price end
     if live and not one and t > (m.newest or 0) and t <= time() + 300 then m.newest = t; m.newestWho = src end
+    return newer
 end
 
 function ns.TrimPrices()
@@ -214,8 +217,12 @@ local function FinishScan(reason)
     local AH = C_AuctionHouse
     local ok, results = pcall(AH.GetBrowseResults)
     if not ok or type(results) ~= "table" then results = {} end
+    -- ¿Se ha quedado a medias? (has ido a Vender, has cerrado la subasta o se ha acabado el tiempo)
+    -- Si se para por tiempo pero ya tiene casi todas las filas de un escaneo completo, cuenta como completo.
+    local lastRows = ns.Market().lastRows
+    local partial = reason ~= "completo" and not (lastRows and #results >= lastRows * 0.9)
     -- cuántas filas trae un escaneo completo: sirve para el % del siguiente
-    if #results >= 50 and (reason == "completo" or reason == "tiempo") then ns.Market().lastRows = #results end
+    if #results >= 50 and not partial then ns.Market().lastRows = #results end
     local best = {}
     for _, r in ipairs(results) do
         local id = r.itemKey and r.itemKey.itemID
@@ -240,9 +247,13 @@ local function FinishScan(reason)
         ns.Log("escaneo", "pocos resultados: " .. n .. " (" .. tostring(reason) .. ")")
     else
         local m = ns.Market()
-        table.insert(m.scans, { t = now, n = n, who = "yo" })
+        table.insert(m.scans, { t = now, n = n, who = "yo", partial = partial or nil })
         ns.TrimPrices()
-        ns.Print((ns.L("escaneo terminado: %d objetos con precio. Se comparte solo con tus amigos y tu hermandad.")):format(n))
+        if partial then
+            ns.Print(ns.L("Escaneo parcial"))
+        else
+            ns.Print((ns.L("escaneo terminado: %d objetos con precio. Se comparte solo con tus amigos y tu hermandad.")):format(n))
+        end
         ns.AfterScan()
     end
     if ns.OnScanProgress then ns.Safe("progreso del escaneo", ns.OnScanProgress) end
@@ -515,6 +526,20 @@ function ns.Advice(id)
         r.detail = (ns.L("%s bajo lo normal: guárdalo y mira mañana")):format(pctText) .. few
     end
     return Done()
+end
+
+-- El último escaneo completo (tuyo o de Auctionator): ni los parciales ni los precios sueltos.
+-- Los escaneos de antes de 4.9.3 no llevan la marca de parcial: cuenta como completo si trae
+-- al menos el 80% de objetos del mayor escaneo guardado.
+function ns.LastCompleteScan()
+    local scans = ns.Market().scans
+    local most = 0
+    for _, s in ipairs(scans) do most = math.max(most, s.n or 0) end
+    for i = #scans, 1, -1 do
+        local s = scans[i]
+        if not s.partial and (s.n or 0) >= most * 0.8 then return s.t, s.who end
+    end
+    return nil
 end
 
 -- Cuándo es el último escaneo que conoces (tuyo, de Auctionator o compartido)

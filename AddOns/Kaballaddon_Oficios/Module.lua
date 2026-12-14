@@ -111,10 +111,17 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.9.3", d = "2026-12-14",
+            items = {
+                { "M", "Cuando un compañero comparte precios, el aviso del chat solo cuenta los que son más nuevos que los tuyos (los que cambian tu lista). Si ninguno lo es, no sale aviso.",
+                    "When a guildmate shares prices, the chat notice only counts the ones newer than yours (the ones that change your list). If none are, there is no notice." },
+                { "M", "«¿Vendo o espero?»: arriba sale cuándo fue el último escaneo completo de la subasta (tuyo o de Auctionator), para que sepas lo al día que está la lista. Si un escaneo se para antes de acabar (al ir a Vender, cerrar la subasta o tardar demasiado), no cuenta y en el chat sale «Escaneo parcial».",
+                    "«Sell or wait?»: the top shows when the last complete auction house scan was (yours or Auctionator's), so you know how up to date the list is. If a scan stops before it finishes (going to Sell, closing the auction house or taking too long), it doesn't count and the chat says «Partially Scanned»." },
+            },
+        },
+        {
             v = "4.9.2", d = "2026-12-14",
             items = {
-                { "M", "«¿Vendo o espero?»: junto al precio de «Ahora» sale hace cuánto es (5m, 27h, 3d) en color: verde si es de tu escaneo, azul si lo ha compartido un compañero y gris si es de otro sitio. Arriba pone de quién es el último escaneo.",
-                    "«Sell or wait?»: next to the «Now» price you see how old it is (5m, 27h, 3d) in colour: green if it comes from your scan, blue if a guildmate shared it and grey if it comes from somewhere else. The top shows whose the last scan was." },
                 { "A", "«¿Vendo o espero?» enseñaba en AHORA el precio del último escaneo que tenía ese objeto, aunque fuera de ayer, y no el de la subasta que tenías delante. Ahora, al mirar un objeto en la subasta (para comprar o para vender), su precio pasa a ser el de ahora mismo.",
                     "«Sell or wait?» showed under NOW the price from the last scan that had that item, even if it was from yesterday, instead of the auction house in front of you. Now, when you look at an item at the auction house (to buy or to sell), its price becomes the current one." },
             },

@@ -278,7 +278,10 @@ local function Notice(sender, kind, n, extra)
         if received[key] == r and GetTime() - r.at >= 5.5 then
             received[key] = nil
             if kind == "P" then
-                ns.Print((ns.L("%s ha compartido %d precios de su escaneo (%s).")):format(Short(sender), r.n, extra or ""))
+                -- si ninguno era más nuevo que los tuyos, no hay nada que contar
+                if r.n > 0 then
+                    ns.Print((ns.L("%s ha compartido %d precios más nuevos que los tuyos (%s).")):format(Short(sender), r.n, extra or ""))
+                end
                 ns.TrimPrices()
                 if ns.RefreshVentas then ns.RefreshVentas() end
             else
@@ -298,8 +301,8 @@ Net.handlers.P = function(sender, t36, body)
     if not t or t > time() + 7200 then return end
     local n = 0
     for id36, p36 in (body or ""):gmatch("(%w+):(%w+)") do
-        ns.Observe(ns.N36(id36), ns.N36(p36), t, "red:" .. Short(sender))
-        n = n + 1
+        -- solo cuentan los que eran más nuevos que los tuyos (los demás solo van al historial)
+        if ns.Observe(ns.N36(id36), ns.N36(p36), t, "red:" .. Short(sender)) then n = n + 1 end
     end
     Notice(sender, "P", n, ns.Ago(t))
 end

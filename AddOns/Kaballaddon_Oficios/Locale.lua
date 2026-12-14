@@ -802,10 +802,12 @@ for es, en in pairs({
     ["Ganas por unidad"] = "Profit per craft",
 }) do EN[es] = EN[es] or en end
 
--- ¿Vendo o espero?: de quién es cada precio (4.9.2)
+-- ¿Vendo o espero?: el último escaneo completo (4.9.3)
 for es, en in pairs({
-    ["«Ahora»: |cff%stu escaneo|r · |cff%sde un compañero|r · |cff%sotros|r, y hace cuánto (m, h, d)."] = "«Now»: |cff%syour scan|r · |cff%sfrom a guildmate|r · |cff%sother|r, and how long ago (m, h, d).",
-    ["último escaneo %s"] = "last scan %s",
+    ["último escaneo completo %s"] = "last complete scan %s",
+    ["%s ha compartido %d precios más nuevos que los tuyos (%s)."] = "%s shared %d prices newer than yours (%s).",
+    ["aún sin escaneo completo"] = "no complete scan yet",
+    ["Escaneo parcial"] = "Partially Scanned",
 }) do EN[es] = EN[es] or en end
 
 -- ¿Vendo o espero? nueva (4.9.0)

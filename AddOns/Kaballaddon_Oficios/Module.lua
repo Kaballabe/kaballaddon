@@ -113,6 +113,8 @@ K.RegisterModule({
         {
             v = "4.9.3", d = "2026-12-14",
             items = {
+                { "M", "Cuando un compañero comparte precios, el aviso del chat solo cuenta los que son más nuevos que los tuyos (los que cambian tu lista). Si ninguno lo es, no sale aviso.",
+                    "When a guildmate shares prices, the chat notice only counts the ones newer than yours (the ones that change your list). If none are, there is no notice." },
                 { "M", "«¿Vendo o espero?»: arriba sale cuándo fue el último escaneo completo de la subasta (tuyo o de Auctionator), para que sepas lo al día que está la lista. Si un escaneo se para antes de acabar (al ir a Vender, cerrar la subasta o tardar demasiado), no cuenta y en el chat sale «Escaneo parcial».",
                     "«Sell or wait?»: the top shows when the last complete auction house scan was (yours or Auctionator's), so you know how up to date the list is. If a scan stops before it finishes (going to Sell, closing the auction house or taking too long), it doesn't count and the chat says «Partially Scanned»." },
             },

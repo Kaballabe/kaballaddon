@@ -54,6 +54,7 @@ end
 
 -- Apunta un precio visto. t = hora del escaneo, src = quién lo vio.
 -- one = un solo objeto (lo que miras en la subasta): no cuenta como escaneo nuevo para «precios de…»
+-- Devuelve true si este precio pasa a ser el actual (era más nuevo que el que tenías).
 function ns.Observe(id, price, t, src, one)
     if not (id and price and price > 0 and t) then return end
     local m = ns.Market()
@@ -61,12 +62,14 @@ function ns.Observe(id, price, t, src, one)
     local live = src == "yo" or src == "Auctionator" or (type(src) == "string" and src:sub(1, 4) == "red:")
     -- lo que ve un jugador siempre gana al precio de partida
     local overSeed = live and cur and cur.s == "semilla"
-    if not cur or overSeed or t >= cur.t then m.cur[id] = { p = price, t = t, s = src } end
+    local newer = not cur or overSeed or t >= cur.t
+    if newer then m.cur[id] = { p = price, t = t, s = src } end
     local d = math.floor(t / DAY)
     local hist = m.days[id] or {}
     m.days[id] = hist
     if not hist[d] or price < hist[d] then hist[d] = price end
     if live and not one and t > (m.newest or 0) and t <= time() + 300 then m.newest = t; m.newestWho = src end
+    return newer
 end
 
 function ns.TrimPrices()

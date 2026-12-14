@@ -805,6 +805,7 @@ for es, en in pairs({
 -- ¿Vendo o espero?: el último escaneo completo (4.9.3)
 for es, en in pairs({
     ["último escaneo completo %s"] = "last complete scan %s",
+    ["%s ha compartido %d precios más nuevos que los tuyos (%s)."] = "%s shared %d prices newer than yours (%s).",
     ["aún sin escaneo completo"] = "no complete scan yet",
     ["Escaneo parcial"] = "Partially Scanned",
 }) do EN[es] = EN[es] or en end

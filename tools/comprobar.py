@@ -204,6 +204,32 @@ def check_installer():
             err(f"instalador/{name}: debe guardarse en UTF-8 con BOM (si no, PowerShell rompe las tildes)")
 
 
+def check_stat_units():
+    """Cada stat de Plan de Misiones dice su unidad y cada clave del juego cómo pasarla a esa unidad.
+    Sin esto, un «0,5% de crítico» que el juego da como 7 contaba como 7% (y la pieza valía 14 veces más)."""
+    path = os.path.join(ADDONS, "PlanDeMisiones", "Data.lua")
+    if not os.path.exists(path):
+        return
+    text = read(path)
+    m = re.search(r"D\.STATS\s*=\s*\{(.*?)\n\}", text, re.S)
+    u = re.search(r"D\.MOD_UNITS\s*=\s*\{(.*?)\n\}", text, re.S)
+    if not m or not u:
+        err("PlanDeMisiones/Data.lua: faltan D.STATS o D.MOD_UNITS (unidades de cada stat)")
+        return
+    known = set(re.findall(r"\b([A-Z][A-Z0-9_]+)\s*=", u.group(1)))
+    for line in m.group(1).splitlines():
+        k = re.search(r'key\s*=\s*"(\w+)"', line)
+        if not k:
+            continue
+        if not re.search(r'unit\s*=\s*"(point|pct|armor|dps)"', line):
+            err(f"PlanDeMisiones/Data.lua: el stat {k.group(1)} no dice su unidad (unit = point | pct | armor | dps)")
+        if not re.search(r'pick\s*=\s*"(max|sum)"', line):
+            err(f"PlanDeMisiones/Data.lua: el stat {k.group(1)} no dice si sus claves se suman o son la misma (pick = max | sum)")
+        for mod in re.findall(r'"([A-Z][A-Z0-9_]+)"', line.split("mods", 1)[-1]):
+            if mod not in known:
+                err(f"PlanDeMisiones/Data.lua: {mod} (stat {k.group(1)}) no está en D.MOD_UNITS: di cómo se pasa a su unidad")
+
+
 def main():
     if "--version" in sys.argv:
         print(re.search(r'K\.VERSION\s*=\s*"([^"]+)"', read(os.path.join(ADDONS, "Kaballaddon", "Core.lua"))).group(1))
@@ -216,6 +242,7 @@ def main():
     versions = check_versions()
     check_leeme(versions)
     check_installer()
+    check_stat_units()
 
     print("Versiones:")
     for folder in MODULES:

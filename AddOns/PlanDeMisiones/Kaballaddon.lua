@@ -124,6 +124,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.13.0", d = "2026-12-14",
+            items = {
+                { "N", "Nuevo rol «General», que sustituye a «Auto» y es el de siempre: cuenta la media de todos los roles de tu clase. Mientras subes de nivel un paladín valora el Aguante y la Defensa de tanque, pero también el Poder de ataque y el Crítico de DPS. Si eliges Tanque, Sanador o DPS cuentan solo las de ese rol. Si tenías «Auto», tus estadísticas marcadas se ajustan solas a General.",
+                    "New «General» role, replacing «Auto» and the default: it counts the average of every role your class can play. While levelling a paladin values the tank's Stamina and Defense, but also DPS Attack Power and Crit. Pick Tank, Healer or DPS to count only that role's stats. If you had «Auto», your ticked stats switch to General on their own." },
+                { "A", "Las stats de cada pieza se leen ahora en su unidad. Crítico, golpe, esquivar, parar y bloquear cuentan el % que dice la pieza: el juego lo da como un número mucho más grande y una capa con 0,5% de crítico contaba como 7%. El addon mide la equivalencia en tus propias piezas. Además, el Poder de ataque, el poder de hechizos o el maná que el juego da por duplicado ya no cuentan dos veces, y el valor de bloqueo de los escudos ya no cuenta como Defensa.",
+                    "Each piece's stats are now read in their own unit. Crit, hit, dodge, parry and block count the % the piece says: the game gives it as a much bigger number, and a cloak with 0.5% crit counted as 7%. The addon measures the conversion on your own pieces. Also, Attack Power, spell power or mana the game reports twice no longer count twice, and shield block value no longer counts as Defense." },
+            },
+        },
+        {
             v = "1.12.0", d = "2026-12-13",
             items = {
                 { "M", "Al pasar el ratón por una recompensa ya no salen los puntos («puntos X · equipado Y»): si te mejora lo dice Plan de Equipo con su «+X%».",

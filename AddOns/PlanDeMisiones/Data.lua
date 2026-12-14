@@ -36,22 +36,51 @@ D.SHIELD = { WARRIOR = true, PALADIN = true, SHAMAN = true }
 -- Relics: 7 libram, 8 idol, 9 totem
 D.RELIC = { PALADIN = 7, DRUID = 8, SHAMAN = 9 }
 
--- Our stat keys and the GetItemStats keys that feed them.
+-- Our stat keys and the GetItemStats keys that feed them. Every stat says its unit (what one point of
+-- its weight means) and every game key says how to turn its value into that unit, in D.MOD_UNITS below:
+-- tools/comprobar.py fails if a key has no unit, so a new one can't be added «as is» by mistake.
+--   unit: "point" (Strength, Defense...), "pct" (Crit, Hit: weights are per 1%), "armor", "dps"
+--   pick: "max" when the keys are the same stat under different names (the game may give both: count once),
+--         "sum" when they are different things that add up (Defense + dodge + parry + block).
 D.STATS = {
-    { key = "STR",   mods = { "ITEM_MOD_STRENGTH_SHORT" } },
-    { key = "AGI",   mods = { "ITEM_MOD_AGILITY_SHORT" } },
-    { key = "STA",   mods = { "ITEM_MOD_STAMINA_SHORT" } },
-    { key = "INT",   mods = { "ITEM_MOD_INTELLECT_SHORT" } },
-    { key = "SPI",   mods = { "ITEM_MOD_SPIRIT_SHORT" } },
-    { key = "AP",    mods = { "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", "ITEM_MOD_MELEE_ATTACK_POWER_SHORT" } },
-    { key = "SP",    mods = { "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT" } },
-    { key = "HEAL",  mods = { "ITEM_MOD_SPELL_HEALING_DONE_SHORT" } },
-    { key = "CRIT",  mods = { "ITEM_MOD_CRIT_RATING_SHORT", "ITEM_MOD_CRIT_MELEE_RATING_SHORT", "ITEM_MOD_CRIT_RANGED_RATING_SHORT", "ITEM_MOD_CRIT_SPELL_RATING_SHORT" } },
-    { key = "HIT",   mods = { "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_HIT_MELEE_RATING_SHORT", "ITEM_MOD_HIT_RANGED_RATING_SHORT", "ITEM_MOD_HIT_SPELL_RATING_SHORT" } },
-    { key = "MP5",   mods = { "ITEM_MOD_MANA_REGENERATION_SHORT", "ITEM_MOD_POWER_REGEN0_SHORT" } },
-    { key = "DEF",   mods = { "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "ITEM_MOD_BLOCK_RATING_SHORT", "ITEM_MOD_BLOCK_VALUE_SHORT", "ITEM_MOD_DODGE_RATING_SHORT", "ITEM_MOD_PARRY_RATING_SHORT" } },
-    { key = "ARMOR", mods = { "RESISTANCE0_NAME" } },
-    { key = "DPS",   mods = { "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" } },
+    { key = "STR",   unit = "point", pick = "sum", mods = { "ITEM_MOD_STRENGTH_SHORT" } },
+    { key = "AGI",   unit = "point", pick = "sum", mods = { "ITEM_MOD_AGILITY_SHORT" } },
+    { key = "STA",   unit = "point", pick = "sum", mods = { "ITEM_MOD_STAMINA_SHORT" } },
+    { key = "INT",   unit = "point", pick = "sum", mods = { "ITEM_MOD_INTELLECT_SHORT" } },
+    { key = "SPI",   unit = "point", pick = "sum", mods = { "ITEM_MOD_SPIRIT_SHORT" } },
+    { key = "AP",    unit = "point", pick = "max", mods = { "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", "ITEM_MOD_MELEE_ATTACK_POWER_SHORT" } },
+    { key = "SP",    unit = "point", pick = "max", mods = { "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT" } },
+    { key = "HEAL",  unit = "point", pick = "max", mods = { "ITEM_MOD_SPELL_HEALING_DONE_SHORT" } },
+    { key = "CRIT",  unit = "pct",   pick = "max", mods = { "ITEM_MOD_CRIT_RATING_SHORT", "ITEM_MOD_CRIT_MELEE_RATING_SHORT", "ITEM_MOD_CRIT_RANGED_RATING_SHORT", "ITEM_MOD_CRIT_SPELL_RATING_SHORT" } },
+    { key = "HIT",   unit = "pct",   pick = "max", mods = { "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_HIT_MELEE_RATING_SHORT", "ITEM_MOD_HIT_RANGED_RATING_SHORT", "ITEM_MOD_HIT_SPELL_RATING_SHORT" } },
+    { key = "MP5",   unit = "point", pick = "max", mods = { "ITEM_MOD_MANA_REGENERATION_SHORT", "ITEM_MOD_POWER_REGEN0_SHORT" } },
+    { key = "DEF",   unit = "point", pick = "sum", mods = { "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "ITEM_MOD_BLOCK_RATING_SHORT", "ITEM_MOD_BLOCK_VALUE_SHORT", "ITEM_MOD_DODGE_RATING_SHORT", "ITEM_MOD_PARRY_RATING_SHORT" } },
+    { key = "ARMOR", unit = "armor", pick = "sum", mods = { "RESISTANCE0_NAME" } },
+    { key = "DPS",   unit = "dps",   pick = "max", mods = { "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" } },
+}
+
+-- How each game key becomes its stat's unit.
+--   same   = the game already gives it in the stat's unit (Strength 7 = 7 Strength).
+--   rating = the game gives a rating, the tooltip shows a %: «Improves your chance to get a critical strike by
+--            0.5%» comes as ITEM_MOD_CRIT_RATING_SHORT = 7. perPct is how much rating is 1% (a first guess:
+--            Plan de Misiones measures it on your own items, see ns.RatingPerPct); toUnit turns 1% into the
+--            stat's unit (1 for Crit / Hit; dodge, parry and block go into Defense: 1% ≈ 6 points of Defense).
+--   scale  = multiply by this (Block value: 10 block ≈ 1 point of Defense).
+D.MOD_UNITS = {
+    ITEM_MOD_STRENGTH_SHORT = "same", ITEM_MOD_AGILITY_SHORT = "same", ITEM_MOD_STAMINA_SHORT = "same",
+    ITEM_MOD_INTELLECT_SHORT = "same", ITEM_MOD_SPIRIT_SHORT = "same",
+    ITEM_MOD_ATTACK_POWER_SHORT = "same", ITEM_MOD_RANGED_ATTACK_POWER_SHORT = "same", ITEM_MOD_MELEE_ATTACK_POWER_SHORT = "same",
+    ITEM_MOD_SPELL_POWER_SHORT = "same", ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "same", ITEM_MOD_SPELL_HEALING_DONE_SHORT = "same",
+    ITEM_MOD_MANA_REGENERATION_SHORT = "same", ITEM_MOD_POWER_REGEN0_SHORT = "same",
+    ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "same", -- «Increased Defense +3» comes as 3
+    RESISTANCE0_NAME = "same", ITEM_MOD_DAMAGE_PER_SECOND_SHORT = "same",
+    ITEM_MOD_CRIT_RATING_SHORT = { rating = 14, toUnit = 1 }, ITEM_MOD_CRIT_MELEE_RATING_SHORT = { rating = 14, toUnit = 1 },
+    ITEM_MOD_CRIT_RANGED_RATING_SHORT = { rating = 14, toUnit = 1 }, ITEM_MOD_CRIT_SPELL_RATING_SHORT = { rating = 14, toUnit = 1 },
+    ITEM_MOD_HIT_RATING_SHORT = { rating = 10, toUnit = 1 }, ITEM_MOD_HIT_MELEE_RATING_SHORT = { rating = 10, toUnit = 1 },
+    ITEM_MOD_HIT_RANGED_RATING_SHORT = { rating = 10, toUnit = 1 }, ITEM_MOD_HIT_SPELL_RATING_SHORT = { rating = 8, toUnit = 1 },
+    ITEM_MOD_DODGE_RATING_SHORT = { rating = 12, toUnit = 6 }, ITEM_MOD_PARRY_RATING_SHORT = { rating = 20, toUnit = 6 },
+    ITEM_MOD_BLOCK_RATING_SHORT = { rating = 5, toUnit = 6 },
+    ITEM_MOD_BLOCK_VALUE_SHORT = { scale = 0.1 },
 }
 
 -- Rough leveling weights per class. Any stat the user ticks that is not listed weighs 1.

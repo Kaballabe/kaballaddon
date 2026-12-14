@@ -84,6 +84,19 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.8.0", d = "2026-12-14",
+            items = {
+                { "A", "El % de cada pieza en la ficha y la barra «Tu equipo» se calculan ahora con los mismos puntos que el «Plan de Equipo: +X%» del tooltip (las stats que cuentan para tu clase y rol, comparadas con una pieza normal a tu nivel). Antes iban por nivel de objeto y podía pasar que el tooltip dijera +58% y al ponértela el hueco bajara.",
+                    "Each piece's % on the sheet and the «Your gear» bar now use the same score as the «Plan de Equipo: +X%» tooltip (the stats that count for your class and role, compared with a normal piece for your level). They used to go by item level, so the tooltip could say +58% and the slot would drop when you wore it." },
+                { "A", "Al pasar el ratón por una pieza tuya en la ventana ya no sale al lado la misma pieza otra vez como «Equipado».",
+                    "Hovering one of your pieces in the window no longer shows that same piece again next to it as «Equipped»." },
+                { "M", "Con el nuevo rol «General» (Plan de Misiones 1.13.0), las piezas se valoran con la media de los roles de tu clase en vez de solo el de tus talentos.",
+                    "With the new «General» role (Quest Plan 1.13.0), pieces are scored with the average of your class's roles instead of only your talents' one." },
+                { "M", "El «+X%» (al pasar el ratón y en la lista de mejoras) dice ahora cuánto sube o baja ese hueco en la ventana: de 52% a 83% es +31%. Antes era relativo a la pieza que llevas, y si era floja cualquier cosa salía +400% o +800%.",
+                    "The «+X%» (on hover and in the upgrade list) now says how much that slot goes up or down in the window: from 52% to 83% is +31%. It used to be relative to the piece you wear, so with a weak one anything showed +400% or +800%." },
+            },
+        },
+        {
             v = "1.7.0", d = "2026-12-13",
             items = {
                 { "M", "El % de cada mejora en la ventana es ahora el mismo que sale al pasar el ratón: cuánto mejora lo que llevas según las stats que cuentan para tu clase y rol (antes era por nivel de objeto).",

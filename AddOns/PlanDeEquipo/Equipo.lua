@@ -3,7 +3,7 @@ local ADDON = ...
 local ns = PlanDeMisiones
 local D = ns.Data
 
-ns.EQUIPO_VERSION = "1.7.0"
+ns.EQUIPO_VERSION = "1.8.0"
 ns.EQUIPO_ICON = "Interface\\Icons\\INV_Chest_Plate06"
 
 local E = {}
@@ -190,10 +190,61 @@ local function SkipEmpty(s, classFile, level)
     return false
 end
 
--- Evaluate every slot: { slot, link, name, quality, ilvl, value, fit, empty, pending, marked, reason }
+---------------------------------------------------------------------------
+-- Lo normal a tu nivel para cada hueco, en los mismos puntos que el tooltip (ns.Score: stats por lo que
+-- vale cada una para tu clase y rol): una pieza verde de nivel de objeto = tu nivel + 2, con sus stats
+-- en las dos que más te valen, más la armadura y el DPS de arma que suele traer. Así el % de cada hueco
+-- es (puntos de lo que llevas) / (puntos de lo normal) y cambiar una pieza mueve el hueco exactamente
+-- lo mismo que dice el «Plan de Equipo: +X%» del tooltip.
+---------------------------------------------------------------------------
+-- Puntos de stats de una verde por nivel de objeto (≈ 0,5) por lo que pesa el hueco
+local STAT_SLOT = { [1] = 1, [2] = 0.56, [3] = 0.75, [5] = 1, [6] = 0.75, [7] = 1, [8] = 0.75, [9] = 0.56,
+    [10] = 0.75, [11] = 0.56, [12] = 0.56, [15] = 0.56, [16] = 0.42, [17] = 0.56, [18] = 0.32 }
+-- Armadura de una verde por nivel de objeto en el pecho (tela, cuero, malla, placas) y cuánto lleva cada hueco
+local ARMOR_PER_ILVL = { 1.4, 2.75, 5.75, 10 }
+local ARMOR_SLOT = { [1] = 0.81, [3] = 0.75, [5] = 1, [6] = 0.56, [7] = 0.88, [8] = 0.69, [9] = 0.44, [10] = 0.63 }
+local STAT_KEYS = { "STR", "AGI", "STA", "INT", "SPI", "SP", "HEAL" }
+
+-- Los puntos de lo normal para un hueco (inv) a tu nivel. nil si no hay forma de medirlo (abalorios).
+function E.ExpectedScore(inv, classFile, selected, level)
+    local ilvl = math.max(1, (level or 1) + 2)
+    local function W(k) return selected[k] and ns.Weight(classFile, k) or 0 end
+    -- las dos stats que más te valen (una verde «del Oso» lleva dos)
+    local a, b = 0, 0
+    for _, k in ipairs(STAT_KEYS) do
+        local w = W(k)
+        if w > a then a, b = w, a elseif w > b then b = w end
+    end
+    local statW = b > 0 and (a + b) / 2 or a
+    local score = 0
+    local two = inv == 16 and E.TwoHanded()
+    local slotMod = two and 1 or STAT_SLOT[inv]
+    if not slotMod then return nil end
+    score = score + ilvl * 0.5 * slotMod * statW
+    local armor = 0
+    if ARMOR_SLOT[inv] then
+        local t = D.ARMOR[classFile]
+        local kind = t and ((level or 1) >= 40 and t[2] or t[1]) or 1
+        armor = ilvl * (ARMOR_PER_ILVL[kind] or 1.4) * ARMOR_SLOT[inv]
+    elseif inv == 15 then
+        armor = ilvl * 0.75
+    elseif inv == 17 and D.SHIELD[classFile] and ns.RoleFor and (ns.RoleFor(classFile) == "TANK" or ns.RoleFor(classFile) == "GENERAL") then
+        armor = ilvl * 25 -- escudo
+    end
+    score = score + armor * W("ARMOR")
+    if inv == 16 or inv == 18 then
+        local dps = ilvl * ((two and 0.8) or (inv == 18 and 0.55) or 0.6)
+        score = score + dps * W("DPS")
+    end
+    return score > 0 and score or nil
+end
+
+-- Evaluate every slot: { slot, link, name, quality, ilvl, score, value, fit, empty, pending, marked, reason }
+-- value: % de lo normal a tu nivel (100 = lo normal), con los puntos de stats del tooltip.
 function E.Evaluate()
     local classFile = PlayerClass()
     local level = UnitLevel("player") or 1
+    local selected = E.Stats(classFile)
     local out = {}
     for _, s in ipairs(E.SLOTS) do
         local link = GetInventoryItemLink("player", s.inv)
@@ -213,9 +264,17 @@ function E.Evaluate()
                 e.ilvl = ItemLevel(link) or ilvl or 1
                 e.stats = ns.ReadStats(link)
                 e.fit = E.ClassFit(e.stats, classFile)
-                local base = e.ilvl + (QUALITY_ADJ[quality or 1] or 0)
-                local factor = e.fit and (0.7 + 0.3 * e.fit) or 0.85
-                e.value = math.max(1, base) * factor
+                local expected = E.ExpectedScore(s.inv, classFile, selected, level)
+                local score = ns.Score(e.stats, classFile, selected)
+                if expected and score and next(e.stats or {}) then
+                    e.score, e.expected = score, expected
+                    e.value = score / expected * 100
+                else
+                    -- sin stats que contar (abalorios con efecto, piezas raras): por nivel de objeto, como antes
+                    local base = e.ilvl + (QUALITY_ADJ[quality or 1] or 0)
+                    local factor = e.fit and (0.7 + 0.3 * e.fit) or 0.85
+                    e.value = math.max(1, base) * factor / E.Expected(level) * 100
+                end
             end
         end
         out[#out + 1] = e
@@ -254,7 +313,9 @@ end
 
 -- Una pieza comparada con lo que llevas, con los puntos de Plan de Misiones (stats por lo que vale cada
 -- una para tu clase y rol). inv: compara con ese hueco; sin él, con el peor de los que reemplazaría.
--- Devuelve "up" | "same" | "down" y la diferencia en % (vacío = +100%). nil si no se puede comparar.
+-- Devuelve "up" | "same" | "down" y la diferencia en puntos de % de lo normal a tu nivel: lo mismo que se
+-- mueve el % de ese hueco en la ventana (de 52% a 83% = +31%). Antes era relativo a lo que llevas, y con
+-- una pieza floja cualquier cosa salía +400%. nil si no se puede comparar.
 function E.CompareInfo(info, inv)
     if not (info and ns.Score) then return nil end
     local classFile = PlayerClass()
@@ -270,8 +331,13 @@ function E.CompareInfo(info, inv)
         equipped = ns.EquippedScore(info.equipLoc, classFile, selected) or 0
     end
     local kind = (score > equipped and "up") or (score < equipped and "down") or "same"
+    local slots = D.INV_SLOTS[info.equipLoc]
+    local expected = E.ExpectedScore(inv or (slots and slots[1]), classFile, selected, UnitLevel("player") or 1)
     local diff
-    if equipped > 0 then diff = math.floor((score / equipped - 1) * 100 + 0.5)
+    if expected then
+        diff = math.floor((score - equipped) / expected * 100 + 0.5)
+    elseif equipped > 0 then
+        diff = math.floor((score / equipped - 1) * 100 + 0.5) -- sin «lo normal» (abalorios): relativo
     elseif score > 0 then diff = 100
     else diff = 0 end
     return kind, diff
@@ -320,7 +386,7 @@ end
 -- % of each piece on the same scale as the bar (100 = normal for your level), so its colour means the same
 function E.Percent(e)
     if not (e and e.value) or e.empty then return nil end
-    return math.floor(e.value / E.Expected(UnitLevel("player")) * 100 + 0.5)
+    return math.floor(e.value + 0.5)
 end
 
 -- Cómo va tu equipo comparado con lo normal a tu nivel (la barra de 4 tramos).
@@ -353,7 +419,7 @@ function E.Rating(list)
         end
     end
     if n == 0 then return nil end
-    local pct = math.floor(sum / n / E.Expected(UnitLevel("player")) * 100 + 0.5)
+    local pct = math.floor(sum / n + 0.5)
     return pct, E.Tier(pct)
 end
 

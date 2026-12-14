@@ -47,6 +47,20 @@ local function MakeDot(parent, size)
     return holder
 end
 
+-- Lo que llevas en un hueco: como pieza de tu ficha (SetInventoryItem), no como enlace, para que el juego
+-- no añada al lado la ventanita «Equipado» con esa misma pieza.
+local function HideCompare()
+    for _, name in ipairs({ "ShoppingTooltip1", "ShoppingTooltip2", "ShoppingTooltip3" }) do
+        local tt = rawget(_G, name)
+        if tt and tt.Hide then tt:Hide() end
+    end
+end
+local function ShowEquipped(inv, link)
+    local ok = GameTooltip.SetInventoryItem and pcall(GameTooltip.SetInventoryItem, GameTooltip, "player", inv)
+    if not ok then GameTooltip:SetHyperlink(link) end
+    HideCompare()
+end
+
 local function ReasonText(e)
     if not e or not e.marked then return nil end
     if e.reason == "EMPTY" then return T("casilla vacía: cualquier cosa es mejor", "empty slot: anything is better") end
@@ -311,20 +325,25 @@ local function CreateSlotButton(parent, inv, side)
         local link = GetInventoryItemLink("player", self.inv)
         local only = SHOW_ONLY[self.inv]
         if only then
-            if link then GameTooltip:SetHyperlink(link) else GameTooltip:AddLine(T(only.es, only.en), 1, 0.82, 0) end
+            if link then ShowEquipped(self.inv, link) else GameTooltip:AddLine(T(only.es, only.en), 1, 0.82, 0) end
             GameTooltip:Show()
             return
         end
         local e = E.byInv and E.byInv[self.inv]
         if not e then return end
-        if link then GameTooltip:SetHyperlink(link) else GameTooltip:AddLine(E.SlotName(e.slot), 1, 0.82, 0) end
+        if link then ShowEquipped(self.inv, link) else GameTooltip:AddLine(E.SlotName(e.slot), 1, 0.82, 0) end
         GameTooltip:AddLine(" ")
         if e.empty then
             GameTooltip:AddLine(e.skipWhy == "TWOHAND" and T("Vacía: llevas un arma a dos manos.", "Empty: you wield a two-handed weapon.")
                 or e.skip and T("Vacía (a tu nivel aún no suele haber nada para aquí).", "Empty (nothing usual for it at your level yet).")
                 or T("Vacía.", "Empty."), 0.8, 0.8, 0.8, true)
         elseif e.value then
-            GameTooltip:AddLine((T("Nivel de objeto %d · %d%% de lo normal a tu nivel", "Item level %d · %d%% of normal for your level")):format(e.ilvl or 0, E.Percent(e) or 0), 0.8, 0.8, 0.8)
+            if e.score and e.expected then
+                GameTooltip:AddLine((T("Puntos %d (lo normal a tu nivel: %d) · %d%%", "Score %d (normal for your level: %d) · %d%%")):format(math.floor(e.score + 0.5), math.floor(e.expected + 0.5), E.Percent(e) or 0), 0.8, 0.8, 0.8)
+                GameTooltip:AddLine(T("Puntos: las stats que tienes marcadas, por lo que valen para tu clase y rol.", "Score: the stats you have ticked, by what they are worth for your class and role."), 0.6, 0.6, 0.6, true)
+            else
+                GameTooltip:AddLine((T("Nivel de objeto %d · %d%% de lo normal a tu nivel", "Item level %d · %d%% of normal for your level")):format(e.ilvl or 0, E.Percent(e) or 0), 0.8, 0.8, 0.8)
+            end
             if e.fit then
                 GameTooltip:AddLine((T("Stats que le van a tu clase: %d%%", "Stats that suit your class: %d%%")):format(math.floor(e.fit * 100 + 0.5)), 0.8, 0.8, 0.8)
             end
@@ -332,6 +351,7 @@ local function CreateSlotButton(parent, inv, side)
         if e.marked then GameTooltip:AddLine("|cffb84dff" .. ReasonText(e) .. "|r", 1, 1, 1, true) end
         GameTooltip:AddLine(T("Clic: dónde conseguir una mejora.", "Click: where to get an upgrade."), 0.7, 0.7, 0.7)
         GameTooltip:Show()
+        HideCompare()
     end)
     b:SetScript("OnLeave", GameTooltip_Hide)
     return b
@@ -1172,6 +1192,7 @@ local function CreateWindow()
             end
             local now
             if e and e.empty then now = T("ahora: vacía", "now: empty")
+            elseif e and e.name and e.score then now = (T("ahora: %s (%d%% de lo normal a tu nivel)", "now: %s (%d%% of normal for your level)")):format("|cff" .. QualityHex(e.quality) .. e.name .. "|r", E.Percent(e) or 0)
             elseif e and e.name then now = (T("ahora: %s (nivel de objeto %d)", "now: %s (item level %d)")):format("|cff" .. QualityHex(e.quality) .. e.name .. "|r", e.ilvl or 0) end
             local why = ReasonText(e)
             self.dInfo:SetText((now or "") .. (why and ("  |cffb84dff" .. why .. "|r") or ""))

@@ -1,11 +1,11 @@
 local ADDON, ns = ...
 _G.PlanDeMisiones = ns
-ns.VERSION = "1.12.0"
+ns.VERSION = "1.13.0"
 
 local L = ns.L
 local D = ns.Data
 
-local ITEM_CACHE_VERSION = 1
+local ITEM_CACHE_VERSION = 2 -- 2: stats read in their unit (crit / hit were saved as rating, AP twice...)
 
 -- With Kaballaddon, the windows look like the rest of the hub (same stone background and gold border).
 function ns.Skin(f)
@@ -70,6 +70,13 @@ function ns.EnsureClassSettings()
         c.roleV = 1
         c.statsByClass = {}
     end
+    -- 1.13.0: «Auto» is now «General» (the average of the class's roles): re-tick its stats once
+    if c.roleV < 2 then
+        c.roleV = 2
+        for classFile in pairs(c.statsByClass) do
+            if not c.roleByClass[classFile] then c.statsByClass[classFile] = nil end
+        end
+    end
     if not c.statsByClass[c.class] then ns.ApplyStatPreset(c.class) end
 end
 
@@ -133,17 +140,24 @@ function ns.ChosenRole(classFile)
     return r or "AUTO"
 end
 
--- The role in use: the chosen one, or (AUTO) the talents' for your own class. nil = generic levelling.
+-- The role in use for the stats: the chosen one, or (AUTO, shown as «General») "GENERAL": the average of
+-- every role the class can play. Before 1.13.0 AUTO followed the talents, which was too strict while
+-- levelling (a tank paladin ignored Attack Power and Crit). The saved value is still "AUTO" (nothing to migrate).
 function ns.RoleFor(classFile)
     classFile = classFile or (ns.char and ns.char.class) or PlayerClass()
     local r = ns.ChosenRole(classFile)
     if r ~= "AUTO" then return r end
-    if classFile == PlayerClass() then return ns.TalentRole(classFile) end
-    return nil
+    return "GENERAL"
 end
 
--- Your own role (for other modules and the group): "TANK" | "HEAL" | "MELEE" | "RANGED" | "CASTER" | nil
-function ns.PlayerRole() return ns.RoleFor(PlayerClass()) end
+-- Your own role for the group (Plan de Encargos, the guild): the chosen one or, in General, the talents'.
+-- "TANK" | "HEAL" | "MELEE" | "RANGED" | "CASTER" | nil
+function ns.PlayerRole()
+    local me = PlayerClass()
+    local r = ns.ChosenRole(me)
+    if r ~= "AUTO" then return r end
+    return ns.TalentRole(me)
+end
 -- Group role letter for Plan de Encargos: "t" | "s" | "d" | nil
 function ns.PlayerGroupRole()
     local r = ns.PlayerRole()
@@ -165,35 +179,68 @@ function ns.SetRole(classFile, role)
     if ns.OnRoleChanged then ns.OnRoleChanged() end
 end
 
--- Text for a role ("DPS (spells)", "Healer"...). With AUTO, what it resolves to now.
+-- Text for a role ("DPS (spells)", "Healer"...). AUTO is «General».
 function ns.RoleName(role, classFile)
     local names = L.ROLES
-    if role == "AUTO" then
-        local now = ns.RoleFor(classFile)
-        return now and L.ROLE_AUTO_IS:format(names[now] or now) or L.ROLE_AUTO_NONE
-    end
+    if role == "AUTO" or role == "GENERAL" then return L.ROLE_GENERAL end
     return names[role] or role
+end
+
+-- General: the average of the weights of every role of the class (a stat only one role uses counts a third)
+local generalCache = {}
+local function GeneralWeights(classFile)
+    if generalCache[classFile] ~= nil then return generalCache[classFile] or nil end
+    local byRole = D.ROLE_WEIGHTS[classFile]
+    local roles = D.CLASS_ROLES[classFile]
+    local out, n = {}, 0
+    if byRole and roles then
+        for _, r in ipairs(roles) do
+            local w = byRole[r] or D.WEIGHTS[classFile]
+            if w then
+                n = n + 1
+                for k, v in pairs(w) do out[k] = (out[k] or 0) + v end
+            end
+        end
+    end
+    if n == 0 then
+        generalCache[classFile] = false
+        return nil
+    end
+    for k, v in pairs(out) do out[k] = v / n end
+    generalCache[classFile] = out
+    return out
 end
 
 local function RoleWeights(classFile, role)
     if role == nil then role = ns.RoleFor(classFile) end
+    if role == "GENERAL" then return GeneralWeights(classFile) or D.WEIGHTS[classFile] end
     local byRole = role and D.ROLE_WEIGHTS[classFile]
     return (byRole and byRole[role]) or D.WEIGHTS[classFile]
 end
 ns.RoleWeights = RoleWeights
 
+-- What gets ticked for a role: what matters for it (tiny weights, like a bit of Spirit for a Shadow priest,
+-- stay unticked). In General, what any of the class's roles would tick.
+local function PresetFor(w, sel)
+    for k, v in pairs(w) do
+        if k == "ARMOR" then
+            if v >= 0.01 then sel[k] = true end
+        elseif v >= 0.25 then
+            sel[k] = true
+        end
+    end
+end
+
 function ns.ApplyStatPreset(classFile)
     local sel = {}
     local w = RoleWeights(classFile)
-    if w then
-        -- tick what matters for the role; tiny weights (a bit of Spirit for a Shadow priest) stay unticked
-        for k, v in pairs(w) do
-            if k == "ARMOR" then
-                if v >= 0.01 then sel[k] = true end
-            elseif v >= 0.25 then
-                sel[k] = true
-            end
+    if ns.RoleFor(classFile) == "GENERAL" and D.ROLE_WEIGHTS[classFile] and D.CLASS_ROLES[classFile] then
+        for _, r in ipairs(D.CLASS_ROLES[classFile]) do
+            local rw = D.ROLE_WEIGHTS[classFile][r]
+            if rw then PresetFor(rw, sel) end
         end
+    elseif w then
+        PresetFor(w, sel)
     else
         for _, s in ipairs(D.STATS) do sel[s.key] = true end
     end
@@ -514,18 +561,101 @@ local function GetItemInfoInstantCompat(id)
     return GetItemInfoInstant(id)
 end
 
+---------------------------------------------------------------------------
+-- Stats of an item, each in its own unit (D.STATS / D.MOD_UNITS): Crit and Hit in %, Defense in points...
+-- The game gives «chance» stats as a rating (0.5% crit = 7). How much rating is 1% is measured on real items:
+-- when an item has a single rating stat and its tooltip a single «X%», rating / X is saved (for everyone on
+-- this account) and used from then on. Until then, D.MOD_UNITS's first guess.
+---------------------------------------------------------------------------
+local scanTip
+local calibrateTries = {}
+local CALIBRATE_MAX = 5
+
+local function TooltipPercents(link)
+    if not scanTip then
+        scanTip = CreateFrame("GameTooltip", "PlanDeMisionesScanTip", nil, "GameTooltipTemplate")
+    end
+    scanTip:SetOwner(WorldFrame, "ANCHOR_NONE")
+    scanTip:ClearLines()
+    scanTip:SetHyperlink(link)
+    local found = {}
+    for i = 1, scanTip:NumLines() or 0 do
+        local fs = _G["PlanDeMisionesScanTipTextLeft" .. i]
+        local text = fs and fs:GetText()
+        if text then
+            for num in text:gmatch("(%d+[%.,]?%d*)%%") do
+                found[#found + 1] = tonumber((num:gsub(",", ".")))
+            end
+        end
+    end
+    scanTip:Hide()
+    return found
+end
+
+function ns.RatingPerPct(mod)
+    local saved = PlanDeMisionesDB and PlanDeMisionesDB.ratingPerPct and PlanDeMisionesDB.ratingPerPct[mod]
+    if saved then return saved end
+    local u = D.MOD_UNITS[mod]
+    return type(u) == "table" and u.rating or nil
+end
+
+local function Calibrate(link, raw)
+    if not PlanDeMisionesDB then return end
+    PlanDeMisionesDB.ratingPerPct = PlanDeMisionesDB.ratingPerPct or {}
+    local mod, value
+    for k, v in pairs(raw) do
+        local u = D.MOD_UNITS[k]
+        if type(u) == "table" and u.rating and type(v) == "number" and v > 0 then
+            if mod then return end -- two rating stats: can't tell which % is which
+            mod, value = k, v
+        end
+    end
+    if not mod or PlanDeMisionesDB.ratingPerPct[mod] then return end
+    calibrateTries[mod] = (calibrateTries[mod] or 0) + 1
+    if calibrateTries[mod] > CALIBRATE_MAX then return end
+    local ok, pcts = pcall(TooltipPercents, link)
+    if not ok or #pcts ~= 1 or not pcts[1] or pcts[1] <= 0 then return end
+    local perPct = value / pcts[1]
+    local guess = D.MOD_UNITS[mod].rating
+    if perPct < guess / 4 or perPct > guess * 4 then return end -- not that line: leave the guess
+    PlanDeMisionesDB.ratingPerPct[mod] = perPct
+    -- a clearly different measure: the stats saved with the guess are wrong, read them again
+    if math.abs(perPct - guess) / guess > 0.1 then
+        PlanDeMisionesDB.items = {}
+        for id in pairs(itemCache) do itemCache[id] = nil end
+        if ns.ResetEquippedCache then ns.ResetEquippedCache() end
+    end
+end
+
+-- One game key's value in its stat's unit (nil: a key we don't know how to read is not counted)
+local function ToUnit(mod, v)
+    local u = D.MOD_UNITS[mod]
+    if u == "same" then return v end
+    if type(u) ~= "table" then return nil end
+    if u.scale then return v * u.scale end
+    if u.rating then return v / (ns.RatingPerPct(mod) or u.rating) * (u.toUnit or 1) end
+end
+
 function ns.ReadStats(link)
     if not link then return nil end
     local getter = (C_Item and C_Item.GetItemStats) or rawget(_G, "GetItemStats")
     if not getter then return {} end
     local ok, raw = pcall(getter, link)
     if not ok or type(raw) ~= "table" then return {} end
+    Calibrate(link, raw)
     local out = {}
     for _, s in ipairs(D.STATS) do
         local total = 0
         for _, mod in ipairs(s.mods) do
             local v = raw[mod]
-            if type(v) == "number" then total = total + v end
+            v = type(v) == "number" and ToUnit(mod, v) or nil
+            if v then
+                if s.pick == "max" then
+                    if math.abs(v) > math.abs(total) then total = v end
+                else
+                    total = total + v
+                end
+            end
         end
         if total ~= 0 then out[s.key] = total end
     end
@@ -1023,12 +1153,10 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         ns.ResetEquippedCache()
         ns.RequestRefresh(0.5)
     elseif event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "ACTIVE_TALENT_GROUP_CHANGED" then
-        -- talents decide the role in "Auto": the ticked stats and the scores follow
+        -- talents only decide your group role in «General» (Plan de Encargos); the stats don't change
         local before = ns.TalentRole()
         ns.ResetTalentRole()
         if ns.char and ns.TalentRole() ~= before and ns.ChosenRole(select(2, UnitClass("player"))) == "AUTO" then
-            ns.ApplyStatPreset(select(2, UnitClass("player")))
-            ns.ResetEquippedCache()
             if ns.OnRoleChanged then ns.OnRoleChanged() end
         end
     end

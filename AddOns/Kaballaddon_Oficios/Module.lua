@@ -111,6 +111,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.9.2", d = "2026-12-14",
+            items = {
+                { "A", "«¿Vendo o espero?» enseñaba en AHORA el precio del último escaneo que tenía ese objeto, aunque fuera de ayer, y no el de la subasta que tenías delante. Ahora, al mirar un objeto en la subasta (para comprar o para vender), su precio pasa a ser el de ahora mismo.",
+                    "«Sell or wait?» showed under NOW the price from the last scan that had that item, even if it was from yesterday, instead of the auction house in front of you. Now, when you look at an item at the auction house (to buy or to sell), its price becomes the current one." },
+            },
+        },
+        {
             v = "4.9.1", d = "2026-12-13",
             items = {
                 { "A", "Al abrir Plan de Oficios justo después de entrar o de /reload (o en combate) a veces decía «Aún no veo tus profesiones» aunque las tuvieras: ahora calcula el plan al abrirlo y, en combate, avisa de que sale al terminar.",

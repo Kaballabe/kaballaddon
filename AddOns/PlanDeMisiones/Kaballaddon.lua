@@ -124,6 +124,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.13.1", d = "2026-12-14",
+            items = {
+                { "A", "Los puntos verdes, rojos y amarillos de los objetos de misión salen también en el banco (y en sus bolsas), y se actualizan al mover cosas. Así ves de un vistazo qué objetos de misiones ya hechas o abandonadas puedes tirar.",
+                    "The green, red and yellow dots on quest items now also show in the bank (and its bags), and update as you move things. See at a glance which items from finished or abandoned quests you can throw away." },
+            },
+        },
+        {
             v = "1.13.0", d = "2026-12-14",
             items = {
                 { "N", "Nuevo rol «General», que sustituye a «Auto» y es el de siempre: cuenta la media de todos los roles de tu clase. Mientras subes de nivel un paladín valora el Aguante y la Defensa de tanque, pero también el Poder de ataque y el Crítico de DPS. Si eliges Tanque, Sanador o DPS cuentan solo las de ese rol. Si tenías «Auto», tus estadísticas marcadas se ajustan solas a General.",

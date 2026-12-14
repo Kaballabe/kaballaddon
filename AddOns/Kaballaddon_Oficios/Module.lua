@@ -113,6 +113,8 @@ K.RegisterModule({
         {
             v = "4.9.2", d = "2026-12-14",
             items = {
+                { "M", "«¿Vendo o espero?»: junto al precio de «Ahora» sale hace cuánto es (5m, 27h, 3d) en color: verde si es de tu escaneo, azul si lo ha compartido un compañero y gris si es de otro sitio. Arriba pone de quién es el último escaneo.",
+                    "«Sell or wait?»: next to the «Now» price you see how old it is (5m, 27h, 3d) in colour: green if it comes from your scan, blue if a guildmate shared it and grey if it comes from somewhere else. The top shows whose the last scan was." },
                 { "A", "«¿Vendo o espero?» enseñaba en AHORA el precio del último escaneo que tenía ese objeto, aunque fuera de ayer, y no el de la subasta que tenías delante. Ahora, al mirar un objeto en la subasta (para comprar o para vender), su precio pasa a ser el de ahora mismo.",
                     "«Sell or wait?» showed under NOW the price from the last scan that had that item, even if it was from yesterday, instead of the auction house in front of you. Now, when you look at an item at the auction house (to buy or to sell), its price becomes the current one." },
             },

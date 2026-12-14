@@ -2106,12 +2106,34 @@ local COIN = "Interface\\Icons\\INV_Misc_Coin_01"
 local CHART_DAYS = 14
 local ORDER = { de = 0, sell = 1, some = 2, ok = 3, wait = 4, old = 5, learn = 6, none = 7 }
 -- columnas: x dentro de la fila
-local COL = { name = 26, bags = 214, now = 262, normal = 336, advice = 410 }
+local COL = { name = 26, bags = 214, now = 256, normal = 346, advice = 416 }
 local ROW_W = VW - 24 - 14        -- deja sitio a la barra de desplazamiento
 
 local function Hex(code)
     code = code or "ffffff"
     return tonumber(code:sub(1, 2), 16) / 255, tonumber(code:sub(3, 4), 16) / 255, tonumber(code:sub(5, 6), 16) / 255
+end
+
+-- De quién y de cuándo es el precio de «Ahora»: verde = tu escaneo, azul = de un compañero,
+-- gris = otros (Auctionator, precios de referencia...). El número es hace cuánto (min, h, días).
+local SRC_YOU, SRC_PEER, SRC_OTHER = "40ff40", "66bbff", "999999"
+local function SourceColor(src)
+    if src == "yo" then return SRC_YOU end
+    if type(src) == "string" and src:sub(1, 4) == "red:" then return SRC_PEER end
+    return SRC_OTHER
+end
+local function AgeTag(t)
+    if not t then return "" end
+    local d = math.max(0, time() - t)
+    if d < 3600 then return math.max(1, math.floor(d / 60)) .. "m" end
+    if d < 2 * ns.DAY then return math.floor(d / 3600) .. "h" end
+    return math.floor(d / ns.DAY) .. "d"
+end
+local function NowText(info)
+    if not info.current then return "-" end
+    local price = (info.approx and "~" or "") .. ns.Money(info.current, true)
+    if info.approx or not info.t then return price end
+    return price .. " |cff" .. SourceColor(info.src) .. AgeTag(info.t) .. "|r"
 end
 
 local function Strip(parent, a)
@@ -2340,7 +2362,8 @@ local function RowTooltipVentas(self)
     if e.deText then GameTooltip:AddLine(e.deText, 0.75, 0.75, 0.75, true) end
     if e.info.t then
         local from = ns.SourceName(e.info.src)
-        GameTooltip:AddLine((ns.L("Precio de %s.")):format(ns.Ago(e.info.t) .. (from and (" (" .. from .. ")") or "")), 0.6, 0.6, 0.6)
+        local r, g, b = Hex(SourceColor(e.info.src))
+        GameTooltip:AddLine((ns.L("Precio de %s.")):format(ns.Ago(e.info.t) .. (from and (" (" .. from .. ")") or "")), r, g, b)
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("|cffffd100" .. ns.L("Clic") .. "|r: " .. ns.L("ver su gráfica de precio"), 1, 1, 1)
@@ -2409,7 +2432,7 @@ PaintRows = function()
                 row.icon:SetTexture(ns.ItemIcon(e.id))
                 row.name:SetText((e.keep and "|cffffa040" or "|cffffffff") .. ns.ItemName(e.id) .. "|r")
                 row.bags:SetText(tostring(e.n))
-                row.now:SetText(e.info.current and ((e.info.approx and "~" or "") .. ns.Money(e.info.current, true)) or "-")
+                row.now:SetText(NowText(e.info))
                 row.normal:SetText(e.info.normal and ns.Money(e.info.normal, true) or "-")
                 row.mark:SetColorTexture(Hex(e.keep and "ffa040" or e.info.color))
                 row.advice:SetText(e.keep and ("|cffffa040" .. ns.L("Guárdalo") .. "|r")
@@ -2616,7 +2639,8 @@ function ns.RefreshVentas()
     chosen = chosen or list[1]
     ventas.selected = chosen and chosen.id
     -- abajo: notas y botón; encima, la gráfica; lo que queda de alto, para la lista
-    local notes = { ns.L("No pongas más de 2 o 3 montones del mismo objeto a la vez.") }
+    local notes = { ns.L("No pongas más de 2 o 3 montones del mismo objeto a la vez."),
+        (ns.L("«Ahora»: |cff%stu escaneo|r · |cff%sde un compañero|r · |cff%sotros|r, y hace cuánto (m, h, d).")):format(SRC_YOU, SRC_PEER, SRC_OTHER) }
     if anyOld then notes[#notes + 1] = ns.L("|cffcccccc*|r precio de hace más de 3 días: escanea antes de vender.") end
     if anyDE then notes[#notes + 1] = ns.L("|cffc080ffDESENCANTA|r: «Ahora» es lo que da al desencantar; «Normal», al venderlo.") end
     ventas.foot:SetText(table.concat(notes, "\n"))
@@ -2626,8 +2650,9 @@ function ns.RefreshVentas()
     ventas.bottomH = 14 + footH + 8 + CHART_H
     PaintRows()
     PaintChart(ventas.chart, chosen)
-    local last = ns.LastScan()
-    ventas.sub:SetText((ns.L("precios de %s")):format(ns.Ago(last)))
+    local last, who = ns.LastScan()
+    who = who == "yo" and ns.L("tuyo") or who
+    ventas.sub:SetText((ns.L("último escaneo %s")):format(ns.Ago(last)) .. (last and who and (" (" .. tostring(who) .. ")") or ""))
     -- el botón de escanear, gris si la subasta no está abierta o ya se está escaneando
     local pct, approx = ns.ScanProgress and ns.ScanProgress()
     local open = ns.AHOpen() and not ventas.ahClosed

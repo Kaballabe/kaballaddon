@@ -52,8 +52,9 @@ function ns.Market()
     return m
 end
 
--- Apunta un precio visto. t = hora del escaneo, src = quién lo vio
-function ns.Observe(id, price, t, src)
+-- Apunta un precio visto. t = hora del escaneo, src = quién lo vio.
+-- one = un solo objeto (lo que miras en la subasta): no cuenta como escaneo nuevo para «precios de…»
+function ns.Observe(id, price, t, src, one)
     if not (id and price and price > 0 and t) then return end
     local m = ns.Market()
     local cur = m.cur[id]
@@ -65,7 +66,7 @@ function ns.Observe(id, price, t, src)
     local hist = m.days[id] or {}
     m.days[id] = hist
     if not hist[d] or price < hist[d] then hist[d] = price end
-    if live and t > (m.newest or 0) and t <= time() + 300 then m.newest = t; m.newestWho = src end
+    if live and not one and t > (m.newest or 0) and t <= time() + 300 then m.newest = t; m.newestWho = src end
 end
 
 function ns.TrimPrices()
@@ -329,6 +330,47 @@ local function OnBrowse()
 end
 ns.On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", OnBrowse)
 ns.On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", OnBrowse)
+
+-- Lo que miras en la subasta (al vender o al buscar un objeto) también es un precio de ahora mismo.
+-- Antes solo contaban los escaneos completos: si el último que tenía ese objeto era de ayer,
+-- «¿Vendo o espero?» enseñaba el precio de ayer aunque tuvieras delante la lista de hoy.
+local repaint = false
+local function SeenNow(id, price)
+    if not (id and price and price > 0) or ns.IsSecret(price) then return end
+    local cur = ns.Market().cur[id]
+    if cur and cur.p == price and cur.s == "yo" and time() - cur.t < 60 then return end
+    ns.Observe(id, price, time(), "yo", true)
+    if repaint then return end
+    repaint = true
+    ns.After(0.3, function()
+        repaint = false
+        if ns.RefreshVentas then ns.RefreshVentas() end
+    end)
+end
+
+ns.On("COMMODITY_SEARCH_RESULTS_UPDATED", function(id)
+    local AH = C_AuctionHouse
+    if not (id and AH and AH.GetCommoditySearchResultInfo) then return end
+    -- vienen ordenados de más barato a más caro: el primero es el precio de ahora
+    local ok, r = pcall(AH.GetCommoditySearchResultInfo, id, 1)
+    if ok and type(r) == "table" then SeenNow(id, r.unitPrice) end
+end)
+
+ns.On("ITEM_SEARCH_RESULTS_UPDATED", function(itemKey)
+    local AH = C_AuctionHouse
+    local id = type(itemKey) == "table" and itemKey.itemID
+    if not (id and AH and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo) then return end
+    local okN, n = pcall(AH.GetNumItemSearchResults, itemKey)
+    if not okN or type(n) ~= "number" or ns.IsSecret(n) then return end
+    local best
+    for i = 1, math.min(n, 100) do
+        local ok, r = pcall(AH.GetItemSearchResultInfo, itemKey, i)
+        local each = ok and type(r) == "table" and r.buyoutAmount and r.buyoutAmount > 0
+            and not ns.IsSecret(r.buyoutAmount) and math.floor(r.buyoutAmount / math.max(1, r.quantity or 1))
+        if each and (not best or each < best) then best = each end
+    end
+    SeenNow(id, best)
+end)
 
 -- Abrir y cerrar la subasta: apunta dónde está, vigila los escaneos de Auctionator
 local function PollAuctionator()

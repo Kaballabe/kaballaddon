@@ -1790,6 +1790,8 @@ local function BuildOptionsTab(t)
     goalBtn:SetScript("OnClick", function() ns.AskGoal() end)
     t.widgets[#t.widgets + 1] = { Update = function() goalBtn:SetText(ns.L("Cambiar")) end }
     y = y + 26
+    Box("% de subir en la ventana de profesiones", function() return ns.SettingOn("skillChance") end,
+        function() ns.ToggleSetting("skillChance"); if ns.RefreshSkillChance then ns.RefreshSkillChance() end end)
     Gap()
 
     -- El recuadro (las profesiones se pintan cada vez: cambian según el personaje)

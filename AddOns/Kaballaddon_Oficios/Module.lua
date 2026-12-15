@@ -111,6 +111,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.10.0", d = "2026-12-15",
+            items = {
+                { "N", "En la ventana de profesiones, al lado de cada receta con la flechita verde sale en pequeño la probabilidad de subir un punto al fabricarla (100% las naranjas; baja en las amarillas y las verdes). Con el ratón encima: cuántas veces hay que fabricarla de media por punto y a qué nivel deja de dar puntos. Se quita en Opciones → Plan.",
+                    "In the profession window, next to each recipe with the little green arrow, you now see in small print the chance of a skill point when you craft it (100% for orange; lower for yellow and green). Hover it: how many crafts per point on average and at what level it stops giving points. Turn it off in Options → Plan." },
+            },
+        },
+        {
             v = "4.9.3", d = "2026-12-14",
             items = {
                 { "M", "Cuando un compañero comparte precios, el aviso del chat solo cuenta los que son más nuevos que los tuyos (los que cambian tu lista). Si ninguno lo es, no sale aviso.",

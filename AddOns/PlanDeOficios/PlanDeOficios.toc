@@ -5,6 +5,7 @@
 ## Notes: Only moves your Plan de Oficios 3.x data into Kaballaddon. It does nothing else: Plan de Oficios now lives inside Kaballaddon.
 ## Author: Seladrin & Claude
 ## Version: 4.0.0
+## Group: Kaballaddon
 ## SavedVariables: PlanDeOficiosDB
 ## SavedVariablesPerCharacter: PlanDeOficiosChar
 

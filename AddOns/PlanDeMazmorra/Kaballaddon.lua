@@ -95,6 +95,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.10.1", d = "2026-12-15",
+            items = {
+                { "M", "En la lista de AddOns del juego sale dentro de Kaballaddon, junto a los demás módulos, en vez de suelto.",
+                    "In the game's AddOn list it now shows under Kaballaddon, next to the other modules, instead of on its own." },
+            },
+        },
+        {
             v = "1.10.0", d = "2026-12-13",
             items = {
                 { "M", "La marca «MEJORA» del botín y el consejo de tiradas «te mejora un X%» usan Plan de Equipo; sin él no salen y el consejo solo mira si la pieza es para ti.",

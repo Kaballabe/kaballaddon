@@ -277,6 +277,17 @@ function ns.Count(id, includeBank)
     return ok and n or 0
 end
 
+-- Las bolsas que llevas encima: la mochila (0), las bolsas 1 a 4 y, si el juego la tiene, la de componentes
+function ns.BagList()
+    local list = { 0, 1, 2, 3, 4 }
+    local reagent = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
+    if not reagent and (tonumber(rawget(_G, "NUM_REAGENTBAG_SLOTS")) or 0) > 0 then
+        reagent = (tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4) + 1
+    end
+    if type(reagent) == "number" and reagent > 4 then list[#list + 1] = reagent end
+    return list
+end
+
 function ns.ItemIDFromLink(link)
     if type(link) ~= "string" then return nil end
     return tonumber(link:match("item:(%d+)"))

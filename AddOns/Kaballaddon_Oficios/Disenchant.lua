@@ -150,7 +150,7 @@ function ns.DEBagItems()
     local getLink = (C_Container and C_Container.GetContainerItemLink) or rawget(_G, "GetContainerItemLink")
     local getID = (C_Container and C_Container.GetContainerItemID) or rawget(_G, "GetContainerItemID")
     if not (numSlots and getLink) then return out end
-    for bag = 0, 4 do
+    for _, bag in ipairs(ns.BagList()) do
         for slot = 1, (numSlots(bag) or 0) do
             local link = getLink(bag, slot)
             if link then

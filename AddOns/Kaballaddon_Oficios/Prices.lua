@@ -127,7 +127,7 @@ local function InterestingIDs()
     end
     for id in pairs(ns.Market().cur) do set[id] = true end
     if C_Container and C_Container.GetContainerNumSlots then
-        for bag = 0, 4 do
+        for _, bag in ipairs(ns.BagList()) do
             for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
                 local id = C_Container.GetContainerItemID(bag, slot)
                 if id then set[id] = true end

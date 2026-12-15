@@ -119,6 +119,7 @@ K.RegisterModule({
                     "«Sell or wait?» shows copper again (2s 70c instead of 2s) in the Now and Normal columns and on the chart's «normal» line: it used to be cut off, making prices look lower than they are." },
                 { "A", "Lo que llevas en la bolsa de componentes ya cuenta: sale en «¿Vendo o espero?» y en los consejos del plan.",
                     "Items in your reagent bag now count: they show in «Sell or wait?» and in the plan's advice." },
+                { "M", "En la lista de AddOns sale como «Plan de Oficios», dentro de Kaballaddon, sin repetir «Kaballaddon ·» delante.", "In the AddOns list it shows as \"Profession Plan\" under Kaballaddon, without repeating \"Kaballaddon ·\" in front." },
             },
         },
         {

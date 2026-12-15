@@ -93,6 +93,12 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.1.1", d = "2026-12-15",
+            items = {
+                { "M", "En la lista de AddOns sale como «Plan de Vuelo», dentro de Kaballaddon, sin repetir «Kaballaddon ·» delante.", "In the AddOns list it shows as \"Flight Plan\" under Kaballaddon, without repeating \"Kaballaddon ·\" in front." },
+            },
+        },
+        {
             v = "1.1.0", d = "2026-12-13",
             items = {
                 { "N", "Tiene en cuenta el talento de Legado «Frequent Flier» (vuelas un 20% más rápido): los tiempos del mapa de vuelo y la cuenta atrás se ajustan. Se detecta solo y, si no, se marca en la página de Plan de Vuelo.",

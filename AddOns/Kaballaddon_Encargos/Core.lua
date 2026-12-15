@@ -12,7 +12,7 @@ local ADDON, ns = ...
 local K = Kaballaddon
 ns.K = K
 
-ns.VERSION = "1.1.0"
+ns.VERSION = "1.1.1"
 ns.DAY = 86400
 ns.TITLE_MAX = 31     -- lo que cabe en el título de un evento
 ns.DESC_MAX = 250     -- y en la descripción (bytes)

@@ -1,26 +1,27 @@
-﻿KABALLADDON 1.13.0 (WoW Forever) · el addon de la hermandad Kaballabe
+﻿KABALLADDON 1.14.0 (WoW Forever) · el addon de la hermandad Kaballabe
 =====================================================================
 Un solo addon con un módulo por apartado:
   - Kaballaddon (el núcleo): novedades de cada versión, aviso de versiones nuevas con enlace de
     descarga (/kb versiones), idioma para todos los módulos, opciones. Todos los planes se ven
     igual (título dorado, pestañas y recuadros) y, si quieres, puedes tener varios abiertos a la vez.
-  - Plan de Oficios 4.9.1: cualquier profesión (también Pesca), nodos en el mapa, precios
+  - Plan de Oficios 4.11.0: cualquier profesión (también Pesca), nodos en el mapa, precios
     compartidos, recetas para ganar oro, layer y, si eres encantador, qué vale más desencantar que vender.
     Pestaña «Oficio en Zona»: dónde subir Minería, Herboristería, Desuello y Pesca y qué misiones
     hacer allí a la vez (con sus recompensas y cadenas). Libro de entrenador: a quién ir para el
-    siguiente rango, cuánto cuesta y qué te falta.
-  - Plan de Encargos 1.1.0: el tablón de la hermandad (fabricar, conseguir, ayuda), guardado en
+    siguiente rango, cuánto cuesta y qué te falta. En la ventana de profesiones, el % de subir
+    un punto con cada receta y cuánto tardas en fabricar.
+  - Plan de Encargos 1.1.1: el tablón de la hermandad (fabricar, conseguir, ayuda), guardado en
     el calendario de la hermandad.
-  - Plan de Vuelo 1.1.0: los puntos de vuelo que te faltan en el mapa (con el icono del maestro de
+  - Plan de Vuelo 1.1.1: los puntos de vuelo que te faltan en el mapa (con el icono del maestro de
     vuelo), cuánto dura cada vuelo encima de cada destino y una cuenta atrás mientras vuelas.
-  - Plan de Misiones 1.12.0: las misiones cuyas recompensas te convienen (equipo para tu rol:
-    tanque, sanador o DPS; reputación, recompensas raras), pasos de las cadenas, puntos en las
+  - Plan de Misiones 1.13.2: las misiones cuyas recompensas te convienen (equipo para tu rol:
+    general, tanque, sanador o DPS; reputación, recompensas raras), pasos de las cadenas, puntos en las
     bolsas, «Lore Accurate» (solo lo que encaja con tu raza, facción y clase) y «Mis misiones»
     (qué hacer con cada misión de tu registro: entregar, hacer, más tarde o abandonar).
-  - Plan de Mazmorra 1.10.0: mazmorras por nivel, comprobar el grupo, misiones (las cadenas,
+  - Plan de Mazmorra 1.10.1: mazmorras por nivel, comprobar el grupo, misiones (las cadenas,
     juntas), botín de cada mazmorra para tu rol (jefe, bicho o misión), consejo en las tiradas
     de botín, «Lore Accurate» y pedir grupo a la hermandad (Plan de Encargos).
-  - Plan de Equipo 1.7.0: tu personaje con el % de cada pieza, una barra con cómo va tu equipo
+  - Plan de Equipo 1.8.1: tu personaje con el % de cada pieza, una barra con cómo va tu equipo
     para tu nivel y, para cada pieza, dónde conseguir una mejora: misiones, mazmorras y drops de
     bichos de tu nivel, lo que puedes fabricar tú (recetas que sabes o que puedes aprender) y lo
     que te puede hacer alguien de la hermandad (con su icono y su nombre; un clic y se lo pides
@@ -88,14 +89,14 @@ MISIONES DE QUESTIE ATASCADAS / SIN ICONOS
   chat  /console questPOI 1
 
 =====================================================================
-KABALLADDON 1.13.0 (WoW Forever) · the Kaballabe guild addon - English
+KABALLADDON 1.14.0 (WoW Forever) · the Kaballabe guild addon - English
 =====================================================================
-One addon with a module per feature: the core, Profession Plan 4.9.1 (professions incl. Fishing, nodes, prices, disenchant or sell,
-where to level gathering professions with quests on the way, and the trainer for your next rank), Request Plan 1.1.0 (guild request board), Quest Plan 1.12.0
-(quests whose rewards suit your role, chain steps, bag dots, Lore Accurate, what to do with each quest in your log), Dungeon Plan 1.10.0
+One addon with a module per feature: the core, Profession Plan 4.11.0 (professions incl. Fishing, nodes, prices, disenchant or sell,
+where to level gathering professions with quests on the way, and the trainer for your next rank; skill-up chance and craft time in the profession window), Request Plan 1.1.1 (guild request board), Quest Plan 1.13.2
+(quests whose rewards suit your role, chain steps, bag dots, Lore Accurate, what to do with each quest in your log), Dungeon Plan 1.10.1
 (dungeons by level, party check, quests with chains together and loot per dungeon, loot roll advice, ask the guild for a group)
-Flight Plan 1.1.0 (missing flight points on the map, flight times at the flight master and a countdown while flying)
-and Gear Plan 1.7.0 (your character with each piece's %, and upgrades from quests, dungeons, mob drops and crafts, yours or a
+Flight Plan 1.1.1 (missing flight points on the map, flight times at the flight master and a countdown while flying)
+and Gear Plan 1.8.1 (your character with each piece's %, and upgrades from quests, dungeons, mob drops and crafts, yours or a
 guildmate's, who you can ask with one click; «Gear Plan: +X%» when hovering any piece). Every plan looks the same, and you can
 keep several open at once. Quest Plan,
 Dungeon Plan and Gear Plan need Questie; the last two build on Quest Plan.

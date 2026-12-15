@@ -1238,7 +1238,7 @@ ns.trackingHook = "no"
 
 -- hierbas y menas se ven si no se han apagado (nil = sí)
 local DEFAULT_ON = { showHerbNodes = true, showMineNodes = true, showClassic = true, showSkin = true, mapSearch = true,
-    miniRing = true, filterButtons = true }
+    miniRing = true, filterButtons = true, skillChance = true }
 function ns.SettingOn(key)
     local v = ns.char[key]
     if v == nil then return DEFAULT_ON[key] or false end

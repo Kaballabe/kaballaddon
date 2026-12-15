@@ -38,7 +38,7 @@ function ns.BagItems()
     local numSlots = (C_Container and C_Container.GetContainerNumSlots) or rawget(_G, "GetContainerNumSlots")
     local itemID = (C_Container and C_Container.GetContainerItemID) or rawget(_G, "GetContainerItemID")
     if not (numSlots and itemID) then return out end
-    for bag = 0, 4 do
+    for _, bag in ipairs(ns.BagList()) do
         for slot = 1, (numSlots(bag) or 0) do
             local id = itemID(bag, slot)
             if id and not out[id] then out[id] = ns.Count(id) end
@@ -95,7 +95,7 @@ function ns.SellableBagItems()
     local numSlots = (C_Container and C_Container.GetContainerNumSlots) or rawget(_G, "GetContainerNumSlots")
     local itemID = (C_Container and C_Container.GetContainerItemID) or rawget(_G, "GetContainerItemID")
     if not (numSlots and itemID) then return out end
-    for bag = 0, 4 do
+    for _, bag in ipairs(ns.BagList()) do
         for slot = 1, (numSlots(bag) or 0) do
             local id = itemID(bag, slot)
             if id then

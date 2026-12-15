@@ -4,6 +4,17 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.14.0", d = "2026-12-15",
+        items = {
+            { "N", "Viene con Plan de Oficios 4.11.0: en la ventana de profesiones, el % de subir un punto al lado de cada receta que da puntos y, con el ratón encima de «Crear» o «Crear todo», cuánto vas a tardar (con cuenta atrás mientras fabricas). «¿Vendo o espero?» vuelve a mostrar los cobres, lo de la bolsa de componentes ya cuenta, el precio de AHORA es el de la subasta que tienes delante y sale cuándo fue el último escaneo completo.",
+                "Comes with Profession Plan 4.11.0: in the profession window, the chance of a skill point next to each recipe that gives points and, hovering «Create» or «Create All», how long it will take (with a countdown while crafting). «Sell or wait?» shows copper again, your reagent bag now counts, NOW is the price of the auction you're looking at, and it shows when the last complete scan was." },
+            { "N", "Viene con Plan de Misiones 1.13.2 y Plan de Equipo 1.8.1: nuevo rol «General» (la media de los roles de tu clase), las stats de cada pieza en su unidad (el crítico ya no cuenta de más), el % de cada pieza igual en la ficha y al pasar el ratón, y los puntos de objetos de misión también en el banco.",
+                "Comes with Quest Plan 1.13.2 and Gear Plan 1.8.1: new «General» role (the average of your class's roles), each piece's stats in their own unit (crit no longer overcounts), the same % per piece on the sheet and on hover, and quest item dots in the bank too." },
+            { "M", "En la lista de AddOns del juego todos los módulos salen dentro de Kaballaddon y con su nombre a secas (Plan de Mazmorra 1.10.1, Plan de Encargos 1.1.1, Plan de Vuelo 1.1.1). La migración antigua se llama ahora «Datos antiguos de Plan de Oficios 3.x».",
+                "In the game's AddOns list every module shows under Kaballaddon with just its name (Dungeon Plan 1.10.1, Request Plan 1.1.1, Flight Plan 1.1.1). The old migration is now called «Datos antiguos de Plan de Oficios 3.x»." },
+        },
+    },
+    {
         v = "1.13.0", d = "2026-12-13",
         items = {
             { "M", "Viene con Plan de Equipo 1.7.0, Plan de Misiones 1.12.0 y Plan de Mazmorra 1.10.0: Plan de Equipo decide si una pieza te mejora y lo dice en % (el mismo en su ventana y al pasar el ratón); sin él no sale «MEJORA». Ya no ofrece orbes a paladines y chamanes que no curan. Al pasar el ratón por una misión salen el dinero y los objetos de recompensa, no la reputación.",

@@ -115,6 +115,8 @@ K.RegisterModule({
             items = {
                 { "N", "En la ventana de profesiones, pon el ratón encima de «Crear» o «Crear todo» y te dice cuánto vas a tardar (por ejemplo, las 3 barras de oro). Mientras fabricas varias seguidas, encima de «Crear todo» sale cuánto falta.",
                     "In the profession window, hover «Create» or «Create All» to see how long it will take (for example, all 3 gold bars). While crafting several in a row, the time left shows above «Create All»." },
+                { "A", "«¿Vendo o espero?» vuelve a mostrar los cobres (2s 70c en vez de 2s) en las columnas Ahora y Normal y en la línea «normal» de la gráfica: antes se cortaban y el precio parecía más bajo de lo que es.",
+                    "«Sell or wait?» shows copper again (2s 70c instead of 2s) in the Now and Normal columns and on the chart's «normal» line: it used to be cut off, making prices look lower than they are." },
             },
         },
         {

@@ -82,6 +82,12 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.1.1", d = "2026-12-15",
+            items = {
+                { "M", "En la lista de AddOns sale como «Plan de Encargos», dentro de Kaballaddon, sin repetir «Kaballaddon ·» delante.", "In the AddOns list it shows as \"Request Plan\" under Kaballaddon, without repeating \"Kaballaddon ·\" in front." },
+            },
+        },
+        {
             v = "1.1.0", d = "2026-12-08",
             items = {
                 { "N", "Los encargos de grupo usan el rol de tu build (Plan de Misiones): la ventana emergente solo sale si queda plaza para tu rol, y al cogerlo tu rol va marcado en verde y los roles llenos salen apagados.",

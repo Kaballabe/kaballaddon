@@ -84,6 +84,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.8.1", d = "2026-12-15",
+            items = {
+                { "M", "En la lista de AddOns del juego sale dentro de Kaballaddon, junto a los demás módulos, en vez de suelto.",
+                    "In the game's AddOn list it now shows under Kaballaddon, next to the other modules, instead of on its own." },
+            },
+        },
+        {
             v = "1.8.0", d = "2026-12-14",
             items = {
                 { "A", "El % de cada pieza en la ficha y la barra «Tu equipo» se calculan ahora con los mismos puntos que el «Plan de Equipo: +X%» del tooltip (las stats que cuentan para tu clase y rol, comparadas con una pieza normal a tu nivel). Antes iban por nivel de objeto y podía pasar que el tooltip dijera +58% y al ponértela el hueco bajara.",

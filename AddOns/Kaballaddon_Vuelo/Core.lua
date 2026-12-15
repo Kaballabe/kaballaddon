@@ -9,7 +9,7 @@ local ADDON, ns = ...
 local K = Kaballaddon
 local L = function(s) return ns.L(s) end
 
-ns.VERSION = "1.1.0"
+ns.VERSION = "1.1.1"
 ns.ICON = "Interface\\Minimap\\Tracking\\FlightMaster"   -- el hipogrifo de los maestros de vuelo
 ns.CONTINENTS = { 1414, 1415, 2665 }                      -- Kalimdor, Reinos del Este (y uno de Forever, si existe)
 ns.COLOR = "ff80c8"                                       -- el rosa de Plan de Vuelo (cian es Misiones, lila Equipo, dorado Mazmorra)

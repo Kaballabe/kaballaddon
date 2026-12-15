@@ -1,10 +1,11 @@
 ## Interface: 16001
-## Title: Plan de Oficios |cff999999(migración a Kaballaddon)|r
+## Title: |cff999999Datos antiguos de Plan de Oficios 3.x|r
 ## Notes-esES: Solo sirve para pasar tus datos de Plan de Oficios 3.x a Kaballaddon. Ya no hace nada más: Plan de Oficios está ahora dentro de Kaballaddon.
 ## Notes-esMX: Solo sirve para pasar tus datos de Plan de Oficios 3.x a Kaballaddon. Ya no hace nada más: Plan de Oficios está ahora dentro de Kaballaddon.
 ## Notes: Only moves your Plan de Oficios 3.x data into Kaballaddon. It does nothing else: Plan de Oficios now lives inside Kaballaddon.
 ## Author: Seladrin & Claude
 ## Version: 4.0.0
+## Group: Kaballaddon
 ## SavedVariables: PlanDeOficiosDB
 ## SavedVariablesPerCharacter: PlanDeOficiosChar
 

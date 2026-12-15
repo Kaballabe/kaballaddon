@@ -124,6 +124,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.13.2", d = "2026-12-15",
+            items = {
+                { "M", "En la lista de AddOns del juego sale dentro de Kaballaddon, junto a los demás módulos, en vez de suelto.",
+                    "In the game's AddOn list it now shows under Kaballaddon, next to the other modules, instead of on its own." },
+            },
+        },
+        {
             v = "1.13.1", d = "2026-12-14",
             items = {
                 { "A", "Los puntos verdes, rojos y amarillos de los objetos de misión salen también en el banco (y en sus bolsas), y se actualizan al mover cosas. Así ves de un vistazo qué objetos de misiones ya hechas o abandonadas puedes tirar.",

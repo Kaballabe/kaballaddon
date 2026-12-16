@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.15.0", d = "2026-12-16",
+        items = {
+            { "N", "Viene con Plan de Oficios 4.12.0: varias zonas para recoger, despellejar y pescar, por si en la mejor hay mucha gente. Pasa el ratón por la línea de la profesión para ver «Otras zonas» (con su nivel y lo que dan por hora) y gira la rueda encima (o Ctrl+clic) para ir a otra; la flecha y el plan la siguen. En el diario, botón «Otra zona». Tu elección dura 3 horas.",
+                "Comes with Profession Plan 4.12.0: several zones to gather, skin and fish in, in case the best one is crowded. Hover the profession line to see «Other zones» (with their level and what they give per hour) and scroll the wheel over it (or Ctrl+click) to switch; the arrow and the plan follow. In the journal, «Other zone» button. Your choice lasts 3 hours." },
+        },
+    },
+    {
         v = "1.14.0", d = "2026-12-15",
         items = {
             { "N", "Viene con Plan de Oficios 4.11.0: en la ventana de profesiones, el % de subir un punto al lado de cada receta que da puntos y, con el ratón encima de «Crear» o «Crear todo», cuánto vas a tardar (con cuenta atrás mientras fabricas). «¿Vendo o espero?» vuelve a mostrar los cobres, lo de la bolsa de componentes ya cuenta, el precio de AHORA es el de la subasta que tienes delante y sale cuándo fue el último escaneo completo.",

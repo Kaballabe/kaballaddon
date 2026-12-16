@@ -111,6 +111,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.12.0", d = "2026-12-16",
+            items = {
+                { "N", "Varias zonas para recoger, despellejar y pescar, por si en la mejor hay mucha gente: al pasar el ratón por la línea de la profesión sale «Otras zonas» (hasta 3 más, con su nivel y lo que dan por hora). Gira la rueda encima de la línea (o Ctrl+clic) para ir a otra; la flecha, el mapa y el plan cambian con ella. En el diario, botón «Otra zona». Tu elección dura 3 horas y luego vuelve sola a la mejor.",
+                    "Several zones to gather, skin and fish in, in case the best one is crowded: hover the profession line to see «Other zones» (up to 3 more, with their level and what they give per hour). Scroll the wheel over the line (or Ctrl+click) to switch; the arrow, the map and the plan follow. In the journal, «Other zone» button. Your choice lasts 3 hours and then goes back to the best one by itself." },
+            },
+        },
+        {
             v = "4.11.0", d = "2026-12-15",
             items = {
                 { "N", "En la ventana de profesiones, pon el ratón encima de «Crear» o «Crear todo» y te dice cuánto vas a tardar (por ejemplo, las 3 barras de oro). Mientras fabricas varias seguidas, encima de «Crear todo» sale cuánto falta.",

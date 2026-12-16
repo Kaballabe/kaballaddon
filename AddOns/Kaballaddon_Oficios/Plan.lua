@@ -227,6 +227,94 @@ local function LevelRange(z)
     if z and z.min and not z.learned then return (ns.L("nivel %d-%d")):format(z.min, z.max) end
 end
 
+---------------------------------------------------------------------------
+-- Otras zonas: por si en la mejor hay mucha gente recogiendo lo mismo.
+-- El plan guarda hasta ALT_MAX zonas buenas (la mejor primero). Con la rueda (o Ctrl+clic) en la
+-- línea del recuadro, o el botón «Otra zona» del diario, el jugador elige otra:
+--   ns.char.altZone[línea] = { map = mapa, t = hora }
+-- La elección dura ALT_TTL (la gente va y viene). Si esa zona deja de estar entre las opciones
+-- (subes de nivel, cambias de objetivo...), el plan vuelve solo a la mejor.
+---------------------------------------------------------------------------
+local ALT_MAX, ALT_TTL, ALT_MIN_SHARE = 4, 3 * 3600, 0.2
+ns.ALT_TTL = ALT_TTL
+
+local function ZoneByMap(map)
+    for _, z in ipairs(ns.ZONES) do if z.map == map then return z end end
+end
+
+local function ChosenMap(line)
+    local t = ns.char and ns.char.altZone and ns.char.altZone[line]
+    if type(t) ~= "table" or not t.map then return nil end
+    if time() - (t.t or 0) > ALT_TTL then ns.char.altZone[line] = nil; return nil end
+    return t.map
+end
+
+-- opts: ya ordenadas (la mejor primero); mapOf(opción) = su mapa. Devuelve la opción que toca.
+local function ChooseAlt(e, line, opts, mapOf)
+    e.alts, e.altMaps = opts, {}
+    for i, o in ipairs(opts) do e.altMaps[i] = mapOf(o) end
+    local want, idx = ChosenMap(line), 1
+    if want then
+        for i, m in ipairs(e.altMaps) do if m == want then idx = i end end
+    end
+    e.altIdx = idx
+    return opts[idx], idx
+end
+
+-- Cambia la zona de una línea del plan. step: 1 = la siguiente, -1 = la anterior.
+function ns.CycleZone(e, step)
+    if not (e and e.line and e.altMaps and #e.altMaps > 1) then return false end
+    local n = #e.altMaps
+    local idx = ((e.altIdx or 1) - 1 + (step or 1)) % n + 1
+    ns.char.altZone = ns.char.altZone or {}
+    if idx == 1 then
+        ns.char.altZone[e.line] = nil
+    else
+        ns.char.altZone[e.line] = { map = e.altMaps[idx], t = time() }
+    end
+    local name = ns.ProfName and ns.ProfName(e.line) or e.name or ""
+    if idx == 1 then
+        ns.Print((ns.L("%s: vuelves a la mejor zona, %s.")):format(name, ns.MapName(e.altMaps[1])))
+    else
+        ns.Print((ns.L("%s: ahora te mando a %s (zona %d de %d). Con la rueda vuelves a la mejor.")):format(
+            name, ns.MapName(e.altMaps[idx]), idx, n))
+    end
+    return true
+end
+
+-- ¿Merece la pena como alternativa? Que dé al menos una parte de lo que da la mejor.
+local function GoodAlt(score, best)
+    if (best or 0) <= 0 then return true end
+    return (score or 0) >= best * ALT_MIN_SHARE
+end
+
+-- La ficha y el diario: las demás zonas. right(i) = texto a la derecha (su ritmo), o nil.
+local function AltZones(e, right)
+    if not (e.altMaps and #e.altMaps > 1) then return end
+    local l = List(e, ns.L("Otras zonas, por si hay mucha gente"))
+    local names = {}
+    for i, map in ipairs(e.altMaps) do
+        if i ~= e.altIdx then
+            local lr = LevelRange(ZoneByMap(map))
+            local txt = ns.MapName(map) .. (lr and ("  |cff999999" .. lr .. "|r") or "")
+            if i == 1 then txt = txt .. " |cffffd100" .. ns.L("(la mejor)") .. "|r" end
+            Item(l, txt, right and right(i) or nil)
+            names[#names + 1] = ns.ZoneTag(map) .. (i == 1 and (" " .. ns.L("(la mejor)")) or "")
+        end
+    end
+    e.lines[#e.lines + 1] = ns.L("|cffffd100Otras zonas:|r ") .. table.concat(names, ", ")
+    if e.altIdx > 1 then
+        e.lines[#e.lines + 1] = (ns.L("|cffaaaaaaHas elegido esta zona (la %d de %d). Se vuelve sola a la mejor en 3 horas.|r")):format(e.altIdx, #e.altMaps)
+    end
+end
+
+-- Marca en la línea corta que vas a una zona elegida por ti
+local function AltShort(e)
+    if e.altIdx and e.altIdx > 1 and e.short then
+        e.short = e.short .. ("  |cff999999(%d/%d)|r"):format(e.altIdx, #e.altMaps)
+    end
+end
+
 -- La zona a la que el plan te manda ahora para una profesión (para medir el ritmo)
 function ns.PlanZoneFor(line)
     for _, e in ipairs(ns.plan or {}) do
@@ -297,9 +385,21 @@ local function GatherPlan(e, line, mode)
             table.insert(cands, 1, best)
         end
     end
-    e.alts = {}
-    for i = 1, math.min(4, #cands) do e.alts[i] = cands[i] end
-    local pick = e.alts[1]
+    -- las opciones: la mejor y otras que también te vengan bien (sin repetir zona)
+    local opts, used = {}, {}
+    local first = cands[1]
+    for _, c in ipairs(cands) do
+        if #opts >= ALT_MAX then break end
+        if not used[c.z.map] then
+            local ok = c == first
+            if not ok and GoodAlt(c[key], first[key]) then
+                if c.fits then ok = true
+                elseif not first.fits and not c.z.learned and ZoneSafe(c.z, level) then ok = true end
+            end
+            if ok then opts[#opts + 1] = c; used[c.z.map] = true end
+        end
+    end
+    local pick = ChooseAlt(e, line, opts, function(c) return c.z.map end)
     -- lo siguiente que se desbloquea
     local nextReq
     for k, info in pairs(ns.NODES) do
@@ -322,6 +422,7 @@ local function GatherPlan(e, line, mode)
     e.zone = z.map
     e.short = ns.MapName(z.map)
     if pick.keys[1] then e.short = e.short .. " · " .. ns.ItemName(pick.keys[1].k) end
+    AltShort(e)
     e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.ZoneTag(z.map), ZoneLevelText(z))
     Tip(e).act = (ns.L("Recoge en %s")):format(ns.MapName(z.map)) .. (LevelRange(z) and ("  |cff999999" .. LevelRange(z) .. "|r") or "")
     Tip(e).hint = note
@@ -354,6 +455,11 @@ local function GatherPlan(e, line, mode)
         Item(nodesList, ("|cff%s%s|r"):format(ChanceColor(k.ch), ns.ItemName(k.k)),
             (mode == "oro" and k.price > 0) and ns.Money(k.price, true) or nil, ns.ItemIcon(k.k))
     end
+    AltZones(e, function(i)
+        local c = e.alts[i]
+        if mode == "oro" then return (c.val or 0) > 0 and ("~" .. ns.Money(c.val, true) .. ns.L("/h")) or nil end
+        return ("~%d %s"):format(math.floor((c.pts or 0) + 0.5), ns.L("puntos/h"))
+    end)
     -- ritmo: por hora, medido o estimado
     if mode == "oro" then
         e.lines[#e.lines + 1] = (ns.L("|cffffd100Ritmo:|r ~%s por hora (unos %d nodos/h).")):format(ns.Money(pick.val, true), math.floor((pick.rate or 0) + 0.5))
@@ -561,12 +667,18 @@ local function SkinPlan(e, line, mode)
         e.lines[#e.lines + 1] = ns.L("Tu Desuello va por delante de tu nivel: en modo maximizado te mandaría a bichos de más nivel.")
     end
     local zones = ns.SkinZones and ns.SkinZones(R, mode == "oro") or {}
-    e.alts = {}
-    for i = 1, math.min(4, #zones) do e.alts[i] = zones[i] end
-    local pick = e.alts[1]
+    local opts = {}
+    for _, zz in ipairs(zones) do
+        if #opts >= ALT_MAX then break end
+        if #opts == 0 or (GoodAlt(zz.val, zones[1].val) and (not zz.unsafe or zones[1].unsafe)) then
+            opts[#opts + 1] = zz
+        end
+    end
+    local pick = ChooseAlt(e, line, opts, function(zz) return zz.map end)
     if pick then
         e.zone = pick.map
         e.short = e.short .. " · " .. ns.MapName(pick.map)
+        AltShort(e)
         local zinfo
         for _, z in ipairs(ns.ZONES) do if z.map == pick.map then zinfo = z end end
         e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s%s")):format(ns.ZoneTag(pick.map), zinfo and ZoneLevelText(zinfo) or "")
@@ -584,6 +696,11 @@ local function SkinPlan(e, line, mode)
             local mm = ns.skinMobs[pick.mobs[i].e]
             Item(mobs, ns.SkinMobName(pick.mobs[i].e), mm.min == mm.max and tostring(mm.min) or (mm.min .. "-" .. mm.max))
         end
+        AltZones(e, function(i)
+            local n = 0
+            for _, mb in ipairs(e.alts[i].mobs or {}) do n = n + (mb.n or 0) end
+            return n > 0 and (ns.L("~%d bichos")):format(n) or nil
+        end)
         e.lines[#e.lines + 1] = ns.L("Están marcados con una huella en el mapa y el minimapa; la flecha te lleva al mejor sitio.")
         local m = ns.skinMobs[pick.best.e]
         if m and m.max > level + 2 then
@@ -627,23 +744,34 @@ local function FishLevelFit(map, level, mode)
     return true
 end
 
--- De varias zonas, la mejor: la tuya si vale, si no la más cercana que te venga bien por nivel
-local function PickFishZone(maps, level, mode)
+-- De varias zonas, ordenadas: la tuya si vale, después las que te vienen bien por nivel, de la más
+-- cercana a la más lejana. Las que no te vienen bien solo cuentan si no hay ninguna que sí.
+local function PickFishZones(maps, level, mode)
     local here = ns.PlayerZone()
-    local best, bestD, bestFit
+    local list, anyFit = {}, false
     for _, map in ipairs(maps) do
         local fz = FishZoneInfo(map)
         if not fz or ns.SideOK(fz.side) then
-            if map == here then return map end
             local fit = FishLevelFit(map, level, mode)
-            local d = ns.Distance({ map = map, x = 50, y = 50 }) or 1e9
-            if not best or (fit and not bestFit) or (fit == bestFit and d < bestD) then
-                best, bestD, bestFit = map, d, fit
-            end
+            anyFit = anyFit or fit
+            list[#list + 1] = { map = map, here = map == here, fit = fit,
+                d = ns.Distance({ map = map, x = 50, y = 50 }) or 1e9 }
         end
     end
-    return best
+    table.sort(list, function(a, b)
+        if a.here ~= b.here then return a.here end
+        if a.fit ~= b.fit then return a.fit end
+        if a.d ~= b.d then return a.d < b.d end
+        return a.map < b.map
+    end)
+    local out = {}
+    for _, c in ipairs(list) do
+        if #out >= ALT_MAX then break end
+        if #out == 0 or c.fit or not anyFit then out[#out + 1] = c.map end
+    end
+    return out
 end
+local function PickFishZone(maps, level, mode) return PickFishZones(maps, level, mode)[1] end
 
 local function FishPlan(e, line, mode)
     local s, level = e.rank or 1, Level()
@@ -661,8 +789,11 @@ local function FishPlan(e, line, mode)
         end
         if best then
             local name = ns.ItemName(best.c.id, best.c.en)
+            local chosen = ChooseAlt(e, line, PickFishZones(best.c.maps, level, mode), function(m) return m end)
+            if chosen then best.map = chosen end
             e.zone = best.map
             e.short = ns.MapName(best.map) .. " · " .. name
+            AltShort(e)
             e.lines[#e.lines + 1] = (ns.L("|cffffd100Pesca:|r %s (%s cada uno)")):format(name, ns.Money(best.v, true))
             local where = best.c.note and FISH_NOTE[best.c.note]
             Tip(e).act = (ns.L("Pesca %s en %s")):format(name, ns.MapName(best.map))
@@ -684,6 +815,7 @@ local function FishPlan(e, line, mode)
                     Item(alsoList, ns.ItemName(c.id, c.en), ns.Money(v, true), ns.ItemIcon(c.id))
                 end
             end
+            AltZones(e)
             e.target = ZonePoint({ map = best.map })
             return
         end
@@ -698,7 +830,7 @@ local function FishPlan(e, line, mode)
     if #maps == 0 then
         for _, z in ipairs(ns.FISH_ZONES) do if s >= z.from then maps[#maps + 1] = z.map end end
     end
-    local map = PickFishZone(maps, level, "subir")
+    local map = ChooseAlt(e, line, PickFishZones(maps, level, "subir"), function(m) return m end)
     if not map then
         e.short = ns.L("pesca en cualquier agua")
         e.lines[#e.lines + 1] = ns.L("Pesca en cualquier agua: cada pez da un punto al principio.")
@@ -708,6 +840,7 @@ local function FishPlan(e, line, mode)
     local z = FishZoneInfo(map)
     e.zone = map
     e.short = ns.MapName(map)
+    AltShort(e)
     e.lines[#e.lines + 1] = (ns.L("|cffffd100Zona:|r %s (para Pesca %d-%d)")):format(ns.ZoneTag(map), z.from, z.to)
     Tip(e).act = (ns.L("Pesca en %s")):format(ns.MapName(map)) .. "  |cff999999" .. (ns.L("Pesca %d-%d")):format(z.from, z.to) .. "|r"
     Fact(e, ns.L("Cebo"), ns.ItemName(ns.FISH_LURE, "Shiny Bauble"), "+25")
@@ -727,6 +860,7 @@ local function FishPlan(e, line, mode)
     end
     e.lines[#e.lines + 1] = (ns.L("Cebo: %s (+25 durante 10 min, en los vendedores de pesca).")):format(ns.ItemName(ns.FISH_LURE, "Shiny Bauble"))
     e.lines[#e.lines + 1] = ns.L("|cff999999Lo que pescas se cocina: también sube Cocina.|r")
+    AltZones(e)
     e.target = ZonePoint({ map = map })
 end
 

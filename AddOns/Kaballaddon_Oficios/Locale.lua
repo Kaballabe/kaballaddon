@@ -866,6 +866,16 @@ for es, en in pairs({
     ["escanea la subasta"] = "scan the auction house",
     ["Escaneando %s%d%%"] = "Scanning %s%d%%",
     ["Trae precios de partida para aconsejar desde el primer día.\nAl abrir la subasta sale |cffffd100¿Vendo o espero?|r con lo que llevas en las bolsas y la gráfica de precios de 2 semanas. Pulsa |cffffd100Escanear subasta|r (o usa Auctionator): los consejos mejoran con cada escaneo."] = "It brings starting prices so it can give advice from day one.\nWhen you open the auction house, |cffffd100Sell or wait?|r shows what's in your bags and a 2-week price chart. Press |cffffd100Scan auction house|r (or use Auctionator): the advice improves with every scan.",
+    -- otras zonas (4.12.0)
+    ["%s: vuelves a la mejor zona, %s."] = "%s: back to the best zone, %s.",
+    ["%s: ahora te mando a %s (zona %d de %d). Con la rueda vuelves a la mejor."] = "%s: now sending you to %s (zone %d of %d). Scroll the wheel to go back to the best one.",
+    ["Otras zonas, por si hay mucha gente"] = "Other zones, in case it's crowded",
+    ["(la mejor)"] = "(the best)",
+    ["|cffffd100Otras zonas:|r "] = "|cffffd100Other zones:|r ",
+    ["|cffaaaaaaHas elegido esta zona (la %d de %d). Se vuelve sola a la mejor en 3 horas.|r"] = "|cffaaaaaaYou picked this zone (%d of %d). It goes back to the best one by itself after 3 hours.|r",
+    ["~%d bichos"] = "~%d mobs",
+    ["Rueda o Ctrl+clic: otra zona (%d de %d)"] = "Wheel or Ctrl+click: another zone (%d of %d)",
+    ["Otra zona (%d/%d)"] = "Other zone (%d/%d)",
 }) do EN[es] = EN[es] or en end
 
 -- El texto en el idioma elegido (si falta la traducción, sale en español)

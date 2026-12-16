@@ -793,6 +793,9 @@ local function RowTooltip(row)
         if e.find then click = click .. "\n" .. (ns.L("Mayús+clic: buscar %s en el mapa")):format(e.find.name) end
     elseif e.action == "route" then click = ns.L("Clic: flecha al siguiente nodo · Mayús+clic: rehacer la ruta")
     elseif e.target then click = ns.L("Clic: flecha") end
+    if ns.HasAltZones(e) then
+        click = (click and (click .. "\n") or "") .. (ns.L("Rueda o Ctrl+clic: otra zona (%d de %d)")):format(e.altIdx or 1, #e.altMaps)
+    end
     local spec = { icon = e.icon, lines = e.lines, clicks = click }
     if e.tip then
         spec.title = e.name or e.title or ""
@@ -816,10 +819,30 @@ end
 
 ns.RowTooltip = RowTooltip   -- para el simulador (tools/simulador)
 
+-- ¿Tiene esta línea otras zonas para elegir? (recolección, desuello y pesca; no si toca entrenar)
+function ns.HasAltZones(e)
+    return e and e.altMaps and #e.altMaps > 1 and (e.action == "route" or e.action == "zone") or false
+end
+
+-- Cambiar de zona desde el recuadro (rueda o Ctrl+clic): rehace el plan y la ficha al momento
+local function RowCycle(row, step)
+    local e = row.entry
+    if not ns.HasAltZones(e) then return end
+    local line = e.line
+    if not ns.CycleZone(e, step) then return end
+    ns.Refresh()
+    -- la fila puede ser otra tras rehacer el plan: la de la misma profesión
+    if row.entry and row.entry.line == line and GameTooltip.IsOwned and GameTooltip:IsOwned(row) then RowTooltip(row) end
+    local ne = row.entry
+    if ne and ne.line == line and ne.target and ns.PlayerZone() ~= ne.zone then ns.SetWaypoint(ne.target) end
+end
+ns.RowCycle = RowCycle   -- para el simulador
+
 local function RowClick(row, button)
     local e = row.entry
     if not e then return end
     if button == "RightButton" then return end -- las opciones van en la tuerca de la cabecera
+    if IsControlKeyDown() and ns.HasAltZones(e) then RowCycle(row, 1); return end
     if e.kind == "gold" then ns.ToggleVentas(); return end
     if e.action == "open" then
         -- si ya estaba abierta, la receta ya se eligió en PreClick (ns.HookOpenSelect)
@@ -970,6 +993,9 @@ local function BuildTracker()
         ns.HookOpenSelect(row)
         row:SetScript("OnEnter", function(self) ns.Safe("detalle", RowTooltip, self) end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        -- rueda: otra zona (por si en la mejor hay mucha gente). Hacia abajo, la siguiente.
+        row:EnableMouseWheel(true)
+        row:SetScript("OnMouseWheel", function(self, delta) ns.Safe("otra zona", RowCycle, self, delta > 0 and -1 or 1) end)
         row:Hide()
         tracker.rows[i] = row
     end
@@ -1571,6 +1597,11 @@ local function CardActions(e)
         end
     elseif e.target then
         list[#list + 1] = { ns.L("Flecha"), function() ns.SetWaypoint(e.target) end }
+    end
+    if ns.HasAltZones(e) then
+        list[#list + 1] = { (ns.L("Otra zona (%d/%d)")):format(e.altIdx or 1, #e.altMaps), function()
+            if ns.CycleZone(e, 1) then ns.Refresh() end
+        end }
     end
     return list
 end

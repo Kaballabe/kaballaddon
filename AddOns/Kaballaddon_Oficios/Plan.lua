@@ -609,7 +609,9 @@ function ns.LevelZones(lines)
         local s = ns.profs[356].rank or 1
         for _, fz in ipairs(ns.FISH_ZONES) do
             if ns.SideOK(fz.side) and s >= fz.from then
-                local pts = (s < fz.to) and 3 or 1.5
+                -- las que ya se te quedan muy cortas (Pesca 182 en una capital de 1-75) apenas cuentan:
+                -- si no, llenaban la lista de «Oficio en Zona» y tapaban las zonas de tu nivel
+                local pts = (s < fz.to) and 3 or (s < fz.to + 50) and 1.5 or 0.5
                 local cur = out[fz.map] and out[fz.map].profs[356]
                 if not cur or cur.pts < pts then
                     Zone(fz.map).profs[356] = { pts = pts, rank = s, names = {}, from = fz.from, to = fz.to,

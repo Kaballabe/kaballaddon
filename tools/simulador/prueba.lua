@@ -408,7 +408,7 @@ ok(K2 and K2.levelZones, "Plan de Oficios ofrece levelZones a los demás módulo
 -- puntuar: profesiones + misiones, sin zonas muy por encima de tu nivel (ahora en Plan de Oficios)
 local fake = {
     [1] = { map = 1, name = "A", min = 20, max = 30, profs = { [186] = { pts = 3, rank = 70 } } },
-    [2] = { map = 2, name = "B", min = 25, max = 35, profs = { [186] = { pts = 2, rank = 70 }, [182] = { pts = 2, rank = 120 } } },
+    [2] = { map = 2, name = "B", min = 25, max = 34, profs = { [186] = { pts = 2, rank = 70 }, [182] = { pts = 2, rank = 120 } } },
     [3] = { map = 3, name = "C", min = 40, max = 50, profs = { [186] = { pts = 3, rank = 70 } } },
 }
 local qs = { [1] = { { qid = 1, questLevel = 30, onQuest = false } } }
@@ -416,6 +416,20 @@ local list = Ofi.ScoreLevelZones(fake, qs, 30, 8)
 ok(#list == 2, "la zona de nivel 40 queda fuera a nivel 30")
 ok(list[1].zone.map == 2 and list[2].zone.map == 1, "manda la suma: dos profesiones (4) > una con una misión (3 + 0,5)")
 ok(list[1].danger == false, "zona de tu nivel sin aviso")
+-- nivel 40: una zona 40-50 (Tanaris) solo es peligrosa en parte: sale (con aviso) antes que una de 1-10
+-- o que una de nivel 30-40 que da menos, y la que empieza por encima de ti va al final
+local fake40 = {
+    [1] = { map = 1, name = "Baja", min = 1, max = 10, profs = { [356] = { pts = 1.5, rank = 182 } } },
+    [2] = { map = 2, name = "Tanaris", min = 40, max = 50, profs = { [186] = { pts = 2.5, rank = 233 } } },
+    [3] = { map = 3, name = "Media", min = 30, max = 40, profs = { [186] = { pts = 1, rank = 233 } } },
+    [4] = { map = 4, name = "Alta", min = 43, max = 50, profs = { [186] = { pts = 3, rank = 233 } } },
+}
+local l40 = Ofi.ScoreLevelZones(fake40, {}, 40, 8)
+ok(l40[1].zone.name == "Tanaris" and l40[1].danger, "zona 40-50 a nivel 40: sale primera y con aviso (" .. l40[1].zone.name .. ")")
+ok(l40[#l40].zone.name == "Alta", "la que empieza por encima de tu nivel, al final")
+local rankBaja, rankMedia
+for i, it in ipairs(l40) do if it.zone.name == "Baja" then rankBaja = i elseif it.zone.name == "Media" then rankMedia = i end end
+ok(rankMedia < rankBaja, "una zona de 1-10 baja por debajo de las de tu nivel")
 -- misiones por zona: las da Plan de Misiones
 W.quests[201] = { name = "Minas de Loch Modan", questLevel = 29, requiredLevel = 22, zoneOrSort = 38, startedBy = { { 9001 } } }
 W.npcs = { [9001] = { name = "Capataz", spawns = { [38] = { { 35, 48 } } } } }

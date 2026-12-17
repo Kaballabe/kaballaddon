@@ -99,6 +99,17 @@ ns.profs[129] = { rank = 70, max = 75 }
 info = ns.NextRankInfo(129)
 ok(info and info.pt and not tostring(info.pt.npcName):find("Deneb"), "Oficial (instructor normal): sigue yendo al instructor")
 
+-- 6. Artesano de Cocina: la misión de Dirge pide 225; con 224 aún no se puede
+W.level = 40
+ns.profs[185] = { rank = 224, max = 225 }
+ok(not ns.TrainReady(185), "Cocina 224/225: el libro no se pone verde (la misión pide 225)")
+info = ns.NextRankInfo(185)
+text = table.concat(info and info.lines or {}, " ")
+ok(info.pt and info.pt.npcName == "Dirge Quikcleave" and text:find("225"), "la ficha lleva a Dirge y dice que hace falta 225")
+ok(tostring(ns.RankHint(185)):find("225"), "el aviso dice que llegues a 225")
+ns.profs[185] = { rank = 225, max = 225 }
+ok(ns.TrainReady(185), "Cocina 225/225: ya toca ir a por la misión")
+
 ok(#W.errors == 0, "sin errores (" .. #W.errors .. ")")
 print(("\n%d comprobaciones, %d fallos"):format(checks, fails))
 os.exit(fails == 0 and 0 or 1)

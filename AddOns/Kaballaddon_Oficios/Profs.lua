@@ -134,6 +134,10 @@ function ns.RankHint(line)
     local level = UnitLevel("player") or 1
     local txt = (ns.L("Entrena %s (%d) con el instructor")):format(ns.Loc(nr.rank), nr.max)
     if level < nr.level then txt = txt .. (ns.L(" en cuanto seas nivel %d")):format(nr.level) end
+    local need = ns.RankSkillNeeded(line, nr.index)
+    if need and p.rank < need then
+        txt = (ns.L("Llega a %d para la misión de %s (%d)")):format(need, ns.Loc(nr.rank), nr.max)
+    end
     if p.rank >= p.max then txt = ns.L("¡Estás en el tope! ") .. txt end
     local where
     local pt, any = ns.TrainerPoint(line, nr.index)
@@ -271,6 +275,9 @@ function ns.NextRankInfo(line)
         L[#L + 1] = "  " .. (ns.L("Comprar el libro %s")):format(ns.ItemName(src.item, src.en))
     elseif src and src.kind == "quest" then
         L[#L + 1] = "  " .. ns.L("Hacer la misión (te pedirá materiales)")
+        if p.rank < skill then
+            L[#L + 1] = "|cffffa040" .. (ns.L("Hasta que no tengas %d no te ofrecerá la misión.")):format(skill) .. "|r"
+        end
     end
     return info
 end
@@ -286,10 +293,18 @@ end
 
 -- ¿Conviene ir ya al instructor? Te falta poco para el tope (o estás en él) y tienes el nivel.
 -- Es lo que enciende la flecha verde del libro de la tarjeta.
+-- Los rangos que se aprenden con una misión (Artesano de Pesca, Cocina y Primeros auxilios) piden además la
+-- habilidad de la misión (225): con 224 Dirge Quikcleave aún no te la ofrece.
+function ns.RankSkillNeeded(line, index)
+    local src = ns.RANK_SOURCES[line] and ns.RANK_SOURCES[line][index]
+    return src and src.skill or nil
+end
 function ns.TrainReady(line)
     local p = ns.profs[line]
     local nr = ns.NextRank(line)
     if not (p and nr) or p.rank < p.max - 25 then return false end
+    local need = ns.RankSkillNeeded(line, nr.index)
+    if need and p.rank < need then return false end
     return (UnitLevel("player") or 1) >= nr.level
 end
 

@@ -115,6 +115,8 @@ K.RegisterModule({
             items = {
                 { "A", "Oficio en Zona: las zonas de tu nivel que son en parte de más nivel (Tanaris o Tierras del Interior con nivel 40) ya no desaparecen de la lista en modo Seguro: salen con su aviso. Y las zonas que ya te quedan muy bajas (las de inicio, o las capitales para pescar) bajan en la lista en vez de taparlas.",
                     "Profession in Zone: zones of your level that are partly higher (Tanaris or The Hinterlands at level 40) no longer vanish from the list in Safe mode: they show up with their warning. And zones that are already far too low for you (starting zones, or capital cities for fishing) go down the list instead of hiding them." },
+                { "A", "Artesano de Pesca, Cocina y Primeros auxilios: el libro de la tarjeta ya no se pone verde («¡Ya puedes entrenarlo!») hasta que tienes 225. Con 224 Dirge Quikcleave, Nat Pagle o los doctores aún no te dan la misión; ahora te dice que llegues a 225 primero.",
+                    "Artisan Fishing, Cooking and First Aid: the card's book no longer turns green («You can train it now!») until you have 225. At 224 Dirge Quikcleave, Nat Pagle or the doctors won't give you the quest yet; now it tells you to reach 225 first." },
             },
         },
         {

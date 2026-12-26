@@ -222,7 +222,7 @@ function ns.ShowCapWindow(head, body, pt, wait)
         capDialog.ok:SetScript("OnClick", function()
             if capDialog.pt then
                 ns.SetWaypoint(capDialog.pt)
-                if WorldMapFrame and not WorldMapFrame:IsShown() and OpenWorldMap then pcall(OpenWorldMap, capDialog.pt.map) end
+                if WorldMapFrame and not WorldMapFrame:IsShown() then ns.OpenMap(capDialog.pt.map) end
             end
             capDialog:Hide()
         end)
@@ -1471,14 +1471,7 @@ local function LinkClick(self, link)
         end
     elseif kind == "kbmap" then
         -- solo abre el mapa del juego en esa zona (sin flecha)
-        local f = rawget(_G, "WorldMapFrame")
-        if f and not (InCombatLockdown and InCombatLockdown()) then
-            if f:IsShown() then
-                if f.SetMapID then pcall(f.SetMapID, f, tonumber(id)) end
-            elseif OpenWorldMap then
-                pcall(OpenWorldMap, tonumber(id))
-            end
-        end
+        ns.OpenMap(tonumber(id))
     elseif kind == "kbpin" then
         local pt = ns.placeByText[pinList[tonumber(id)] or ""]
         if pt then ns.ShowOnMap(pt) end

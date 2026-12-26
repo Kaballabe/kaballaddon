@@ -111,6 +111,17 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.12.1", d = "2026-12-17",
+            items = {
+                { "A", "Oficio en Zona: las zonas de tu nivel que son en parte de más nivel (Tanaris o Tierras del Interior con nivel 40) ya no desaparecen de la lista en modo Seguro: salen con su aviso. Y las zonas que ya te quedan muy bajas (las de inicio, o las capitales para pescar) bajan en la lista en vez de taparlas.",
+                    "Profession in Zone: zones of your level that are partly higher (Tanaris or The Hinterlands at level 40) no longer vanish from the list in Safe mode: they show up with their warning. And zones that are already far too low for you (starting zones, or capital cities for fishing) go down the list instead of hiding them." },
+                { "A", "Artesano de Pesca, Cocina y Primeros auxilios: el libro de la tarjeta ya no se pone verde («¡Ya puedes entrenarlo!») hasta que tienes 225. Con 224 Dirge Quikcleave, Nat Pagle o los doctores aún no te dan la misión; ahora te dice que llegues a 225 primero.",
+                    "Artisan Fishing, Cooking and First Aid: the card's book no longer turns green («You can train it now!») until you have 225. At 224 Dirge Quikcleave, Nat Pagle or the doctors won't give you the quest yet; now it tells you to reach 225 first." },
+                { "A", "Al usar un objeto de las bolsas (por ejemplo, aprender una receta con clic derecho) ya no debería salir «Kaballaddon_Oficios has been blocked». Podía pasar después de abrir el mapa o elegir una receta desde Plan de Oficios.",
+                    "Using an item from your bags (for example, right-clicking a recipe to learn it) should no longer show «Kaballaddon_Oficios has been blocked». It could happen after opening the map or picking a recipe from Profession Plan." },
+            },
+        },
+        {
             v = "4.12.0", d = "2026-12-16",
             items = {
                 { "N", "Varias zonas para recoger, despellejar y pescar, por si en la mejor hay mucha gente: al pasar el ratón por la línea de la profesión sale «Otras zonas» (hasta 3 más, con su nivel y lo que dan por hora). Gira la rueda encima de la línea (o Ctrl+clic) para ir a otra; la flecha, el mapa y el plan cambian con ella. En el diario, botón «Otra zona». Tu elección dura 3 horas y luego vuelve sola a la mejor.",

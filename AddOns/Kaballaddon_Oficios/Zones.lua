@@ -66,10 +66,17 @@ local function QuestWeight(r, level, green)
     return 0.1
 end
 
+-- Cuánto pierde una zona en la lista (modo seguro) si es solo EN PARTE de más nivel que tú (sale con su aviso),
+-- y una zona que ya se te queda muy baja (en los dos modos, como en el plan: allí ya no hay lo de tu nivel).
+-- Antes las peligrosas iban todas detrás y, con 10 zonas, nunca salían: con nivel 40 y Minería 233
+-- Tanaris (40-50) quedaba por debajo de Dun Morogh o Páramos de Poniente.
+local PARTLY_HIGH, TOO_LOW, LOW_MARGIN = 0.75, 0.5, 6
+
 -- zones: lo de ns.LevelZones; quests: { [mapa] = { r, ... } } (o vacío).
 -- Devuelve la lista ordenada { zone, pts, profPts, questPts, quests, danger }, sin zonas muy por encima de tu nivel.
 function ns.ScoreLevelZones(zones, quests, level, green)
     local list = {}
+    local safeMode = ns.ZoneMode() == "seguro"
     for map, z in pairs(zones) do
         local profPts = 0
         for _, p in pairs(z.profs) do profPts = profPts + (p.pts or 0) end
@@ -86,15 +93,18 @@ function ns.ScoreLevelZones(zones, quests, level, green)
             end)
             -- peligrosa: empieza por encima de ti o alguna parte pasa de 4 niveles por encima (Tierras del
             -- Interior, 40-50, con nivel 39: leones de 47)
-            local danger = (z.min and z.min > level) or (z.max and not ns.ZoneSafe(z, level))
-            list[#list + 1] = { zone = z, pts = profPts + qPts, profPts = profPts, questPts = qPts, quests = qs,
-                danger = danger and true or false }
+            local above = (z.min and z.min > level) and true or false
+            local danger = above or (z.max and not ns.ZoneSafe(z, level))
+            local pts = profPts + qPts
+            if safeMode and danger and not above then pts = pts * PARTLY_HIGH end
+            if z.max and z.max < level - LOW_MARGIN then pts = pts * TOO_LOW end
+            list[#list + 1] = { zone = z, pts = pts, profPts = profPts, questPts = qPts, quests = qs,
+                danger = danger and true or false, above = above }
         end
     end
-    -- en modo seguro, las peligrosas al final
-    local safeMode = ns.ZoneMode() == "seguro"
+    -- en modo seguro, al final solo las que empiezan por encima de tu nivel
     table.sort(list, function(a, b)
-        if safeMode and a.danger ~= b.danger then return not a.danger end
+        if safeMode and a.above ~= b.above then return not a.above end
         if a.pts ~= b.pts then return a.pts > b.pts end
         return a.zone.map < b.zone.map
     end)

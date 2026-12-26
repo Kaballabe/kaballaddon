@@ -437,18 +437,29 @@ function ns.SetWaypoint(pt, quiet)
     return placed
 end
 
+-- Abre el mapa del mundo en una zona (fuera de combate; si ya está abierto, cambia de zona).
+-- Se le pide al juego con C_Map.OpenWorldMap, que lo abre él mismo. No llamar a OpenWorldMap() ni a
+-- WorldMapFrame:SetMapID() desde aquí: el juego marcaría como "del addon" lo que se abra después (el correo
+-- abre las bolsas) y bloquearía usar objetos de las bolsas ("Kaballaddon_Oficios has been blocked").
+function ns.OpenMap(map)
+    if not map or (InCombatLockdown and InCombatLockdown()) then return end
+    if C_Map and C_Map.OpenWorldMap then
+        pcall(C_Map.OpenWorldMap, map)
+        return
+    end
+    local f = rawget(_G, "WorldMapFrame")
+    if f and f:IsShown() then
+        if f.SetMapID then pcall(f.SetMapID, f, map) end
+    elseif OpenWorldMap then
+        pcall(OpenWorldMap, map)
+    end
+end
+
 -- Marca el sitio y abre el mapa del mundo en su zona (fuera de combate)
 function ns.ShowOnMap(pt, quiet)
     if not pt then return false end
     local placed = ns.SetWaypoint(pt, quiet)
-    local f = rawget(_G, "WorldMapFrame")
-    if f and not (InCombatLockdown and InCombatLockdown()) then
-        if f:IsShown() then
-            if f.SetMapID then pcall(f.SetMapID, f, pt.map) end
-        elseif OpenWorldMap then
-            pcall(OpenWorldMap, pt.map)
-        end
-    end
+    ns.OpenMap(pt.map)
     return placed
 end
 

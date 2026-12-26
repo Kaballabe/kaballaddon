@@ -523,8 +523,16 @@ local function ModernSelected()
     end
 end
 
+-- Se pide con C_TradeSkillUI.OpenRecipe: el juego la elige y baja la lista él mismo. Elegirla llamando a las
+-- funciones de su ventana la marcaría como "del addon", y el juego bloquea lo que venga después (fabricar o
+-- usar objetos de las bolsas). Eso queda solo para un cliente que no tenga OpenRecipe.
 local function SelectModern(id)
     local T = C_TradeSkillUI
+    if ModernSelected() == id then return true end
+    if T.OpenRecipe then
+        pcall(T.OpenRecipe, id)
+        return ModernSelected() == id
+    end
     local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
     local ok, info = pcall(T.GetRecipeInfo, id)
     info = ok and info or nil
@@ -533,8 +541,6 @@ local function SelectModern(id)
     if info and list and list.SelectRecipe then pcall(list.SelectRecipe, list, info, true) end
     if ModernSelected() == id then return true end
     if info and page and page.SelectRecipe then pcall(page.SelectRecipe, page, info) end
-    if ModernSelected() == id then return true end
-    if T.OpenRecipe then pcall(T.OpenRecipe, id) end
     return ModernSelected() == id
 end
 

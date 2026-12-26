@@ -18,6 +18,17 @@ local COOK = 185
 ns.char.recipes[COOK] = ns.char.recipes[COOK] or {}
 ns.char.recipes[COOK]["Rockscale Cod"] = { id = 7755, c = "optimal" }
 
+-- 0. Abrir el mapa: se le pide al juego (C_Map.OpenWorldMap), sin tocar su ventana (bloquearía las bolsas)
+do
+    local asked, touched
+    local oldC, oldG = C_Map.OpenWorldMap, OpenWorldMap
+    C_Map.OpenWorldMap = function(m) asked = m end
+    _G.OpenWorldMap = function() touched = true end
+    ns.OpenMap(1446)
+    ok(asked == 1446 and not touched, "el mapa lo abre el juego, no el addon")
+    C_Map.OpenWorldMap, _G.OpenWorldMap = oldC, oldG
+end
+
 -- 1. Ventana moderna (ProfessionsFrame): al terminar de abrirse vuelve a poner la receta de antes
 local selected = 1111
 local function Info(id) return { recipeID = id, name = "r" .. id } end
@@ -26,7 +37,9 @@ _G.C_TradeSkillUI = {
     GetSelectedRecipeID = function() return selected end,
     GetBaseProfessionInfo = function() return { professionID = COOK, professionName = "Cooking" } end,
 }
-local page = { RecipeList = { SelectRecipe = function(_, info) selected = info.recipeID end },
+C_TradeSkillUI.OpenRecipe = function(id) selected = id end
+local touched = false      -- llamar a las funciones de la ventana la "mancha" y el juego bloquea las bolsas
+local page = { RecipeList = { SelectRecipe = function(_, info) touched = true; selected = info.recipeID end },
     SchematicForm = { GetRecipeInfo = function() return Info(selected) end } }
 _G.ProfessionsFrame = CreateFrame("Frame")
 ProfessionsFrame.CraftingPage = page
@@ -39,6 +52,7 @@ selected = 1111            -- la ventana termina de abrirse y pone la de antes
 W.Advance(1.5)
 ok(selected == 7755, "aunque la ventana la cambie al terminar de abrirse, se vuelve a elegir")
 ok(ns.pendingSelect == nil, "la petición se gasta")
+ok(not touched, "sin llamar a las funciones de la ventana del juego")
 
 -- 2. Ya abierta: el clic no lanza el hechizo (la cerraría), solo elige
 selected = 1111

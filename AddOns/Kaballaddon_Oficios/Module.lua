@@ -117,6 +117,8 @@ K.RegisterModule({
                     "Profession in Zone: zones of your level that are partly higher (Tanaris or The Hinterlands at level 40) no longer vanish from the list in Safe mode: they show up with their warning. And zones that are already far too low for you (starting zones, or capital cities for fishing) go down the list instead of hiding them." },
                 { "A", "Artesano de Pesca, Cocina y Primeros auxilios: el libro de la tarjeta ya no se pone verde («¡Ya puedes entrenarlo!») hasta que tienes 225. Con 224 Dirge Quikcleave, Nat Pagle o los doctores aún no te dan la misión; ahora te dice que llegues a 225 primero.",
                     "Artisan Fishing, Cooking and First Aid: the card's book no longer turns green («You can train it now!») until you have 225. At 224 Dirge Quikcleave, Nat Pagle or the doctors won't give you the quest yet; now it tells you to reach 225 first." },
+                { "A", "Al usar un objeto de las bolsas (por ejemplo, aprender una receta con clic derecho) ya no debería salir «Kaballaddon_Oficios has been blocked». Podía pasar después de abrir el mapa o elegir una receta desde Plan de Oficios.",
+                    "Using an item from your bags (for example, right-clicking a recipe to learn it) should no longer show «Kaballaddon_Oficios has been blocked». It could happen after opening the map or picking a recipe from Profession Plan." },
             },
         },
         {

@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.17.0", d = "2026-12-26",
+        items = {
+            { "N", "Viene con Plan de Misiones 1.14.0: pestaña «Libranzas» con las 150 libranzas del artesano. Cada una se hace una sola vez, así que ves cuáles te quedan, qué piden, cuánta reputación y dinero dan y a quién se entregan. Y al pasar el ratón por una en las bolsas o en la subasta, te dice si aún te sirve o ya la hiciste.",
+                "Comes with Quest Plan 1.14.0: a «Writs» tab with the 150 Craftsman's Writs. Each can be done only once, so you see which are left, what they ask for, how much reputation and money they give and who takes them. And hovering one in your bags or at the Auction House tells you whether it is still of use to you or already done." },
+        },
+    },
+    {
         v = "1.16.0", d = "2026-12-26",
         items = {
             { "N", "Viene con Plan de Oficios 4.13.0: dibuja tus propias rutas en el mapa y compártelas con la hermandad. Con el botón nuevo a la izquierda del mapa eliges la ruta automática, una tuya o una de la hermandad (y ves de quién es). Se guardan por zona, con su nombre, su color, su profesión y lo que se encuentra en ellas.",

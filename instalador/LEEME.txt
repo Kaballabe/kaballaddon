@@ -1,4 +1,4 @@
-﻿KABALLADDON 1.16.0 (WoW Forever) · el addon de la hermandad Kaballabe
+﻿KABALLADDON 1.17.0 (WoW Forever) · el addon de la hermandad Kaballabe
 =====================================================================
 Un solo addon con un módulo por apartado:
   - Kaballaddon (el núcleo): novedades de cada versión, aviso de versiones nuevas con enlace de
@@ -16,10 +16,12 @@ Un solo addon con un módulo por apartado:
     el calendario de la hermandad.
   - Plan de Vuelo 1.1.1: los puntos de vuelo que te faltan en el mapa (con el icono del maestro de
     vuelo), cuánto dura cada vuelo encima de cada destino y una cuenta atrás mientras vuelas.
-  - Plan de Misiones 1.13.3: las misiones cuyas recompensas te convienen (equipo para tu rol:
+  - Plan de Misiones 1.14.0: las misiones cuyas recompensas te convienen (equipo para tu rol:
     general, tanque, sanador o DPS; reputación, recompensas raras), pasos de las cadenas, puntos en las
     bolsas, «Lore Accurate» (solo lo que encaja con tu raza, facción y clase) y «Mis misiones»
     (qué hacer con cada misión de tu registro: entregar, hacer, más tarde o abandonar).
+    Pestaña «Libranzas»: qué libranzas del artesano te quedan (se hacen una sola vez), qué dan
+    y dónde se entregan.
   - Plan de Mazmorra 1.10.1: mazmorras por nivel, comprobar el grupo, misiones (las cadenas,
     juntas), botín de cada mazmorra para tu rol (jefe, bicho o misión), consejo en las tiradas
     de botín, «Lore Accurate» y pedir grupo a la hermandad (Plan de Encargos).
@@ -91,12 +93,13 @@ MISIONES DE QUESTIE ATASCADAS / SIN ICONOS
   chat  /console questPOI 1
 
 =====================================================================
-KABALLADDON 1.16.0 (WoW Forever) · the Kaballabe guild addon - English
+KABALLADDON 1.17.0 (WoW Forever) · the Kaballabe guild addon - English
 =====================================================================
 One addon with a module per feature: the core, Profession Plan 4.13.0 (professions incl. Fishing, nodes, several zones in case one is crowded, prices, disenchant or sell,
 where to level gathering professions with quests on the way, and the trainer for your next rank; skill-up chance and craft time in the profession window;
-draw your own routes on the map and share them with the guild), Request Plan 1.1.1 (guild request board), Quest Plan 1.13.3
-(quests whose rewards suit your role, chain steps, bag dots, Lore Accurate, what to do with each quest in your log), Dungeon Plan 1.10.1
+draw your own routes on the map and share them with the guild), Request Plan 1.1.1 (guild request board), Quest Plan 1.14.0
+(quests whose rewards suit your role, chain steps, bag dots, Lore Accurate, what to do with each quest in your log,
+which Craftsman's Writs you have left, what they give and where to hand them in), Dungeon Plan 1.10.1
 (dungeons by level, party check, quests with chains together and loot per dungeon, loot roll advice, ask the guild for a group)
 Flight Plan 1.1.1 (missing flight points on the map, flight times at the flight master and a countdown while flying)
 and Gear Plan 1.8.1 (your character with each piece's %, and upgrades from quests, dungeons, mob drops and crafts, yours or a

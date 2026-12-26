@@ -11,6 +11,9 @@ local UI
 local texts, syncers = {}, {}
 local zoneCache = {}
 
+-- «Mis misiones» y «Libranzas» no usan los filtros de búsqueda
+local function IsSearchTab(tab) return tab ~= "MINE" and tab ~= "WRITS" end
+
 -- Shared look of the plans (Kaballaddon's K.Kit): nil without Kaballaddon (then the game's look stays)
 local function Kit()
     local K = rawget(_G, "Kaballaddon")
@@ -182,6 +185,7 @@ end
 local function ShowQuestTooltip(row)
     local r = row.result
     if not r then return end
+    if r.writ then return ns.ShowWritTooltip(row) end
     local rec = r.rec
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:AddLine(rec.name, 1, 0.82, 0)
@@ -291,6 +295,7 @@ ns.UIKit = {
 }
 
 local function RowClick(row, button)
+    if row.result and row.result.writ then return ns.GoTo(row.result.qid, "end") end
     if row.result then ns.GoTo(row.result.qid, button == "RightButton" and "end" or "start") end
 end
 
@@ -456,13 +461,19 @@ local function RenderRow(row, entry, index, tab)
     row.result = r
     row.header:Hide()
 
-    local tags = ""
+    local tags, writRight = "", nil
     if r.onQuest then tags = tags .. " |cff33ff33(" .. L.TAG_LOG .. ")|r" end
     if not r.ready then tags = tags .. " |cffff8800(" .. L.TAG_CHAIN .. ")|r" end
     if r.classQuest then tags = tags .. " |cffa335ee(" .. L.TAG_CLASS .. ")|r" end
-    -- Lore Accurate: a star on the quests of your own story
-    local star = (r.lore and r.lore >= 3 and not r.classQuest) and "|cffe6cc80*|r " or ""
-    row.name:SetText(("%s|cff%s[%d]|r %s%s"):format(star, DifficultyHex(r.questLevel), r.questLevel, r.rec.name, tags))
+    if r.writ then
+        local text
+        text, writRight = ns.WritRowText(r)
+        row.name:SetText(text)
+    else
+        -- Lore Accurate: a star on the quests of your own story
+        local star = (r.lore and r.lore >= 3 and not r.classQuest) and "|cffe6cc80*|r " or ""
+        row.name:SetText(("%s|cff%s[%d]|r %s%s"):format(star, DifficultyHex(r.questLevel), r.questLevel, r.rec.name, tags))
+    end
 
     if r.zoneText then
         row.zone:SetText(r.zoneText)
@@ -470,14 +481,14 @@ local function RenderRow(row, entry, index, tab)
         if zoneCache[r.qid] == nil then zoneCache[r.qid] = ns.QuestZoneName(r.rec) or "" end
         row.zone:SetText(zoneCache[r.qid])
     end
-    row.right:SetText(RightText(r, tab))
+    row.right:SetText(writRight or RightText(r, tab))
     if tab == "MINE" and r.logIndex then
         row.abandon:Show()
         row.right:ClearAllPoints()
         row.right:SetPoint("RIGHT", -24, 0)
     end
 
-    local dungeon = ns.QuestDungeon and r.qid and r.qid > 0 and ns.QuestDungeon(r.qid, r.rec)
+    local dungeon = not r.writ and ns.QuestDungeon and r.qid and r.qid > 0 and ns.QuestDungeon(r.qid, r.rec)
     row.dungeonBtn.dungeon = dungeon
     if dungeon then
         if ns.SetDungeonTexture then ns.SetDungeonTexture(row.dungeonBtn.tex) else row.dungeonBtn.tex:SetTexture(ns.DUNGEON_ICON) end
@@ -748,6 +759,34 @@ local function BuildLeftPanel()
     mineHelp:SetWidth(LEFT_W - 8)
     mineHelp:SetJustifyV("TOP")
 
+    -- «Libranzas»: profesión, rango y si salen las hechas
+    local wr = CreateFrame("Frame", nil, left)
+    wr:SetPoint("TOPLEFT", 0, 0)
+    wr:SetSize(LEFT_W, H - 104)
+    UI.panels.WRITS = wr
+    local function WritFilter(x, width, labelKey, field, keys, prefix)
+        Label(wr, "GameFontNormalSmall", function() return L[labelKey] end):SetPoint("TOPLEFT", x + 2, 0)
+        local sel = Selector(wr, width, function()
+            local items = { { value = "ANY", text = L.WR_ANY } }
+            for _, k in ipairs(keys) do items[#items + 1] = { value = k, text = L[prefix .. k] } end
+            return items
+        end, function() return c().writs[field] end, function(v)
+            c().writs[field] = v
+            Refresh()
+        end)
+        sel:SetPoint("TOPLEFT", x, -14)
+    end
+    WritFilter(0, 126, "WR_PROF", "prof", ns.WRIT_PROFS, "WR_P_")
+    WritFilter(130, 130, "WR_TIER", "tier", ns.WRIT_TIERS, "WR_T_")
+    Check(wr, nil, function() return L.WR_SHOW_DONE end, function() return c().writs.showDone end, function(v)
+        c().writs.showDone = v
+        Refresh()
+    end):SetPoint("TOPLEFT", 0, -42)
+    local wrHelp = Label(wr, "GameFontHighlightSmall", function() return L.WR_HELP end)
+    wrHelp:SetPoint("TOPLEFT", 2, -74)
+    wrHelp:SetWidth(LEFT_W - 8)
+    wrHelp:SetJustifyV("TOP")
+
     -- Always visible (with Kaballaddon: small, in line at the top right)
     if UI.inlineOpts then return end
     local parent = UI
@@ -802,13 +841,14 @@ function ns.CreateUI()
         local specs = {
             { key = "SEARCH", label = function() return L.TAB_SEARCH end },
             { key = "MINE", label = function() return L.TAB_MINE end },
+            { key = "WRITS", label = function() return L.TAB_WRITS end },
         }
         local prevTab
         for _, sp in ipairs(specs) do
             local b = kit.TabButton(UI, 24)
             if prevTab then b:SetPoint("LEFT", prevTab, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 6, -33) end
             b:SetScript("OnClick", function()
-                if sp.key == "MINE" then ns.char.tab = "MINE" else ns.char.tab = ns.char.goal or "GEAR" end
+                if not IsSearchTab(sp.key) then ns.char.tab = sp.key else ns.char.tab = ns.char.goal or "GEAR" end
                 UI:SyncWidgets()
                 Refresh()
             end)
@@ -896,7 +936,7 @@ function ns.CreateUI()
 
         -- Tabs
         UI.tabs = {}
-        local tabKeys = { "GEAR", "REP", "RARE", "MINE" }
+        local tabKeys = { "GEAR", "REP", "RARE", "MINE", "WRITS" }
         -- each tab as wide as its text (it changes with the language), one after another
         local function LayoutTabs()
             local x = 12
@@ -937,7 +977,7 @@ function ns.CreateUI()
 
         -- Lore Accurate: quests that fit your race, faction and class (shared with Plan de Mazmorra)
         local lore = Check(UI, 100, function() return "|cffe6cc80" .. L.LORE .. "|r" end, ns.LoreOn, function(v) ns.SetLore(v) end)
-        lore:SetPoint("LEFT", UI.tabs.MINE, "RIGHT", 6, 0)
+        lore:SetPoint("LEFT", UI.tabs.WRITS, "RIGHT", 6, 0)
         lore:HookScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:AddLine(L.LORE, 1, 0.82, 0)
@@ -1011,13 +1051,13 @@ function ns.CreateUI()
         local tab = ns.char.tab
         if tab == "GEAR" or tab == "REP" or tab == "RARE" then ns.char.goal = tab end
         for key, panel in pairs(self.panels) do panel:SetShown(key == tab) end
-        self.filters:SetShown(tab ~= "MINE")
+        self.filters:SetShown(IsSearchTab(tab))
         for key, tb in pairs(self.tabs) do
             if key == tab then tb:LockHighlight() else tb:UnlockHighlight() end
         end
         if self.kbTabs then
-            local search = tab ~= "MINE"
-            self.kbTabs.Select(search and "SEARCH" or "MINE")
+            local search = IsSearchTab(tab)
+            self.kbTabs.Select(search and "SEARCH" or tab)
             -- «Equipo | Reputación | Raras», justo encima de lo que cambia al pulsarlos (debajo de los filtros)
             self.goalSeg:SetShown(search)
             self.goalSeg:Update()

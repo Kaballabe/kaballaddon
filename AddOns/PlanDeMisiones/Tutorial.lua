@@ -173,8 +173,8 @@ local PAGES = {
     { key = "rep",
       title = { "Reputación y recompensas raras", "Reputation and rare rewards" },
       text = {
-        "|cffffd100Reputación|r: elige una facción y salen las misiones que más reputación dan con ella, con tu nivel actual con esa facción.\n\n|cffffd100Recompensas raras|r: marca lo que buscas (bolsas, abalorios, mascotas, monturas, calidad rara o épica, recetas) y salen las misiones que lo dan. «Solo usable por mi clase» quita las armas y armaduras que no puedes llevar.",
-        "|cffffd100Reputation|r: pick a faction and you get the quests that give the most reputation with it, with your current standing.\n\n|cffffd100Rare rewards|r: tick what you're after (bags, trinkets, pets, mounts, rare or epic quality, recipes) and you get the quests that give it. «Only usable by my class» drops weapons and armor you can't wear.",
+        "|cffffd100Reputación|r: elige una facción y salen las misiones que más reputación dan con ella, con tu nivel actual con esa facción.\n\n|cffffd100Recompensas raras|r: marca lo que buscas (bolsas, abalorios, mascotas, monturas, calidad rara o épica, recetas) y salen las misiones que lo dan. «Solo usable por mi clase» quita las armas y armaduras que no puedes llevar.\n\n|cffffd100Libranzas|r (pestaña de arriba): las libranzas del artesano que te quedan por hacer, qué dan y dónde se entregan.",
+        "|cffffd100Reputation|r: pick a faction and you get the quests that give the most reputation with it, with your current standing.\n\n|cffffd100Rare rewards|r: tick what you're after (bags, trinkets, pets, mounts, rare or epic quality, recipes) and you get the quests that give it. «Only usable by my class» drops weapons and armor you can't wear.\n\n|cffffd100Writs|r (tab at the top): the Craftsman's Writs you still have to do, what they give and where to hand them in.",
       } },
     { key = "bags",
       title = { "Bolsas, flecha y Questie", "Bags, arrow and Questie" },

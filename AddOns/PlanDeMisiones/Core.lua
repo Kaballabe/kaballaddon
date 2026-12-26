@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 _G.PlanDeMisiones = ns
-ns.VERSION = "1.13.3"
+ns.VERSION = "1.14.0"
 
 local L = ns.L
 local D = ns.Data
@@ -34,6 +34,7 @@ local CHAR_DEFAULTS = {
     hideGray = true, onlyReady = false,
     slot = "ANY", armorType = "AUTO", onlyUpgrades = false,
     faction = 0, onlyUsable = true,
+    writs = { prof = "ANY", tier = "ANY", showDone = true },
     rare = { BAG = true, TRINKET = true, PET = true, MOUNT = true, QUALITY = true, RECIPE = false },
 }
 
@@ -1090,7 +1091,8 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         ApplyDefaults(PlanDeMisionesCharDB, CHAR_DEFAULTS)
         ns.char = PlanDeMisionesCharDB
         -- «Oficio en Zona» was a tab here while it was being tested; it lives in Plan de Oficios now
-        if ns.char.tab ~= "GEAR" and ns.char.tab ~= "REP" and ns.char.tab ~= "RARE" and ns.char.tab ~= "MINE" then ns.char.tab = "GEAR" end
+        if ns.char.tab ~= "GEAR" and ns.char.tab ~= "REP" and ns.char.tab ~= "RARE" and ns.char.tab ~= "MINE"
+            and ns.char.tab ~= "WRITS" then ns.char.tab = "GEAR" end
         ns.char.profOff = nil
         -- 1.0.0 had an "only my armor type" checkbox
         if ns.char.onlyMyArmor ~= nil then
@@ -1188,6 +1190,10 @@ SlashCmdList.PLANDEMISIONES = function(msg)
         if ns.UI and ns.UI.SyncWidgets then ns.UI:SyncWidgets() end
     elseif cmd == "tutorial" or cmd == "guia" or cmd == "guía" then
         if ns.ShowTutorial then ns.ShowTutorial() end
+    elseif cmd == "libranzas" or cmd == "writs" then
+        ns.char.tab = "WRITS"
+        local ui = ns.CreateUI()
+        if ui:IsShown() then ui:SyncWidgets(); ns.Refresh() else ui:Show() end
     elseif cmd == "minimapa" or cmd == "minimap" then
         ns.SetMinimapShown(PlanDeMisionesDB.minimap.hide and true or false)
     elseif cmd == "mazmorra" or cmd == "mazmorras" or cmd == "dungeon" or cmd == "dungeons" or cmd == "m" then

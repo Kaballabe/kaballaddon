@@ -82,6 +82,8 @@ K.RegisterModule({
                 tip = T("Las misiones que te convienen: equipo, reputación y recompensas raras.", "Quests that suit you: gear, reputation and rare rewards.") },
             { text = T("Mis misiones", "My quests"), func = function() OpenTab("MINE") end,
                 tip = T("Qué hacer con cada misión de tu registro: entregar, hacer, dejar para más tarde o abandonar.", "What to do with each quest in your log: turn in, do, leave for later or abandon.") },
+            { text = T("Libranzas del artesano", "Craftsman's Writs"), func = function() OpenTab("WRITS") end,
+                tip = T("Cuáles te quedan por hacer (solo se hacen una vez), qué piden, qué dan y dónde se entregan.", "Which ones you still have to do (each can be done only once), what they ask for, what they give and where to hand them in.") },
             { text = T("Tutorial de Plan de Misiones", "Quest Plan tutorial"), func = function() ns.ShowTutorial(1) end },
             { text = T("Puntos en las bolsas: ", "Bag dots: ") .. YesNo(PlanDeMisionesDB.bagDots), keepOpen = true,
                 func = function()
@@ -120,9 +122,19 @@ K.RegisterModule({
         return {
             { text = T("Misiones que te convienen", "Quests that suit you"), func = function() OpenTab(ns.char.tab or "GEAR") end },
             { text = T("Mis misiones", "My quests"), func = function() OpenTab("MINE") end },
+            { text = T("Libranzas del artesano", "Craftsman's Writs"), func = function() OpenTab("WRITS") end },
         }
     end,
     changelog = {
+        {
+            v = "1.14.0", d = "2026-12-26",
+            items = {
+                { "N", "Pestaña «Libranzas»: las 150 libranzas del artesano. Como cada una se hace una sola vez, ves cuáles has hecho ya y cuáles te quedan, qué pide cada una, cuánta reputación y dinero da y a quién se entrega. Clic, y la flecha te lleva. Se filtra por profesión y rango, y también se abre con /pdm libranzas. Si está hecha o no lo dice el propio juego, así que no tienes que marcar nada.",
+                    "«Writs» tab: the 150 Craftsman's Writs. Since each can be done only once, you see which ones you have done and which are left, what each asks for, how much reputation and money it gives and who takes it. Click it and the arrow leads you there. Filter by profession and rank; /pdm writs opens it too. The game itself says whether it is done, so there is nothing to tick." },
+                { "N", "Al pasar el ratón por una libranza en las bolsas, el banco o la subasta te dice si aún te sirve o ya la hiciste, antes de que la compres.",
+                    "Hovering a writ in your bags, the bank or the Auction House tells you whether it is still of use to you or already done, before you buy it." },
+            },
+        },
         {
             v = "1.13.3", d = "2026-12-26",
             items = {

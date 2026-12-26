@@ -303,6 +303,7 @@ function ns.Refresh()
 
     -- «Mis misiones» va por su cuenta (MyQuests.lua)
     if ns.char.tab == "MINE" then return ns.RefreshMyQuests() end
+    if ns.char.tab == "WRITS" then return ns.RefreshWrits() end   -- (Writs.lua)
 
     ns.UI:SetStatus(L.SEARCHING)
     local ctx = ns.BuildContext({ level = ns.PlanLevel() })

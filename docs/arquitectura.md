@@ -74,3 +74,10 @@ No hay pruebas automáticas dentro del juego. `tools/simulador/` tiene un simula
 - `ns.NodeRate(mapa, nodo, línea, estimación)` = (recogidos + estimación × 0,5 h) / (horas medidas + 0,5 h). La estimación sin datos es para la zona entera (0,3 nodos/h por punto conocido, máximo 35) repartida por los puntos de cada nodo (`ns.RatePrior`).
 - El plan de recolección ordena las zonas por oro por hora (oro) o puntos por hora (subir) y lo enseña en la línea «Ritmo».
 - Prueba: `texlua tools/simulador/prueba_ritmo.lua`.
+
+## Libranzas del artesano (Plan de Misiones, `Writs.lua`)
+
+- Las 150 misiones «Craftsman's Writ» (ids 94004 y 94212-94360, seguidos por rango y profesión). Desde el 8-12-2026 cada una se hace una sola vez por personaje, y `IsQuestFlaggedCompleted` dice si está hecha: no se guarda nada.
+- Objeto pedido, cliente y coordenadas: de Questie. Reputación y bolsa por rango: en `REWARD` (Questie trae de base la reputación de antes del cambio). Si Blizzard los cambia, se tocan ahí.
+- Filtros por personaje en `PlanDeMisionesCharDB.writs` (`prof`, `tier`, `showDone`). `ns.WritItemLines(itemId)` pone en la ficha del papel si aún sirve.
+- Prueba: `texlua tools/simulador/prueba_libranzas.lua`.

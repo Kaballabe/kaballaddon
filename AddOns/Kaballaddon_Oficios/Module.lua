@@ -111,6 +111,21 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.13.0", d = "2026-12-26",
+            items = {
+                { "N", "Rutas propias: el botón nuevo del mapa grande (un mapa, en los iconos de la izquierda) abre las rutas de la zona. Pulsa «Crear ruta» y haz clic en los nodos o las huellas de desuello que quieras unir; con «Trazo libre» pones puntos donde quieras, para rodear una montaña. Ponle nombre y color, y edítala cuando quieras.",
+                    "Your own routes: the new button on the world map (a map, among the icons on the left) opens the zone's routes. Press «Create route» and click the nodes or skinning paw prints you want to join; with «Free draw» you put points anywhere, to go around a mountain. Give it a name and a colour, and edit it whenever you like." },
+                { "N", "Rutas de la hermandad: comparte una ruta tuya con un botón y les sale a todos con tu nombre, aunque no estéis conectados a la vez. Solo su autor puede cambiarla; los demás pueden copiarla y editar su copia.",
+                    "Guild routes: share one of your routes with a button and everyone sees it with your name, even if you are not online at the same time. Only its author can change it; others can copy it and edit their copy." },
+                { "N", "Cada ruta lleva el icono de su profesión (Minería, Herboristería, Desuello o Pesca; puede llevar varias). Sale solo según los nodos que unas y lo puedes cambiar. En la lista, enciende solo las profesiones que te interesen.",
+                    "Each route carries its profession's icon (Mining, Herbalism, Skinning or Fishing; it can have several). It is set from the nodes you join and you can change it. In the list, turn on only the professions you care about." },
+                { "N", "Di qué se encuentra en tu ruta: los nodos que unes se apuntan solos y, con el botón «Qué se encuentra», marcas a mano menas, hierbas o cueros. En la lista se ven sus iconos y, con el ratón encima, el detalle.",
+                    "Say what you find on your route: the nodes you join are noted by themselves and, with the «What's here» button, you mark ores, herbs or leather by hand. The list shows their icons and, on mouseover, the detail." },
+                { "N", "La ruta que cargas en cada zona (la automática, una tuya o una de la hermandad) se ve en el mapa y el minimapa, y la flecha del plan la sigue.",
+                    "The route you load in each zone (the automatic one, yours or a guild one) shows on the map and minimap, and the plan's arrow follows it." },
+            },
+        },
+        {
             v = "4.12.1", d = "2026-12-17",
             items = {
                 { "A", "Oficio en Zona: las zonas de tu nivel que son en parte de más nivel (Tanaris o Tierras del Interior con nivel 40) ya no desaparecen de la lista en modo Seguro: salen con su aviso. Y las zonas que ya te quedan muy bajas (las de inicio, o las capitales para pescar) bajan en la lista en vez de taparlas.",

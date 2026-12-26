@@ -122,6 +122,8 @@ local function MakeButton(parent, size, isMini)
     return b
 end
 
+ns.MakeRoundButton = MakeButton -- (el botón de rutas del mapa, Rutas.lua)
+
 local mapButton, miniButton
 
 local function PlaceMini()
@@ -184,6 +186,7 @@ local function PlaceMap()
     else
         mapButton:SetPoint("TOPRIGHT", sc, "TOPRIGHT", -12, -6)
     end
+    if ns.PlaceRouteButton then ns.PlaceRouteButton() end
 end
 
 function ns.UpdateFilterButtons()

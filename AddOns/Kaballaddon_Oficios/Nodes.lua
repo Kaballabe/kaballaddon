@@ -525,9 +525,8 @@ local function Prune(order)
 end
 ns.RoutePrune = Prune -- (para las pruebas)
 
-function ns.BuildRoute(map)
-    map = map or ns.PlayerZone()
-    if not map then ns.route = nil; return end
+-- La ruta automática de una zona, sin tocar la que se está siguiendo
+function ns.AutoRoute(map)
     local wanted = ns.WantedNodes and ns.WantedNodes() or {}
     local w, h = ns.MapYards(map)
     w, h = w or 1000, h or 667
@@ -544,9 +543,8 @@ function ns.BuildRoute(map)
         table.sort(pts, function(a, b) return a.weight > b.weight end)
         for i = #pts, MAX_ROUTE + 1, -1 do pts[i] = nil end
     end
-    local route = { map = map, order = {}, built = GetTime(), w = w, h = h, skipped = 0 }
-    ns.route = route
-    if #pts == 0 then ns.RequestMapRedraw(); return route end
+    local route = { map = map, order = {}, built = GetTime(), w = w, h = h, skipped = 0, closed = true }
+    if #pts == 0 then return route end
     -- empieza en el nodo más cercano a ti
     local x, y = ns.PlayerXY(map)
     local start = 1
@@ -565,8 +563,16 @@ function ns.BuildRoute(map)
     route.order = order
     route.skipped = removed
     route.length = TourLength(order)
-    ns.RequestMapRedraw()
     return route
+end
+
+-- La ruta que se sigue en tu zona: la que hayas cargado (Rutas.lua) o, si no, la automática
+function ns.BuildRoute(map)
+    map = map or ns.PlayerZone()
+    if not map then ns.route = nil; return end
+    ns.route = ns.CustomRoute and ns.CustomRoute(map) or ns.AutoRoute(map)
+    ns.RequestMapRedraw()
+    return ns.route
 end
 
 function ns.IsGathered(map, key)
@@ -578,11 +584,14 @@ end
 function ns.RouteEmptyShare()
     local r = ns.route
     if not r or #r.order < 4 then return 0 end
-    local done = 0
+    local done, total = 0, 0
     for _, p in ipairs(r.order) do
-        if ns.IsGathered(r.map, p.key) then done = done + 1 end
+        if p.n.k then -- los puntos de paso de una ruta dibujada no se recogen
+            total = total + 1
+            if ns.IsGathered(r.map, p.key) then done = done + 1 end
+        end
     end
-    return done / #r.order
+    return total >= 4 and done / total or 0
 end
 
 -- El siguiente nodo de la ruta desde donde estás
@@ -601,12 +610,16 @@ function ns.NextNode()
     for step = 0, n - 1 do
         local p = r.order[(nearest - 1 + step) % n + 1]
         local d = math.sqrt((p.px - px) ^ 2 + (p.py - py) ^ 2)
-        if not ns.IsGathered(r.map, p.key) and d > 12 then return p end
+        -- un punto de paso (sin nodo) cuenta como pasado bastante antes: no hay que ir a pisarlo
+        if not ns.IsGathered(r.map, p.key) and d > (p.n.k and 12 or 40) then return p end
     end
     return nil
 end
 
 function ns.NodePoint(p, map)
+    if not p.n.k then
+        return { map = map or (ns.route and ns.route.map), x = p.n.x / 100, y = p.n.y / 100, name = p.n.skin and ns.L("Zona de desuello") or ns.L("Punto de paso") }
+    end
     local info = ns.NodeInfo(p.n.k)
     return { map = map or (ns.route and ns.route.map), x = p.n.x / 100, y = p.n.y / 100,
         name = info and ns.ItemName(p.n.k, ns.Loc(info)) or ns.L("Nodo") }
@@ -880,6 +893,7 @@ local function SetupWorldMap()
         self.glows = Pool(self.overlay, "glow")
         self.texts = Pool(self.overlay, "text")
         self.drawn, self.hover = {}, {}
+        ns.mapOverlay, ns.mapDrawn = self.overlay, self.drawn -- (para dibujar rutas: Rutas.lua)
         self:PlaceOverlay()
         -- el cuadro al pasar el ratón: se mira la posición del ratón (los iconos no cogen el ratón)
         local acc = 0
@@ -927,6 +941,8 @@ local function SetupWorldMap()
         self:PlaceOverlay()
         local map = self:GetMap()
         local mapID = map:GetMapID()
+        ns.viewedMap = mapID
+        if ns.RoutesMapChanged then ns.Safe("rutas", ns.RoutesMapChanged, mapID) end
         local canvas = map:GetCanvas()
         local W, H = canvas:GetWidth(), canvas:GetHeight()
         local scale = (map.GetCanvasScale and map:GetCanvasScale()) or 1
@@ -941,6 +957,9 @@ local function SetupWorldMap()
             g:SetPoint("CENTER", self.overlay, "TOPLEFT", px, -py)
         end
         local view = ns.NodeView("map")
+        local draft = ns.RouteDraft and ns.RouteDraft(mapID)
+        -- dibujando una ruta hay que ver los nodos para poder unirlos
+        if draft and view == "none" then view = "found" end
         if view ~= "none" or (S and S.kind == "node") then
             for key, n in pairs(ns.db.nodes[mapID] or {}) do
                 local hit = ns.SearchMatchNode(n)
@@ -1014,20 +1033,39 @@ local function SetupWorldMap()
                 end
             end
         end
-        local r = ns.route
-        if ns.char.routeMap and r and r.map == mapID and #r.order >= 2 then
+        -- la ruta: la que se está dibujando, la de tu zona o la que hayas cargado para el mapa que miras
+        local r = draft or (ns.route and ns.route.map == mapID and ns.route) or (ns.ViewedRoute and ns.ViewedRoute(mapID))
+        if (draft or ns.char.routeMap) and r and #r.order >= 2 then
             local thick = 2.5 / math.max(scale, 0.05)
-            for i = 1, #r.order do
+            local cr, cg, cb = 1, 0.82, 0
+            if r.color then cr, cg, cb = ns.HexColor(r.color) end
+            for i = 1, r.closed and #r.order or #r.order - 1 do
                 local a, b = r.order[i], r.order[i % #r.order + 1]
                 local x0, y0, x1, y1 = ns.TrimSegment(a.n.x / 10000 * W, a.n.y / 10000 * H, b.n.x / 10000 * W, b.n.y / 10000 * H,
-                    size * 0.55, size * 0.55)
+                    a.n.k and size * 0.55 or 0, b.n.k and size * 0.55 or 0)
                 if x0 then
                     local line = self.lines:Get()
                     line:SetThickness(thick)
-                    line:SetColorTexture(1, 0.82, 0, 0.75)
+                    line:SetColorTexture(cr, cg, cb, r.color and 0.9 or 0.75)
                     line:SetStartPoint("TOPLEFT", self.overlay, x0, -y0)
                     line:SetEndPoint("TOPLEFT", self.overlay, x1, -y1)
                 end
+            end
+        end
+        if draft then
+            -- los puntos de la ruta que se está dibujando: un aro en cada uno (el primero, más grande)
+            local cr, cg, cb = ns.HexColor(draft.color)
+            for i, p in ipairs(draft.order) do
+                local tex = self.icons:Get()
+                ns.PlainIcon(tex)
+                tex:SetTexture(ns.MEDIA .. "ring_herb")
+                tex:SetVertexColor(cr, cg, cb)
+                tex:SetDesaturated(false)
+                tex:SetAlpha(1)
+                local s = size * (i == 1 and 2.2 or 1.5)
+                tex:SetSize(s, s)
+                tex:ClearAllPoints()
+                tex:SetPoint("CENTER", self.overlay, "TOPLEFT", p.n.x / 10000 * W, -p.n.y / 10000 * H)
             end
         end
     end
@@ -1171,20 +1209,23 @@ local function UpdateMinimap()
     local r = ns.route
     if ns.char.routeMini and r and r.map == map and #r.order >= 2 then
         local R = half - 4
-        for i = 1, #r.order do
+        local cr, cg, cb = 1, 0.82, 0
+        if r.color then cr, cg, cb = ns.HexColor(r.color) end
+        for i = 1, r.closed and #r.order or #r.order - 1 do
             local A, B = r.order[i], r.order[i % #r.order + 1]
             local x0, y0 = ToPixels(A.n)
             local x1, y1 = ToPixels(B.n)
             if x0 and x1 then
                 -- la línea no entra en el anillo: así el punto amarillo del juego se ve limpio
-                x0, y0, x1, y1 = ns.TrimSegment(x0, y0, x1, y1, (miniRadius[A.key] or 4) + 1, (miniRadius[B.key] or 4) + 1)
+                x0, y0, x1, y1 = ns.TrimSegment(x0, y0, x1, y1, A.n.k and (miniRadius[A.key] or 4) + 1 or 0,
+                    B.n.k and (miniRadius[B.key] or 4) + 1 or 0)
             end
             if x0 and x1 then
                 local cx0, cy0, cx1, cy1 = Clip(x0, y0, x1, y1, R)
                 if cx0 then
                     local line = miniLines:Get()
                     line:SetThickness(2)
-                    line:SetColorTexture(1, 0.82, 0, 0.7)
+                    line:SetColorTexture(cr, cg, cb, r.color and 0.85 or 0.7)
                     line:SetStartPoint("CENTER", Minimap, cx0, cy0)
                     line:SetEndPoint("CENTER", Minimap, cx1, cy1)
                 end
@@ -1238,7 +1279,7 @@ ns.trackingHook = "no"
 
 -- hierbas y menas se ven si no se han apagado (nil = sí)
 local DEFAULT_ON = { showHerbNodes = true, showMineNodes = true, showClassic = true, showSkin = true, mapSearch = true,
-    miniRing = true, filterButtons = true, skillChance = true }
+    miniRing = true, filterButtons = true, routeButton = true, skillChance = true }
 function ns.SettingOn(key)
     local v = ns.char[key]
     if v == nil then return DEFAULT_ON[key] or false end
@@ -1310,6 +1351,7 @@ function ns.InitNodes()
     ns.Safe("minimapa", SetupMinimap)
     ns.Safe("rastreo", SetupTrackingMenu)
     if ns.InitSearch then ns.InitSearch() end
+    if ns.InitRoutes then ns.Safe("rutas", ns.InitRoutes) end
     if ns.InitFilter then ns.Safe("filtro", ns.InitFilter) end
     if GameTooltip and GameTooltip.HookScript then
         GameTooltip:HookScript("OnShow", function(tt) ns.Safe("descripción", LearnFromTooltip, tt) end)

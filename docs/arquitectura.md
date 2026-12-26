@@ -58,6 +58,15 @@ Cada encargo es un evento de hermandad con inscripción: el primero que se apunt
 
 No hay pruebas automáticas dentro del juego. `tools/simulador/` tiene un simulador muy simple de la API del juego (`wow.lua`) y una prueba (`prueba.lua`) que carga todos los módulos y comprueba roles, Lore Accurate, ventanas, idioma, pesca y Encargos: `texlua tools/simulador/prueba.lua` (o `lua5.1`). No dibuja nada ni sustituye a probar en el juego. `tools/comprobar.py` comprueba sintaxis (Lua 5.1), archivos de los .toc, versiones y novedades, el LEEME y el formato del instalador. Lo demás se prueba en el juego con el zip de prueba de cada PR; `/kb informe` y `/oficios informe` dan el estado y los errores apuntados.
 
+## Rutas dibujadas y de la hermandad (Plan de Oficios, `Rutas.lua`)
+
+- Botón en la columna de iconos de la izquierda del mapa grande (debajo del último que haya): lista de la zona que miras (automática, tuyas, de la hermandad). Al dibujar, la lista se cierra y sale una barra por debajo del mapa, para no taparlo. Dos herramientas: «Unir nodos» (los clics solo se recogen encima de un nodo o un punto, así el mapa se arrastra) y «Trazo libre» (se recogen todos). Es parte del mapa, como el buscador, y no se registra como ventana: así no se cierra a medio dibujar.
+- Las tuyas van en `KbOficiosDB.routes.mine[id]` (cuenta) y las de la hermandad en `KbOficiosDB.routes.guild[hermandad-reino][id]`. La cargada en cada zona, en `KbOficiosChar.routePick[mapa]` (nada = automática).
+- Profesión de la ruta: `kinds`, letras `m` Minería, `h` Herboristería, `s` Desuello, `f` Pesca (penúltimo campo de `RT`); `nil` = según sus nodos y lo marcado (`ns.RouteKinds`). Lo que se encuentra: los nodos que une más `items`, marcado a mano (último campo de `RT`; `ns.RouteItems`). El filtro de la lista es por personaje: `KbOficiosChar.routeHide` (letras apagadas). Apartados plegados de la ventana: `KbOficiosChar.routeFold` (`opts`, `mine`, `guild`).
+- `ns.BuildRoute` sigue la cargada (`ns.CustomRoute`) o la automática (`ns.AutoRoute`). Los puntos sin `k` son puntos de paso: no cuentan como nodos.
+- Red: `Kaballaddon.Comm`, módulo `oficios`: `RI` (lista `id:rev` al entrar), `RT` (una ruta), `RX` (se dejó de compartir), `RQ` (ids que faltan). Cualquiera reenvía las que tiene, tras una espera al azar y solo si nadie se ha adelantado; así llegan sin su autor conectado. Gana la `rev` más alta y solo del mismo autor. El autor va dentro del mensaje: se confía en la hermandad, igual que con los nodos.
+- Prueba: `texlua tools/simulador/prueba_rutas.lua`.
+
 ## Ritmo de recogida (Plan de Oficios, `Rates.lua`)
 
 - Al recoger un nodo (`Nodes.lua` → `ns.RateGather`) empieza o sigue una «sesión» de esa profesión en esa zona. Cada 20 s se suman los minutos mientras sigas en la zona, no estés en grifo ni muerto y no lleves 15 min sin recoger (40 si el plan te tiene en esa zona: con plantas escasas, el rato buscando también cuenta).

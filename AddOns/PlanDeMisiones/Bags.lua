@@ -180,7 +180,10 @@ local function AddTooltipLines(tooltip, itemId, show)
     local isQuestItem = info.classID == QUEST_ITEM_CLASS
     local lines = {}
 
-    if startsQuest and not ns.IsCompleted(startsQuest) and not ns.IsOnQuest(startsQuest) then
+    local writLines = ns.WritItemLines(itemId)   -- libranzas: si aún te sirve, qué da y dónde se entrega
+    if writLines then
+        lines, quests, isQuestItem = writLines, nil, false
+    elseif startsQuest and not ns.IsCompleted(startsQuest) and not ns.IsOnQuest(startsQuest) then
         local rec = ns.Quest(startsQuest)
         lines[#lines + 1] = { L.TT_STARTS:format(rec and rec.name or ("#" .. startsQuest)), 1, 0.85, 0.1 }
     end

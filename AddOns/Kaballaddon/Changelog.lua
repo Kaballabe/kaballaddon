@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.16.0", d = "2026-12-26",
+        items = {
+            { "N", "Viene con Plan de Oficios 4.13.0: dibuja tus propias rutas en el mapa y compártelas con la hermandad. Con el botón nuevo a la izquierda del mapa eliges la ruta automática, una tuya o una de la hermandad (y ves de quién es). Se guardan por zona, con su nombre, su color, su profesión y lo que se encuentra en ellas.",
+                "Comes with Profession Plan 4.13.0: draw your own routes on the map and share them with the guild. With the new button on the left of the map you choose the automatic route, one of yours or one from the guild (and see whose it is). They are saved per zone, with their name, colour, profession and what you find on them." },
+        },
+    },
+    {
         v = "1.15.1", d = "2026-12-26",
         items = {
             { "A", "Viene con Plan de Oficios 4.12.1: usar objetos de las bolsas (por ejemplo, aprender una receta) ya no debería dar el aviso «Kaballaddon_Oficios has been blocked»; Tanaris y otras zonas en parte de más nivel vuelven a salir en «Oficio en Zona», y el libro de Artesano de Pesca, Cocina y Primeros auxilios no se pone verde hasta que tienes 225.",

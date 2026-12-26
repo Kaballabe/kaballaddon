@@ -124,6 +124,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.13.3", d = "2026-12-26",
+            items = {
+                { "A", "Abrir el mapa desde Plan de Misiones o Plan de Mazmorra ya no debería hacer que el juego bloquee después el uso de objetos de las bolsas («PlanDeMisiones has been blocked»).",
+                    "Opening the map from Quest Plan or Dungeon Plan should no longer make the game block using items from your bags afterwards («PlanDeMisiones has been blocked»)." },
+            },
+        },
+        {
             v = "1.13.2", d = "2026-12-15",
             items = {
                 { "M", "En la lista de AddOns del juego sale dentro de Kaballaddon, junto a los demás módulos, en vez de suelto.",

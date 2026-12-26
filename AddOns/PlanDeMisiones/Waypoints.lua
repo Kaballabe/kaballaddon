@@ -128,8 +128,14 @@ local function PinPoint(map, x, y)
 end
 
 -- Abre el mapa del mundo donde está la chincheta (fuera de combate; si ya está abierto, solo cambia de mapa)
+-- Se le pide al juego con C_Map.OpenWorldMap, que lo abre él mismo: llamar a OpenWorldMap() o a
+-- WorldMapFrame:SetMapID() desde el addon podía acabar bloqueando el uso de objetos de las bolsas.
 local function ShowMap(map)
-    if InCombatLockdown and InCombatLockdown() then return end
+    if not map or (InCombatLockdown and InCombatLockdown()) then return end
+    if C_Map and C_Map.OpenWorldMap then
+        pcall(C_Map.OpenWorldMap, map)
+        return
+    end
     local f = rawget(_G, "WorldMapFrame")
     if not f then return end
     if f:IsShown() then

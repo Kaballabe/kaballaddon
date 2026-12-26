@@ -41,7 +41,7 @@ end
 _G.CreateFrame = function(kind, name, parent, template) return newFrame(kind, name, parent, template) end
 
 function Frame:CreateTexture(name, layer, tmpl, sub)
-    local t = setmetatable({ _kind = "Texture", _layer = layer or "ARTWORK", _shown = true, _points = {}, _scripts = {}, _events = {} }, Frame)
+    local t = setmetatable({ _kind = "Texture", _parent = self, _layer = layer or "ARTWORK", _shown = true, _points = {}, _scripts = {}, _events = {} }, Frame)
     table.insert(self._regions, t)
     return t
 end

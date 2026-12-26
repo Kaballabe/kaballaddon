@@ -1856,6 +1856,8 @@ local function BuildOptionsTab(t)
     Box("Buscador en el mapa", function() return ns.SettingOn("mapSearch") end, function() ns.ToggleMapSearch() end)
     Box("Botones de filtro en el mapa", function() return ns.SettingOn("filterButtons") end,
         function() ns.ToggleSetting("filterButtons"); ns.UpdateFilterButtons() end)
+    Box("Botón de rutas en el mapa", function() return ns.SettingOn("routeButton") end,
+        function() ns.ToggleSetting("routeButton"); ns.UpdateFilterButtons() end)
     Buttons({
         { "Rehacer la ruta", function() ns.BuildRoute(); ns.Print(ns.L("ruta rehecha.")) end },
         { "Hierbas y menas, una a una", function(self) ns.FilterQuickMenu(self) end },

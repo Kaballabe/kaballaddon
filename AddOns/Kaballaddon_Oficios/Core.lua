@@ -10,7 +10,7 @@ do
     ns.oldRunning = ok and isLoaded and not rawget(_G, "PlanDeOficios_Migracion") and rawget(_G, "SLASH_PLANDEOFICIOS1") ~= nil
 end
 
-ns.VERSION = "4.12.1"
+ns.VERSION = "4.13.0"
 ns.G = 10000 -- cobre por moneda de oro
 ns.DAY = 86400
 
@@ -159,6 +159,9 @@ function ns.InitDB()
     db.peers = db.peers or {}
     db.guildCrafts = db.guildCrafts or {} -- [quien] = { t, profs = { [línea] = { rank, stamp, items } } }
     db.netStats = db.netStats or {}
+    db.routes = db.routes or {}     -- rutas dibujadas: mine[id] y guild[hermandad][id] (Rutas.lua)
+    db.routes.mine = db.routes.mine or {}
+    db.routes.guild = db.routes.guild or {}
     db.nodeSkill = db.nodeSkill or {} -- habilidad aprendida de nodos nuevos de Forever
     if db.share == nil then db.share = true end
     if db.layerHost == nil then db.layerHost = true end
@@ -174,6 +177,7 @@ function ns.InitDB()
     if c.routeMap == nil then c.routeMap = true end
     if c.routeMini == nil then c.routeMini = true end
     c.layerSwaps = c.layerSwaps or {}
+    c.routePick = c.routePick or {} -- [mapa] = id de la ruta cargada (nada = la automática)
     c.alt = c.alt or {}             -- recomendación alternativa elegida con la rueda, por profesión
     ns.db, ns.char = db, c
     -- con Kaballaddon, su idioma; sin él, el que se eligiera con /oficios idioma

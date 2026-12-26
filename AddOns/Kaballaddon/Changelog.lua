@@ -4,6 +4,15 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.15.1", d = "2026-12-26",
+        items = {
+            { "A", "Viene con Plan de Oficios 4.12.1: usar objetos de las bolsas (por ejemplo, aprender una receta) ya no debería dar el aviso «Kaballaddon_Oficios has been blocked»; Tanaris y otras zonas en parte de más nivel vuelven a salir en «Oficio en Zona», y el libro de Artesano de Pesca, Cocina y Primeros auxilios no se pone verde hasta que tienes 225.",
+                "Comes with Profession Plan 4.12.1: using items from your bags (for example, learning a recipe) should no longer show «Kaballaddon_Oficios has been blocked»; Tanaris and other partly higher-level zones are back in «Profession in Zone», and the book for Artisan Fishing, Cooking and First Aid doesn't turn green until you have 225." },
+            { "A", "Viene con Plan de Misiones 1.13.3: el mismo arreglo al abrir el mapa desde Plan de Misiones o Plan de Mazmorra.",
+                "Comes with Quest Plan 1.13.3: the same fix when opening the map from Quest Plan or Dungeon Plan." },
+        },
+    },
+    {
         v = "1.15.0", d = "2026-12-16",
         items = {
             { "N", "Viene con Plan de Oficios 4.12.0: varias zonas para recoger, despellejar y pescar, por si en la mejor hay mucha gente. Pasa el ratón por la línea de la profesión para ver «Otras zonas» (con su nivel y lo que dan por hora) y gira la rueda encima (o Ctrl+clic) para ir a otra; la flecha y el plan la siguen. En el diario, botón «Otra zona». Tu elección dura 3 horas.",

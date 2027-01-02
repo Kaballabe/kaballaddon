@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.18.1", d = "2027-01-02",
+        items = {
+            { "A", "Viene con Plan de Oficios 4.14.1: vuelve a verse en Plan de Equipo quién de la hermandad te puede fabricar una pieza. Actualiza para volver a verlo; los nombres irán saliendo según se conecten los compañeros.",
+                "Comes with Profession Plan 4.14.1: Gear Plan shows again who in the guild can craft a piece for you. Update to see it again; names will appear as guildmates come online." },
+        },
+    },
+    {
         v = "1.18.0", d = "2027-01-02",
         items = {
             { "N", "Viene con Plan de Oficios 4.14.0: las subastas neutrales (Gadgetzan, Bahía del Botín y Vista Eterna) van aparte de la de tu bando, y «¿Vendo o espero?» es nueva, con una pestaña por subasta, sus opciones y, si quieres, un botón en el minimapa. Al pasar el ratón por un objeto ves su precio de subasta, de cuál es y de cuándo. Si tienes Auctionator, su línea de precio se apaga una vez; se enciende en las Opciones de la ventana.",

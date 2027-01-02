@@ -2649,14 +2649,14 @@ local function BuildVentas()
         optY = optY + 22
     end
     local function OptCheck(get, set, name, tip)
-        local cb = Check(opts, name, get, function(on) set(on); ns.RefreshVentas() end)
+        local cb = Check(opts, name, get, function(on) set(on); ns.RefreshVentas(); ns.RefreshProfit() end)
         cb:SetPoint("TOPLEFT", 12, -optY)
         optY = optY + 26
         -- la ficha sale también al pasar por el nombre, que además se puede pulsar
         local hit = CreateFrame("Button", nil, opts)
         hit:SetPoint("TOPLEFT", cb.label, "TOPLEFT", 0, 4)
         hit:SetPoint("BOTTOMRIGHT", cb.label, "BOTTOMRIGHT", 0, -4)
-        hit:SetScript("OnClick", function() set(not get()); ns.RefreshVentas() end)
+        hit:SetScript("OnClick", function() set(not get()); ns.RefreshVentas(); ns.RefreshProfit() end)
         cb.hit = hit
         for _, f in ipairs({ cb, hit }) do
             f:SetScript("OnEnter", function(self) tip(self) end)
@@ -2675,16 +2675,16 @@ local function BuildVentas()
         end
     end
     local function Db(key) return function() return ns.db[key] end, function(on) ns.db[key] = on end end
-    local function Ours(neutral) return function(owner) AHTip(owner, neutral, ns.L("Márcala para ver este precio al pasar el ratón por un objeto.")) end end
-    OptHead("Precios al pasar el ratón por un objeto")
+    local function Ours(neutral) return function(owner) AHTip(owner, neutral, ns.L("Márcala para ver este precio al pasar el ratón por un objeto y lo que ganas con cada receta en la ventana de profesiones.")) end end
+    OptHead("Precios en objetos y recetas")
     local get, set = Db("tipFaction")
     ventas.tipFaction = OptCheck(get, set, ns.FactionAHName, Ours(false))
     get, set = Db("tipNeutral")
     ventas.tipNeutral = OptCheck(get, set, function() return ns.L("Sub. neutral") end, Ours(true))
     if ns.AuctionatorTip() ~= nil then
         ventas.tipAuctionator = OptCheck(ns.AuctionatorTip, ns.SetAuctionatorTip, function() return "Auctionator" end,
-            TextTip("Auctionator", "Enseña la línea de precio que pone Auctionator al pasar el ratón.",
-                "No dice de qué subasta es: puede ser la de tu bando o la neutral. Es la misma opción que en los ajustes de Auctionator."))
+            TextTip("Auctionator", "Enseña los precios de Auctionator al pasar el ratón y su coste y beneficio en las recetas.",
+                "No dice de qué subasta son: puede ser la de tu bando o la neutral. Son las mismas opciones que en los ajustes de Auctionator."))
     end
     optY = optY + 8
     OptHead("Lista")

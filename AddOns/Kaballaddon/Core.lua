@@ -6,7 +6,7 @@
 local ADDON, K = ...
 
 Kaballaddon = K
-K.VERSION = "1.17.0"
+K.VERSION = "1.18.0"
 K.DAY = 86400
 K.modules = {}   -- [clave] = info
 K.order = {}     -- claves en orden de registro (el núcleo primero)

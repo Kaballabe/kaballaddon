@@ -75,14 +75,19 @@ ok(s and s > 10 and not measured, "tiempo calculado por la distancia: " .. tostr
 -- página del módulo
 local st = K.Module("vuelo").status()
 ok(st[1]:find("3") and st[1]:find("1"), "la página dice conocidos y por descubrir: " .. st[1])
-ok(#K.Module("vuelo").actions() == 5, "5 botones en la página")
+-- los botones se buscan por su texto: así, añadir otro no rompe la prueba
+local function Button(pat)
+    for _, a in ipairs(K.Module("vuelo").actions()) do if a.text:find(pat, 1, true) then return a end end
+    return { text = "(no está: " .. pat .. ")", func = function() end }
+end
+ok(#K.Module("vuelo").actions() == 6, "6 botones en la página")
 ok(V.db.opts.unknown == false, "de serie, sin puntos en el mapa")
 ok(K.Module("vuelo").actions()[1].text == "Puntos en el mapa: no", "botones con texto corto: " .. K.Module("vuelo").actions()[1].text)
 ok(V.db.opts.minimap == false and not (_G.KbVueloMinimapButton and KbVueloMinimapButton:IsShown()), "de serie, sin botón en el minimapa")
-ok(K.Module("vuelo").actions()[5].text:find("no"), "su botón dice «no»: " .. K.Module("vuelo").actions()[5].text)
-K.Module("vuelo").actions()[5].func()
+ok(Button("inimapa").text:find(": no", 1, true), "su botón dice «no»: " .. Button("inimapa").text)
+Button("inimapa").func()
 ok(_G.KbVueloMinimapButton and KbVueloMinimapButton:IsShown(), "el botón del minimapa se puede poner")
-K.Module("vuelo").actions()[5].func()
+Button("inimapa").func()
 ok(not KbVueloMinimapButton:IsShown(), "y quitar")
 ok(V.Clock(75 * 60) == "75:00", "más de una hora se cuenta en minutos: " .. V.Clock(75 * 60))
 -- mover la cuenta atrás: al soltarla se queda fijada y se esconde

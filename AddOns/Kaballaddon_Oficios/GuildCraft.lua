@@ -124,7 +124,11 @@ Net.handlers.RL = function(sender, stamp36, body)
     index = nil
 end
 
+-- «R» lo usan dos mensajes: las recetas (sello, línea, habilidad, ids) y el ritmo por hora de Rates.lua
+-- (id, «mapa:línea:minutos:...»). Ya los mandan así las versiones repartidas, así que no se cambia el envío:
+-- se distinguen por los dos puntos, que una línea de profesión en base 36 nunca lleva.
 Net.handlers.R = function(sender, stamp36, line36, rank36, body)
+    if line36 and line36:find(":", 1, true) then return ns.RateReceive(sender, stamp36, line36) end
     if Net.channel ~= "GUILD" then return end
     local line, stamp = ns.N36(line36 or ""), ns.N36(stamp36 or "")
     if not (line and stamp) then return end

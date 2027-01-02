@@ -114,6 +114,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.15.1", d = "2027-01-02",
+            items = {
+                { "A", "«¿Vendo o espero?»: el escaneo ya no se queda clavado en el 99% cuando aún falta media subasta (pasaba después de escanear una subasta neutral). Si hay más objetos de los esperados, dice cuántos lleva leídos.",
+                    "«Sell or wait?»: the scan no longer sits at 99% with half the auction house still to go (it happened after scanning a neutral auction house). If there is more than expected, it says how many it has read." },
+            },
+        },
+        {
             v = "4.15.0", d = "2027-01-02",
             items = {
                 { "N", "En la ventana de profesiones, debajo de cada receta: lo que cuestan los materiales y lo que ganas vendiéndola, con los precios de «¿Vendo o espero?» y de cuándo son. Pasa el ratón por encima para ver la cuenta entera.",

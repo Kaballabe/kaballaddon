@@ -2793,6 +2793,11 @@ local function BuildVentas()
     Restore(ventas, "ventas", { "CENTER", UIParent, "CENTER", 280, 0 })
 end
 
+-- Texto de los botones mientras se escanea; sin %, si ya no se sabe cuánto falta
+local function ScanLabel(pct, approx)
+    return pct and (ns.L("Escaneando %s%d%%")):format(approx and "~" or "", pct) or ns.L("Escaneando...")
+end
+
 function ns.RefreshVentas()
     if not (ventas and ventas:IsShown()) then return end
     local neutral = ventas.view == "neutral"
@@ -2893,11 +2898,14 @@ function ns.RefreshVentas()
     ventas.sub:SetText(last and ((ns.L("último escaneo completo %s")):format(ns.Ago(last)) .. (who and (" (" .. tostring(who) .. ")") or ""))
         or ns.L("aún sin escaneo completo"))
     -- el botón de escanear, gris si la subasta no está abierta o ya se está escaneando
-    local pct, approx = ns.ScanProgress and ns.ScanProgress()
+    local pct, approx, rows = ns.ScanProgress()
     local open = ns.AHOpen() and not ventas.ahClosed
-    if pct then
-        if neutral == ns.AtNeutralAH() then ventas.sub:SetText((ns.L("|cffffd100escaneando %s%d%%|r · no cierres la subasta")):format(approx and "~" or "", pct)) end
-        ventas.scan:SetText((ns.L("Escaneando %s%d%%")):format(approx and "~" or "", pct))
+    if rows then
+        if neutral == ns.AtNeutralAH() then
+            ventas.sub:SetText(pct and (ns.L("|cffffd100escaneando %s%d%%|r · no cierres la subasta")):format(approx and "~" or "", pct)
+                or (ns.L("|cffffd100escaneando: %d leídos|r · no cierres la subasta")):format(rows))
+        end
+        ventas.scan:SetText(ScanLabel(pct, approx))
         ventas.scan:Disable()
     else
         ventas.scan:SetText(ns.L("Escanear subasta"))
@@ -2953,10 +2961,10 @@ end
 
 -- Mientras se escanea: el % en el botón de la subasta y en ¿Vendo o espero?
 function ns.OnScanProgress()
-    local pct, approx = ns.ScanProgress()
+    local pct, approx, rows = ns.ScanProgress()
     if scanButton then
-        if pct then
-            scanButton:SetText(AH_LABEL .. (ns.L("Escaneando %s%d%%")):format(approx and "~" or "", pct))
+        if rows then
+            scanButton:SetText(AH_LABEL .. ScanLabel(pct, approx))
         else
             scanButton:SetText(AH_LABEL .. ns.L("¿Vendo o espero?"))
         end

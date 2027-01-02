@@ -38,6 +38,26 @@ local function LoadSeed(m)
 end
 
 local seedChecked = false
+-- Las subastas de los goblins (Bahía del Botín, Gadgetzan, Vista Eterna) son otra subasta, con otros
+-- objetos y otros precios: van en su propia tabla y no se mezclan con las de tu bando ni se comparten.
+local NEUTRAL_MAPS = { [1434] = true, [1446] = true, [1452] = true }
+local atNeutral = false -- ¿la subasta que tienes abierta es de las neutrales?
+function ns.AtNeutralAH() return atNeutral end
+
+-- La de la subasta que tienes delante: la neutral si estás en una; si no, la de tu bando
+function ns.HereMarket()
+    return atNeutral and ns.NeutralMarket() or ns.Market()
+end
+
+function ns.NeutralMarket()
+    local m = ns.db.market.Neutral
+    if not m then
+        m = { cur = {}, days = {}, scans = {}, newest = 0 }
+        ns.db.market.Neutral = m
+    end
+    return m
+end
+
 function ns.Market()
     local f = ns.Faction()
     local m = ns.db.market[f]
@@ -54,10 +74,11 @@ end
 
 -- Apunta un precio visto. t = hora del escaneo, src = quién lo vio.
 -- one = un solo objeto (lo que miras en la subasta): no cuenta como escaneo nuevo para «precios de…»
+-- m = en qué subasta (si no se dice, la de tu bando)
 -- Devuelve true si este precio pasa a ser el actual (era más nuevo que el que tenías).
-function ns.Observe(id, price, t, src, one)
+function ns.Observe(id, price, t, src, one, m)
     if not (id and price and price > 0 and t) then return end
-    local m = ns.Market()
+    m = m or ns.Market()
     local cur = m.cur[id]
     local live = src == "yo" or src == "Auctionator" or (type(src) == "string" and src:sub(1, 4) == "red:")
     -- lo que ve un jugador siempre gana al precio de partida
@@ -72,8 +93,8 @@ function ns.Observe(id, price, t, src, one)
     return newer
 end
 
-function ns.TrimPrices()
-    local m = ns.Market()
+function ns.TrimPrices(m)
+    m = m or ns.Market()
     local oldest = math.floor(time() / DAY) - KEEP_DAYS
     for id, hist in pairs(m.days) do
         local any = false
@@ -157,6 +178,8 @@ function ns.CheckAuctionator(force)
     local m = ns.Market()
     if not scan or (scan == m.lastAuctionator and not force) then return end
     m.lastAuctionator = scan
+    -- Auctionator no dice de qué subasta es cada precio: lo que escanea en una neutral no se guarda
+    if atNeutral then return end
     local n = ReadAuctionator(scan)
     if n > 0 then
         table.insert(m.scans, { t = scan, n = n, who = "Auctionator" })
@@ -194,7 +217,7 @@ end
 
 function ns.ScanProgress()
     if not scan.active then return nil end
-    local m = ns.Market()
+    local m = ns.HereMarket()
     local rows = scan.rows or 0
     local pct, approx
     if m.lastRows and m.lastRows > 0 then
@@ -219,10 +242,11 @@ local function FinishScan(reason)
     if not ok or type(results) ~= "table" then results = {} end
     -- ¿Se ha quedado a medias? (has ido a Vender, has cerrado la subasta o se ha acabado el tiempo)
     -- Si se para por tiempo pero ya tiene casi todas las filas de un escaneo completo, cuenta como completo.
-    local lastRows = ns.Market().lastRows
+    local m = ns.HereMarket()
+    local lastRows = m.lastRows
     local partial = reason ~= "completo" and not (lastRows and #results >= lastRows * 0.9)
     -- cuántas filas trae un escaneo completo: sirve para el % del siguiente
-    if #results >= 50 and not partial then ns.Market().lastRows = #results end
+    if #results >= 50 and not partial then m.lastRows = #results end
     local best = {}
     for _, r in ipairs(results) do
         local id = r.itemKey and r.itemKey.itemID
@@ -233,7 +257,7 @@ local function FinishScan(reason)
     end
     local n, now = 0, time()
     for id, p in pairs(best) do
-        ns.Observe(id, p, now, "yo")
+        ns.Observe(id, p, now, "yo", nil, m)
         n = n + 1
     end
     if n < 50 and reason == "cerrada" then
@@ -246,11 +270,12 @@ local function FinishScan(reason)
         ns.Print((ns.L("el escaneo no ha leído casi nada (%d objetos). Prueba otra vez en unos segundos.")):format(n))
         ns.Log("escaneo", "pocos resultados: " .. n .. " (" .. tostring(reason) .. ")")
     else
-        local m = ns.Market()
         table.insert(m.scans, { t = now, n = n, who = "yo", partial = partial or nil })
-        ns.TrimPrices()
+        ns.TrimPrices(m)
         if partial then
             ns.Print(ns.L("Escaneo parcial"))
+        elseif atNeutral then
+            ns.Print((ns.L("escaneo de la subasta neutral terminado: %d objetos con precio. Va aparte de la de tu bando y no se comparte.")):format(n))
         else
             ns.Print((ns.L("escaneo terminado: %d objetos con precio. Se comparte solo con tus amigos y tu hermandad.")):format(n))
         end
@@ -348,9 +373,10 @@ ns.On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", OnBrowse)
 local repaint = false
 local function SeenNow(id, price)
     if not (id and price and price > 0) or ns.IsSecret(price) then return end
-    local cur = ns.Market().cur[id]
+    local m = ns.HereMarket()
+    local cur = m.cur[id]
     if cur and cur.p == price and cur.s == "yo" and time() - cur.t < 60 then return end
-    ns.Observe(id, price, time(), "yo", true)
+    ns.Observe(id, price, time(), "yo", true, m)
     if repaint then return end
     repaint = true
     ns.After(0.3, function()
@@ -390,6 +416,7 @@ local function PollAuctionator()
     ns.After(5, PollAuctionator)
 end
 ns.On("AUCTION_HOUSE_SHOW", function()
+    atNeutral = NEUTRAL_MAPS[ns.PlayerMap() or 0] or false
     local x, y, map = ns.PlayerXY()
     if x then
         ns.db.places.ah = ns.db.places.ah or {}
@@ -401,12 +428,13 @@ end)
 ns.On("AUCTION_HOUSE_CLOSED", function()
     if scan.active then FinishScan("cerrada") end
     ns.CheckAuctionator()
+    atNeutral = false
     if ns.OnAuctionClosed then ns.OnAuctionClosed() end
 end)
 
 -- Después de cualquier escaneo: avisa a los compañeros y repinta
 function ns.AfterScan()
-    if ns.Net and ns.Net.Announce then ns.Net.Announce(true) end
+    if not atNeutral and ns.Net and ns.Net.Announce then ns.Net.Announce(true) end
     if ns.RefreshVentas then ns.RefreshVentas() end
     ns.RequestRefresh(0.2)
 end
@@ -435,10 +463,12 @@ end
 -- Consultas
 ---------------------------------------------------------------------------
 -- Precio de subasta más reciente: precio, hora, de dónde
-function ns.Price(id)
+-- (m = en qué subasta; si no se dice, la de tu bando)
+function ns.Price(id, m)
     if not id then return nil end
-    local cur = ns.Market().cur[id]
+    local cur = (m or ns.Market()).cur[id]
     if cur then return cur.p, cur.t, cur.s end
+    if m and m == ns.db.market.Neutral then return nil end
     local p = AuctionatorPrice(id)
     if p then return p, nil, "Auctionator" end
     return nil
@@ -458,8 +488,8 @@ function ns.BuyCost(id)
 end
 
 -- Lo que te dan por venderlo: en subasta (menos el 5%) o al vendedor, lo que sea más
-function ns.SellValue(id)
-    local ah = ns.Price(id)
+function ns.SellValue(id, m)
+    local ah = ns.Price(id, m)
     local vendor = ns.VendorSell(id) or 0
     local net = ah and math.floor(ah * 0.95) or 0
     if net >= vendor and net > 0 then return net, "subasta" end
@@ -478,9 +508,9 @@ end
 -- ¿Vendo o espero?
 -- Con un precio de hace más de 3 días el consejo sigue saliendo, comparado con la semana anterior a
 -- ese precio, pero marcado como viejo (r.old) con la fecha y de quién es: hay que confirmarlo.
-function ns.Advice(id)
-    local m = ns.Market()
-    local current, t, src = ns.Price(id)
+function ns.Advice(id, m)
+    m = m or ns.Market()
+    local current, t, src = ns.Price(id, m)
     if not current then
         return { code = "none", label = ns.L("Sin precio"), color = "888888", detail = ns.L("No ha salido en ningún escaneo todavía.") }
     end
@@ -531,8 +561,8 @@ end
 -- El último escaneo completo (tuyo o de Auctionator): ni los parciales ni los precios sueltos.
 -- Los escaneos de antes de 4.9.3 no llevan la marca de parcial: cuenta como completo si trae
 -- al menos el 80% de objetos del mayor escaneo guardado.
-function ns.LastCompleteScan()
-    local scans = ns.Market().scans
+function ns.LastCompleteScan(m)
+    local scans = (m or ns.HereMarket()).scans
     local most = 0
     for _, s in ipairs(scans) do most = math.max(most, s.n or 0) end
     for i = #scans, 1, -1 do
@@ -543,13 +573,13 @@ function ns.LastCompleteScan()
 end
 
 -- Cuándo es el último escaneo que conoces (tuyo, de Auctionator o compartido)
-function ns.LastScan()
-    local m = ns.Market()
+function ns.LastScan(m)
+    m = m or ns.Market()
     local last = m.scans[#m.scans]
     local newest = m.newest ~= 0 and m.newest or nil
     local who = last and last.t >= (newest or 0) and last.who
         or (newest and (m.newestWho and ns.SourceName(m.newestWho) or ns.L("compartido")))
-    if not newest and ns.SEED and ns.SEED.faction == ns.Faction() then
+    if not newest and m ~= ns.db.market.Neutral and ns.SEED and ns.SEED.faction == ns.Faction() then
         return ns.SEED.time, ns.L("precios de referencia")
     end
     return newest, who
@@ -585,3 +615,103 @@ function ns.ImportOld()
     end
     if imported > 0 then ns.Print((ns.L("he traído %d precios de tus addons anteriores.")):format(imported)) end
 end
+
+---------------------------------------------------------------------------
+-- Precio al pasar el ratón por un objeto: de qué subasta es y de cuándo
+-- (se elige en «¿Vendo o espero?»: db.tipFaction y db.tipNeutral)
+---------------------------------------------------------------------------
+function ns.FactionAHName()
+    return ns.L("Sub. facción")
+end
+
+-- Qué es cada subasta y dónde está, en corto (para las fichas de «¿Vendo o espero?»)
+function ns.AHInfo(neutral)
+    if neutral then
+        return ns.L("Subasta neutral"), ns.L("La de los goblins: compran y venden los dos bandos."),
+            ns.L("Gadgetzan (Tanaris), Bahía del Botín (Tuercespina) y Vista Eterna (Cuna del Invierno)")
+    elseif ns.Faction() == "Horde" then
+        return ns.L("Subasta de la Horda"), ns.L("La de tu bando, compartida entre sus capitales."),
+            ns.L("Orgrimmar, Entrañas y Cima del Trueno")
+    end
+    return ns.L("Subasta de la Alianza"), ns.L("La de tu bando, compartida entre sus capitales."),
+        ns.L("Ventormenta, Forjaz y Darnassus")
+end
+
+local function Coins(copper)
+    local f = (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString) or rawget(_G, "GetCoinTextureString")
+    local ok, text = pcall(f or ns.Money, copper)
+    return ok and text or ns.Money(copper)
+end
+
+local function TipLine(tip, label, cur)
+    if not cur then return false end
+    local old = not cur.t or time() - cur.t > 3 * DAY
+    local c = old and 0.6 or 1
+    tip:AddDoubleLine(label .. " |cff999999· " .. ns.Ago(cur.t) .. "|r", Coins(cur.p), old and 0.6 or 1, old and 0.6 or 0.82, old and 0.6 or 0, c, c, c)
+    return true
+end
+
+function ns.AddPriceTip(tip, id, show)
+    local db = ns.db
+    if not (db and tip and tip.AddDoubleLine) or ns.IsSecret(id) or not id then return end
+    if tip.IsForbidden and tip:IsForbidden() then return end
+    -- solo lo apuntado por nosotros: el precio de Auctionator puede ser de cualquiera de las dos
+    local any = db.tipFaction and TipLine(tip, ns.L("S. facción"), ns.Market().cur[id])
+    local neutral = db.market.Neutral
+    if db.tipNeutral and neutral then any = TipLine(tip, ns.L("S. neutral"), neutral.cur[id]) or any end
+    if any and show then tip:Show() end
+end
+
+-- La línea «Subasta» de Auctionator: es una opción suya, aquí solo se enciende y se apaga. No distingue
+-- entre la subasta de tu bando y la neutral, así que viene apagada (una sola vez: luego manda lo que elijas).
+local function AuctionatorConfig()
+    local a = rawget(_G, "Auctionator")
+    local c = a and a.Config
+    if c and c.Get and c.Set and c.Options and c.Options.AUCTION_TOOLTIPS and rawget(_G, "AUCTIONATOR_CONFIG") then
+        return c, c.Options.AUCTION_TOOLTIPS
+    end
+end
+function ns.AuctionatorTip()
+    local c, key = AuctionatorConfig()
+    if not c then return nil end
+    return c.Get(key) and true or false
+end
+function ns.SetAuctionatorTip(on)
+    local c, key = AuctionatorConfig()
+    if c then c.Set(key, on and true or false) end
+end
+ns.On("PLAYER_LOGIN", function()
+    ns.After(3, function()
+        if not ns.db or ns.db.auctionatorTipOff then return end
+        local on = ns.AuctionatorTip()
+        if on == nil then return end
+        ns.db.auctionatorTipOff = true
+        if on then
+            ns.SetAuctionatorTip(false)
+            ns.Print(ns.L("he apagado el precio de Auctionator al pasar el ratón: no distingue la subasta neutral. Se enciende en «¿Vendo o espero?»."))
+        end
+    end)
+end)
+
+local function TipItem(tip, data)
+    if data and data.id then return data.id end
+    local link = tip.GetItem and select(2, tip:GetItem())
+    if not link or ns.IsSecret(link) then return nil end
+    return tonumber(link:match("item:(%d+)"))
+end
+
+local function HookPriceTip()
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
+            if tip ~= GameTooltip and tip ~= rawget(_G, "ItemRefTooltip") then return end
+            ns.Safe("precio (ratón)", function() ns.AddPriceTip(tip, TipItem(tip, data)) end)
+        end)
+        return
+    end
+    for _, tt in ipairs({ GameTooltip, rawget(_G, "ItemRefTooltip") }) do
+        pcall(tt.HookScript, tt, "OnTooltipSetItem", function(self)
+            ns.Safe("precio (ratón)", function() ns.AddPriceTip(self, TipItem(self), true) end)
+        end)
+    end
+end
+ns.Safe("precio (ratón)", HookPriceTip)

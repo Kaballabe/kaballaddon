@@ -369,21 +369,27 @@ function ns.PlanIconMarkup(size)
     if IconAtlasInfo() then return ("|A:%s:%d:%d|a"):format(ns.ICON_ATLAS, size, size) end
     return ("|T%s:%d|t"):format(ns.ICON, size)
 end
-local miniBtn
+-- Dos botones: el del plan y, si se enciende en Opciones o en /kb, el de «¿Vendo o espero?»
+local miniBtn, sellBtn
 local function MiniSettings()
     ns.db.minimap = ns.db.minimap or { angle = 165, hide = false }
     return ns.db.minimap
 end
 
-local function PlaceMini()
-    local angle = math.rad(MiniSettings().angle or 165)
+local function SellSettings()
+    ns.db.minimapVentas = ns.db.minimapVentas or { angle = 190, hide = true }
+    return ns.db.minimapVentas
+end
+
+local function PlaceMini(btn)
+    local angle = math.rad(btn.settings().angle or 165)
     local r = (Minimap:GetWidth() / 2) + 10
-    miniBtn:ClearAllPoints()
-    miniBtn:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * r, math.sin(angle) * r)
+    btn:ClearAllPoints()
+    btn:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * r, math.sin(angle) * r)
 end
 
 -- ¿Hay otro botón (de otro addon o del juego) en ese ángulo del borde del minimapa?
-local function MiniOccupied(angleDeg)
+local function MiniOccupied(btn, angleDeg)
     local r = (Minimap:GetWidth() / 2) + 10
     local x, y = math.cos(math.rad(angleDeg)) * r, math.sin(math.rad(angleDeg)) * r
     local mx, my = Minimap:GetCenter()
@@ -393,7 +399,7 @@ local function MiniOccupied(angleDeg)
     if MinimapCluster then parents[#parents + 1] = MinimapCluster end
     for _, parent in ipairs(parents) do
         for _, child in ipairs({ parent:GetChildren() }) do
-            if child ~= miniBtn and child ~= Minimap and child.IsShown and child:IsShown() then
+            if child ~= btn and child ~= Minimap and child.IsShown and child:IsShown() then
                 local w, h = child:GetWidth(), child:GetHeight()
                 if w and h and w >= 14 and w <= 48 and h >= 14 and h <= 48 then
                     local cx, cy = child:GetCenter()
@@ -410,23 +416,23 @@ local function MiniOccupied(angleDeg)
 end
 
 -- Hasta que lo muevas tú, busca un hueco libre en el borde
-local function MiniAvoid()
-    local o = MiniSettings()
-    if o.moved or not (miniBtn and miniBtn:IsShown()) then return end
+local function MiniAvoid(btn)
+    local o = btn.settings()
+    if o.moved or not btn:IsShown() then return end
     local start = o.angle or 165
-    local ok, busy = pcall(MiniOccupied, start)
+    local ok, busy = pcall(MiniOccupied, btn, start)
     if not ok or not busy then return end
     for k = 1, 14 do
         local a2 = (start + math.ceil(k / 2) * 24 * ((k % 2 == 1) and 1 or -1)) % 360
-        local ok2, busy2 = pcall(MiniOccupied, a2)
-        if ok2 and not busy2 then o.angle = a2; PlaceMini(); return end
+        local ok2, busy2 = pcall(MiniOccupied, btn, a2)
+        if ok2 and not busy2 then o.angle = a2; PlaceMini(btn); return end
     end
 end
 
-function ns.BuildMinimapButton()
-    if miniBtn or not Minimap then return end
-    local b = CreateFrame("Button", "KbOficiosMinimapButton", Minimap)
-    miniBtn = b
+-- settings() = su tabla guardada (ángulo, movido, oculto); setIcon(textura); onClick(botón del ratón); tip(ficha)
+local function MakeMiniButton(name, settings, setIcon, onClick, tip)
+    local b = CreateFrame("Button", name, Minimap)
+    b.settings = settings
     b:SetSize(31, 31)
     b:SetFrameStrata("MEDIUM")
     b:SetFrameLevel(8)
@@ -436,7 +442,7 @@ function ns.BuildMinimapButton()
     local icon = b:CreateTexture(nil, "BACKGROUND")
     icon:SetSize(22, 22)
     icon:SetPoint("TOPLEFT", 6, -4)
-    ns.SetPlanIcon(icon)
+    setIcon(icon)
     -- fondo oscuro redondo detrás del icono: sin él se transparenta el mapa y casi no se ve
     local bg = b:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
@@ -447,7 +453,7 @@ function ns.BuildMinimapButton()
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
     border:SetSize(53, 53)
     border:SetPoint("TOPLEFT")
-    PlaceMini()
+    PlaceMini(b)
     b:SetScript("OnDragStart", function(self)
         self:SetScript("OnUpdate", function()
             local mx, my = Minimap:GetCenter()
@@ -455,33 +461,73 @@ function ns.BuildMinimapButton()
             local cx, cy = GetCursorPosition()
             cx, cy = cx / scale, cy / scale
             local atan2 = math.atan2 or math.atan
-            MiniSettings().angle = math.deg(atan2(cy - my, cx - mx))
-            PlaceMini()
+            settings().angle = math.deg(atan2(cy - my, cx - mx))
+            PlaceMini(b)
         end)
     end)
     b:SetScript("OnDragStop", function(self)
         self:SetScript("OnUpdate", nil)
-        MiniSettings().moved = true
+        settings().moved = true
     end)
-    b:SetScript("OnClick", function(self, button)
-        if button == "RightButton" then
-            -- su página en Kaballaddon (/kb), como los demás planes
-            local K = rawget(_G, "Kaballaddon")
-            if K and K.ShowMain then K.ShowMain("oficios") else ns.ShowWindow("opciones") end
-        else
-            ns.ToggleJournal()
-        end
-    end)
+    b:SetScript("OnClick", function(_, button) onClick(button) end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("|cffd4a017" .. ns.L("Plan de Oficios") .. "|r")
-        GameTooltip:AddLine(ns.L("|cffffd100Clic|r: abre Plan de Oficios.\n|cffffd100Clic derecho|r: su página en Kaballaddon."), 1, 1, 1)
+        tip(GameTooltip)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    b:SetShown(not MiniSettings().hide)
-    ns.After(5, MiniAvoid)
-    ns.After(16, MiniAvoid)
+    b:SetShown(not settings().hide)
+    ns.After(5, function() MiniAvoid(b) end)
+    ns.After(16, function() MiniAvoid(b) end)
+    return b
+end
+
+-- Su página en Kaballaddon (/kb), como los demás planes
+local function OpenHubPage()
+    local K = rawget(_G, "Kaballaddon")
+    if K and K.ShowMain then K.ShowMain("oficios") else ns.ShowWindow("opciones") end
+end
+
+local function BuildSellButton()
+    if sellBtn or not Minimap then return end
+    sellBtn = MakeMiniButton("KbOficiosSellMinimapButton", SellSettings, function(icon)
+        icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        -- el icono es cuadrado: más pequeño, para que no asome por fuera del aro
+        icon:SetSize(18, 18)
+        icon:SetPoint("TOPLEFT", 7, -6)
+    end, function(button)
+        if button == "RightButton" then OpenHubPage() else ns.ToggleVentas() end
+    end, function(tt)
+        tt:AddLine("|cffd4a017" .. ns.L("¿Vendo o espero?") .. "|r")
+        tt:AddLine(ns.L("|cffffd100Clic|r: abre o cierra la ventana.\n|cffffd100Clic derecho|r: su página en Kaballaddon."), 1, 1, 1)
+    end)
+end
+
+function ns.BuildMinimapButton()
+    if miniBtn or not Minimap then return end
+    miniBtn = MakeMiniButton("KbOficiosMinimapButton", MiniSettings, ns.SetPlanIcon, function(button)
+        if button == "RightButton" then OpenHubPage() else ns.ToggleJournal() end
+    end, function(tt)
+        tt:AddLine("|cffd4a017" .. ns.L("Plan de Oficios") .. "|r")
+        tt:AddLine(ns.L("|cffffd100Clic|r: abre Plan de Oficios.\n|cffffd100Clic derecho|r: su página en Kaballaddon."), 1, 1, 1)
+    end)
+    if not SellSettings().hide then BuildSellButton() end
+end
+
+-- El botón de «¿Vendo o espero?»: apagado de serie
+function ns.ToggleSellButton()
+    local o = SellSettings()
+    o.hide = not o.hide
+    if not o.hide then BuildSellButton() end
+    if sellBtn then
+        sellBtn:SetShown(not o.hide)
+        MiniAvoid(sellBtn)
+    end
+end
+
+function ns.SellButtonShown()
+    return not SellSettings().hide
 end
 
 function ns.ToggleMinimapButton()
@@ -1836,6 +1882,7 @@ local function BuildOptionsTab(t)
     end
     InnerBox("Mostrar el recuadro", function() return ns.char.tracker ~= false end, function() ns.ToggleTracker() end)
     InnerBox("Botón en el minimapa", function() return not MiniSettings().hide end, function() ns.ToggleMinimapButton() end)
+    InnerBox("¿Vendo o espero?: en el minimapa", ns.SellButtonShown, function() ns.ToggleSellButton() end)
     if col == 1 then y = y + 24; col = 0 end
     t.afterH = y + 8
     y = saveY
@@ -2127,15 +2174,18 @@ function ns.ToggleOptions() ns.ShowWindow("opciones", true) end
 ---------------------------------------------------------------------------
 local ventas
 local MAXROWS = 40
-local ROW_H = 20
-local VW = 560
-local VH, VH_MIN, VH_MAX = 520, 340, 940
+local ROW_H = 24
+local VW = 640
+local VH, VH_MIN, VH_MAX = 620, 440, 1000
+local BOX_TOP, HEAD_H = 64, 24    -- dónde empieza el recuadro de la lista y lo que ocupan sus títulos
 local COIN = "Interface\\Icons\\INV_Misc_Coin_01"
 local CHART_DAYS = 14
+-- con «Grupos desplegables» (Opciones, apagado de serie), la lista va en grupos con su título
+local GROUP = { de = "Vender ya", sell = "Vender ya", some = "Puedes vender", ok = "Puedes vender", wait = "Esperar" }
 local ORDER = { de = 0, sell = 1, some = 2, ok = 3, wait = 4, old = 5, learn = 6, none = 7 }
 -- columnas: x dentro de la fila
-local COL = { name = 26, bags = 214, now = 256, normal = 346, advice = 416 }
-local ROW_W = VW - 24 - 14        -- deja sitio a la barra de desplazamiento
+local COL = { name = 30, bags = 262, now = 314, normal = 404, advice = 488 }
+local ROW_W = VW - 24 - 12 - 14        -- deja sitio a la barra de desplazamiento
 
 local function Hex(code)
     code = code or "ffffff"
@@ -2163,17 +2213,16 @@ local function Weekday(day) return tonumber(date("%w", day * ns.DAY + 43200)) + 
 ---------------------------------------------------------------------------
 -- Gráfica de líneas: el precio más bajo de cada día de las 2 últimas semanas, con el día de la semana
 ---------------------------------------------------------------------------
-local CHART_H = 104
+local CHART_H = 150
 local function BuildChart(parent)
-    local c = CreateFrame("Frame", nil, parent)
+    local c = Inset(parent)
     c:SetSize(VW - 24, CHART_H)
-    c.bg = Strip(c, 0.035); c.bg:SetAllPoints()
     c.title = Text(c, 12, 1, 0.82, 0)
     c.title:SetPoint("TOPLEFT", 8, -6)
     c.legend = Text(c, 10, 0.6, 0.6, 0.6)
     c.legend:SetPoint("TOPRIGHT", -8, -8)
     c.legend:SetJustifyH("RIGHT")
-    c.plotL, c.plotB, c.plotW, c.plotH = 50, 22, VW - 24 - 50 - 10, 52
+    c.plotL, c.plotB, c.plotW, c.plotH = 50, 22, VW - 24 - 50 - 10, CHART_H - 52
     c.yTop = Text(c, 10, 0.6, 0.6, 0.6); c.yTop:SetJustifyH("RIGHT"); c.yTop:SetWidth(42)
     c.yTop:SetPoint("TOPRIGHT", c, "BOTTOMLEFT", c.plotL - 6, c.plotB + c.plotH + 5)
     c.yBot = Text(c, 10, 0.6, 0.6, 0.6); c.yBot:SetJustifyH("RIGHT"); c.yBot:SetWidth(42)
@@ -2245,6 +2294,11 @@ local function ClearChart(c, msg)
     c.empty:SetText(msg or "")
 end
 
+-- La subasta de la pestaña elegida
+local function ViewMarket()
+    return ventas.view == "neutral" and ns.NeutralMarket() or ns.Market()
+end
+
 local function PaintChart(c, e)
     local today = math.floor(time() / ns.DAY)
     local first = today - CHART_DAYS + 1
@@ -2259,7 +2313,7 @@ local function PaintChart(c, e)
         ClearChart(c, ns.L("Elige un objeto de la lista."))
         return
     end
-    local hist = ns.Market().days[e.id] or {}
+    local hist = ViewMarket().days[e.id] or {}
     local vals, lo, hi, n = {}, nil, nil, 0
     for i = 1, CHART_DAYS do
         local p = hist[first + i - 1]
@@ -2353,6 +2407,13 @@ end
 local PaintRows
 
 local function SelectRow(row)
+    -- clic en el título de un grupo: se pliega o se despliega (se recuerda en cada personaje)
+    if row.group then
+        ns.char.ventasFold = ns.char.ventasFold or {}
+        ns.char.ventasFold[row.group] = not ns.char.ventasFold[row.group] or nil
+        ns.RefreshVentas()
+        return
+    end
     if not row.entry then return end
     ventas.selected = row.entry.id
     PaintRows()
@@ -2384,9 +2445,9 @@ local function RowTooltipVentas(self)
 end
 
 local function MakeRow(i)
-    local row = CreateFrame("Button", nil, ventas)
+    local row = CreateFrame("Button", nil, ventas.box)
     row:SetSize(ROW_W, ROW_H)
-    row:SetPoint("TOPLEFT", 12, ventas.rowTop - (i - 1) * ROW_H)
+    row:SetPoint("TOPLEFT", 6, -HEAD_H - (i - 1) * ROW_H)
     row.stripe = Strip(row, i % 2 == 0 and 0.03 or 0)
     row.stripe:SetAllPoints()
     row.hl = row:CreateTexture(nil, "HIGHLIGHT")
@@ -2399,18 +2460,21 @@ local function MakeRow(i)
     row.mark:SetSize(3, ROW_H - 4)
     row.mark:SetPoint("LEFT", 2, 0)
     row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetSize(16, 16)
+    row.icon:SetSize(20, 20)
     row.icon:SetPoint("LEFT", 8, 0)
     row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local function Col(x, w, r, g, b)
-        local t = Text(row, 11, r, g, b)
+        local t = Text(row, 12, r, g, b)
         t:SetPoint("LEFT", x, 0)
         t:SetJustifyV("MIDDLE")
         if w then t:SetWidth(w) end
         if t.SetWordWrap then t:SetWordWrap(false) end
         return t
     end
-    row.name = Col(COL.name, 182)
+    row.name = Col(COL.name, COL.bags - COL.name - 8)
+    row.header = Text(row, 12, 1, 0.82, 0)
+    row.header:SetPoint("LEFT", 6, 0)
+    row.header:SetJustifyV("MIDDLE")
     row.bags = Col(COL.bags)
     row.now = Col(COL.now)
     row.normal = Col(COL.normal, nil, 0.7, 0.7, 0.7)
@@ -2428,11 +2492,11 @@ end
 local function VisibleRows()
     local h = ventas:GetHeight() or VH
     local bottom = ventas.bottomH or (CHART_H + 50)
-    return math.max(3, math.min(MAXROWS, math.floor((h + ventas.rowTop - bottom - 6) / ROW_H)))
+    return math.max(3, math.min(MAXROWS, math.floor((h - BOX_TOP - HEAD_H - bottom - 10) / ROW_H)))
 end
 
 PaintRows = function()
-    local list = ventas.list or {}
+    local list = ventas.lines or {}
     local vis = VisibleRows()
     local maxOff = math.max(0, #list - vis)
     ventas.offset = math.max(0, math.min(ventas.offset or 0, maxOff))
@@ -2440,8 +2504,18 @@ PaintRows = function()
         local row = ventas.rows[i] or (i <= vis and MakeRow(i))
         if row then
             local e = i <= vis and list[ventas.offset + i]
-            row.entry = e or nil
-            if e then
+            row.entry = e and not e.header and e or nil
+            row.group = e and e.group or nil
+            row.header:SetText(e and e.header or "")
+            row.icon:SetShown(row.entry ~= nil)
+            row.mark:SetShown(row.entry ~= nil)
+            if e and e.header then
+                row.stripe:SetColorTexture(0.2, 0.6, 1, 0.12)
+                for _, t in ipairs({ row.name, row.bags, row.now, row.normal, row.advice }) do t:SetText("") end
+                row.sel:Hide()
+                row:Show()
+            elseif e then
+                row.stripe:SetColorTexture(1, 1, 1, (ventas.offset + i) % 2 == 0 and 0.03 or 0)
                 row.icon:SetTexture(ns.ItemIcon(e.id))
                 row.name:SetText((e.keep and "|cffffa040" or "|cffffffff") .. ns.ItemName(e.id) .. "|r")
                 row.bags:SetText(tostring(e.n))
@@ -2460,7 +2534,7 @@ PaintRows = function()
     -- barra de desplazamiento: solo si no cabe todo
     local sb = ventas.scroll
     sb:ClearAllPoints()
-    sb:SetPoint("TOPRIGHT", -12, ventas.rowTop)
+    sb:SetPoint("TOPRIGHT", -5, -HEAD_H)
     sb:SetHeight(vis * ROW_H)
     if maxOff > 0 then
         sb.busy = true
@@ -2472,7 +2546,8 @@ PaintRows = function()
         sb:Hide()
     end
     if #list == 0 then
-        ventas.empty:SetText(ns.L("No llevas nada con precio de subasta."))
+        ventas.empty:SetText(ventas.noScan and ns.L("Aún no has escaneado una subasta neutral. Abre la de Gadgetzan, Bahía del Botín o Vista Eterna y pulsa «Escanear subasta».")
+            or ns.L("No llevas nada con precio de subasta."))
     else
         ventas.empty:SetText("")
     end
@@ -2488,44 +2563,153 @@ local function SaveSize()
 end
 
 local function BuildVentas()
-    ventas = Panel("KbOficiosVentas", VW, ns.char.ventasH or VH)
+    ventas = Panel("KbOficiosVentas", VW, math.max(VH_MIN, ns.char.ventasH or VH))
+    ventas.view = ns.AtNeutralAH() and "neutral" or "bando"
     ventas:SetFrameStrata("HIGH")
     Movable(ventas, "ventas")
     ventas:Hide()
     tinsert(UISpecialFrames, "KbOficiosVentas")
-    -- cabecera: la moneda del Plan de Oficios, el título y, en gris, de cuándo son los precios
+    -- cabecera con las medidas de Plan de Misiones (K.Kit.Header): icono, título dorado, «(?)» y línea;
+    -- debajo, las pestañas (una por subasta) y de cuándo son los precios. Opciones, junto a la X
     local icon = ventas:CreateTexture(nil, "ARTWORK")
     icon:SetSize(22, 22)
-    icon:SetPoint("TOPLEFT", 12, -9)
+    icon:SetPoint("TOPLEFT", 10, -4)
     icon:SetTexture(COIN)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    local title = Text(ventas, 16, 0.83, 0.63, 0.09)
-    title:SetPoint("LEFT", icon, "RIGHT", 7, 0)
-    title:SetText(ns.L("¿Vendo o espero?"))
+    local title = Text(ventas, 15, 1, 0.82, 0)
+    title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+    title:SetJustifyV("MIDDLE")
     ventas.titleText = title
-    ventas.sub = Text(ventas, 11, 0.6, 0.6, 0.6)
-    ventas.sub:SetPoint("LEFT", title, "RIGHT", 8, -1)
+    local hub = rawget(_G, "Kaballaddon")
+    if hub and hub.Kit and hub.Kit.HelpButton then
+        local help = hub.Kit.HelpButton(ventas, function() return ns.L("¿Vendo o espero?") end, function()
+            return ns.L("Qué vender ya y qué guardar de tus bolsas, con la gráfica de precios.") .. "\n\n"
+                .. ns.L("No pongas más de 2 o 3 montones del mismo objeto a la vez.")
+        end)
+        help:SetPoint("LEFT", title, "RIGHT", 4, 0)
+    end
     local close = CreateFrame("Button", nil, ventas, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -2, -2)
-    -- cabecera de columnas
-    local headY = -44
-    for _, c in ipairs({ { ns.L("Objeto"), COL.name }, { ns.L("Llevas"), COL.bags }, { ns.L("Ahora"), COL.now },
-        { "Normal", COL.normal }, { ns.L("Consejo"), COL.advice } }) do
-        local h = Text(ventas, 10, 0.6, 0.6, 0.6)
-        h:SetPoint("TOPLEFT", 12 + c[2], headY)
-        h:SetText(c[1]:upper())
+    local rule = ventas:CreateTexture(nil, "ARTWORK")
+    rule:SetColorTexture(0.83, 0.63, 0.09, 0.45)
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", 10, -29)
+    rule:SetPoint("TOPRIGHT", -10, -29)
+    -- qué subasta es y dónde está (en las pestañas y en las casillas de arriba)
+    local function AHTip(owner, neutral, note)
+        local name, what, where = ns.AHInfo(neutral)
+        GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+        GameTooltip:AddLine(name, 1, 0.82, 0)
+        GameTooltip:AddLine(what, 1, 1, 1, true)
+        GameTooltip:AddLine("|cffffd100" .. ns.L("Dónde:") .. "|r " .. where, 1, 1, 1, true)
+        if note then GameTooltip:AddLine(note, 0.7, 0.7, 0.7, true) end
+        GameTooltip:Show()
     end
-    local line = ventas:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(0.83, 0.63, 0.09, 0.5)
-    line:SetPoint("TOPLEFT", 12, headY - 14)
-    line:SetSize(VW - 24, 1)
-    ventas.rowTop = headY - 18
+    local function View(key)
+        ventas.view, ventas.offset, ventas.optsOpen = key, 0, false
+        ns.RefreshVentas()
+    end
+    local tFaction = TabButton(ventas)
+    tFaction:SetPoint("TOPLEFT", 6, -33)
+    tFaction:SetScript("OnClick", function() View("bando") end)
+    local tNeutral = TabButton(ventas)
+    tNeutral:SetPoint("LEFT", tFaction, "RIGHT", 4, 0)
+    tNeutral:SetScript("OnClick", function() View("neutral") end)
+    ventas.tabs = { bando = tFaction, neutral = tNeutral }
+    -- Opciones: arriba a la derecha, como en Plan de Oficios; otro clic vuelve a la lista
+    ventas.optsTab = TabButton(ventas)
+    ventas.optsTab:SetPoint("TOPRIGHT", -34, -3)
+    ventas.optsTab:SetScript("OnClick", function()
+        ventas.optsOpen = not ventas.optsOpen
+        ns.RefreshVentas()
+    end)
+    for key, tab in pairs(ventas.tabs) do
+        tab:SetScript("OnEnter", function(self) AHTip(self, key == "neutral") end)
+        tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    ventas.sub = Text(ventas, 11, 0.6, 0.6, 0.6)
+    ventas.sub:SetPoint("TOPRIGHT", -14, -39)
+    ventas.sub:SetWidth(VW - 14 - 300)
+    ventas.sub:SetJustifyH("RIGHT")
+    ventas.sub:SetJustifyV("MIDDLE")
+    if ventas.sub.SetWordWrap then ventas.sub:SetWordWrap(false) end
+    -- pestaña Opciones: qué precios salen al pasar el ratón por un objeto y cómo se ve la lista
+    local opts = Inset(ventas)
+    ventas.opts = opts
+    opts:SetPoint("TOPLEFT", 12, -BOX_TOP)
+    opts:SetPoint("BOTTOMRIGHT", -12, 36)
+    opts:Hide()
+    ventas.optHeads, ventas.checks = {}, {}
+    local optY = 12
+    local function OptHead(key)
+        local h = Text(opts, 13, 1, 0.82, 0)
+        h:SetPoint("TOPLEFT", 14, -optY)
+        h.key = key
+        ventas.optHeads[#ventas.optHeads + 1] = h
+        optY = optY + 22
+    end
+    local function OptCheck(get, set, name, tip)
+        local cb = Check(opts, name, get, function(on) set(on); ns.RefreshVentas() end)
+        cb:SetPoint("TOPLEFT", 12, -optY)
+        optY = optY + 26
+        -- la ficha sale también al pasar por el nombre, que además se puede pulsar
+        local hit = CreateFrame("Button", nil, opts)
+        hit:SetPoint("TOPLEFT", cb.label, "TOPLEFT", 0, 4)
+        hit:SetPoint("BOTTOMRIGHT", cb.label, "BOTTOMRIGHT", 0, -4)
+        hit:SetScript("OnClick", function() set(not get()); ns.RefreshVentas() end)
+        cb.hit = hit
+        for _, f in ipairs({ cb, hit }) do
+            f:SetScript("OnEnter", function(self) tip(self) end)
+            f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end
+        ventas.checks[#ventas.checks + 1] = cb
+        return cb
+    end
+    local function TextTip(title, body, note)
+        return function(owner)
+            GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+            GameTooltip:AddLine(ns.L(title), 1, 0.82, 0)
+            GameTooltip:AddLine(ns.L(body), 1, 1, 1, true)
+            if note then GameTooltip:AddLine(ns.L(note), 0.7, 0.7, 0.7, true) end
+            GameTooltip:Show()
+        end
+    end
+    local function Db(key) return function() return ns.db[key] end, function(on) ns.db[key] = on end end
+    local function Ours(neutral) return function(owner) AHTip(owner, neutral, ns.L("Márcala para ver este precio al pasar el ratón por un objeto.")) end end
+    OptHead("Precios al pasar el ratón por un objeto")
+    local get, set = Db("tipFaction")
+    ventas.tipFaction = OptCheck(get, set, ns.FactionAHName, Ours(false))
+    get, set = Db("tipNeutral")
+    ventas.tipNeutral = OptCheck(get, set, function() return ns.L("Sub. neutral") end, Ours(true))
+    if ns.AuctionatorTip() ~= nil then
+        ventas.tipAuctionator = OptCheck(ns.AuctionatorTip, ns.SetAuctionatorTip, function() return "Auctionator" end,
+            TextTip("Auctionator", "Enseña la línea de precio que pone Auctionator al pasar el ratón.",
+                "No dice de qué subasta es: puede ser la de tu bando o la neutral. Es la misma opción que en los ajustes de Auctionator."))
+    end
+    optY = optY + 8
+    OptHead("Lista")
+    ventas.groupCheck = OptCheck(function() return ns.char.ventasGroups == true end, function(on) ns.char.ventasGroups = on end,
+        function() return ns.L("Grupos desplegables") end,
+        TextTip("Grupos desplegables", "Separa la lista en grupos (Vender ya, Esperar, Guárdalo...) que se pliegan con un clic. Sin marcar, sale todo seguido en el mismo orden."))
+    -- la lista, en su recuadro, con los títulos de las columnas
+    local box = Inset(ventas)
+    ventas.box = box
+    box:SetPoint("TOPLEFT", 12, -BOX_TOP)
+    ventas.heads = {}
+    for _, c in ipairs({ { "Objeto", COL.name }, { "Llevas", COL.bags }, { "Ahora", COL.now },
+        { "Normal", COL.normal }, { "Consejo", COL.advice } }) do
+        local h = Text(box, 11, 1, 0.82, 0)
+        h:SetPoint("TOPLEFT", 6 + c[2], -7)
+        h.key = c[1]
+        ventas.heads[#ventas.heads + 1] = h
+    end
     ventas.rows = {}
     ventas.offset = 0
-    ventas.empty = Text(ventas, 11, 0.6, 0.6, 0.6)
-    ventas.empty:SetPoint("TOPLEFT", 20, ventas.rowTop - 8)
+    ventas.empty = Text(box, 12, 0.7, 0.7, 0.7)
+    ventas.empty:SetPoint("TOPLEFT", 12, -HEAD_H - 8)
+    ventas.empty:SetWidth(VW - 48)
     -- desplazamiento: rueda del ratón sobre la lista y una barra fina a la derecha
-    local sb = CreateFrame("Slider", nil, ventas)
+    local sb = CreateFrame("Slider", nil, box)
     ventas.scroll = sb
     sb:SetWidth(10)
     if sb.SetOrientation then sb:SetOrientation("VERTICAL") end
@@ -2551,17 +2735,23 @@ local function BuildVentas()
     end)
     ventas.chart = BuildChart(ventas)
     ventas.foot = Text(ventas, 10, 0.6, 0.6, 0.6)
-    ventas.foot:SetWidth(VW - 24 - 160)
+    ventas.foot:SetWidth(VW - 28)
     ventas.foot:SetJustifyV("BOTTOM")
-    ventas.foot:SetPoint("BOTTOMLEFT", 14, 14)
+    ventas.foot:SetPoint("BOTTOMLEFT", 14, 36)
     ventas.scan = Button(ventas, ns.L("Escanear subasta"), 140, 24)
-    ventas.scan:SetPoint("BOTTOMRIGHT", -24, 10)
-    ventas.scan:SetScript("OnClick", function() ns.StartScan() end)
+    ventas.scan:SetPoint("BOTTOMRIGHT", -24, 6)
+    ventas.scan:SetScript("OnClick", function()
+        -- se escanea la subasta que tienes abierta: enseño su pestaña
+        ventas.view, ventas.optsOpen = ns.AtNeutralAH() and "neutral" or "bando", false
+        ns.StartScan()
+        ns.RefreshVentas()
+    end)
     if ventas.scan.SetMotionScriptsWhileDisabled then ventas.scan:SetMotionScriptsWhileDisabled(true) end
     ventas.scan:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(ns.L("Escanear toda la subasta"), 1, 0.82, 0)
-        GameTooltip:AddLine(ns.L("Tarda unos segundos. Los precios se comparten con tus amigos y tu hermandad."), 1, 1, 1, true)
+        GameTooltip:AddLine(ns.AtNeutralAH() and ns.L("Tarda unos segundos. Los precios de la subasta neutral van aparte y no se comparten.")
+            or ns.L("Tarda unos segundos. Los precios se comparten con tus amigos y tu hermandad."), 1, 1, 1, true)
         if not ns.AHOpen() then GameTooltip:AddLine(ns.L("Abre la subasta para escanear."), 1, 0.5, 0.25, true) end
         GameTooltip:Show()
     end)
@@ -2605,11 +2795,28 @@ end
 
 function ns.RefreshVentas()
     if not (ventas and ventas:IsShown()) then return end
+    local neutral = ventas.view == "neutral"
+    local market = ViewMarket()
+    ventas.noScan = neutral and not next(market.cur)
+    ventas.titleText:SetText(ns.L("¿Vendo o espero?"))
+    ventas.tabs.bando:SetLabel(ns.FactionAHName())
+    ventas.tabs.neutral:SetLabel(ns.L("Sub. neutral"))
+    for key, tab in pairs(ventas.tabs) do tab:SetSelected(key == ventas.view and not ventas.optsOpen) end
+    ventas.optsTab:SetLabel(ns.L("Opciones"))
+    ventas.optsTab:SetSelected(ventas.optsOpen)
+    ventas.opts:SetShown(ventas.optsOpen)
+    ventas.box:SetShown(not ventas.optsOpen)
+    ventas.chart:SetShown(not ventas.optsOpen)
+    ventas.foot:SetShown(not ventas.optsOpen)
+    for _, h in ipairs(ventas.optHeads) do h:SetText(ns.L(h.key)) end
+    for _, cb in ipairs(ventas.checks) do cb:Update() end
+    for _, h in ipairs(ventas.heads) do h:SetText(ns.L(h.key)) end
     local keep = {}
     for _, e in ipairs(ns.plan) do for id in pairs(e.keep or {}) do keep[id] = true end end
-    -- encantadores: las piezas que conviene desencantar van aparte (Disenchant.lua)
+    -- encantadores: las piezas que conviene desencantar van aparte (Disenchant.lua). Ese consejo compara
+    -- con los precios de tu bando: en la pestaña neutral no sale
     local de = {}
-    for _, it in ipairs(ns.DEBagItems and ns.DEBagItems() or {}) do
+    for _, it in ipairs(not neutral and ns.DEBagItems and ns.DEBagItems() or {}) do
         if it.id then
             local d = de[it.id]
             if not d then d = { n = 0, check = it.check }; de[it.id] = d end
@@ -2618,11 +2825,11 @@ function ns.RefreshVentas()
         end
     end
     local list, total, anyDE = {}, 0, false
-    for id, n in pairs(ns.SellableBagItems()) do
-        local v = ns.SellValue(id)
+    for id, n in pairs(ventas.noScan and {} or ns.SellableBagItems()) do
+        local v = ns.SellValue(id, market)
         local d = de[id]
         if v and v > 0 and not (d and d.check.code == "de") then
-            local info = ns.Advice(id)
+            local info = ns.Advice(id, market)
             list[#list + 1] = { id = id, n = n, info = info, v = v * n, keep = keep[id], deText = d and d.check.detail }
             if not keep[id] and (info.code == "sell" or info.code == "ok") then total = total + v * n end
         end
@@ -2643,6 +2850,21 @@ function ns.RefreshVentas()
         return a.v > b.v
     end)
     ventas.list = list
+    ventas.lines = {}
+    local lastGroup
+    local grouped = ns.char.ventasGroups == true
+    local fold, count = grouped and ns.char.ventasFold or {}, {}
+    local function GroupOf(e) return e.keep and "Guárdalo" or GROUP[e.info.code] or "Sin historial" end
+    for _, e in ipairs(list) do local g = GroupOf(e); count[g] = (count[g] or 0) + 1 end
+    for _, e in ipairs(list) do
+        local group = GroupOf(e)
+        if grouped and group ~= lastGroup then
+            lastGroup = group
+            ventas.lines[#ventas.lines + 1] = { group = group,
+                header = ("|TInterface\\Buttons\\UI-%sButton-Up:14:14|t %s |cff999999(%d)|r"):format(fold[group] and "Plus" or "Minus", ns.L(group), count[group]) }
+        end
+        if not fold[group] then ventas.lines[#ventas.lines + 1] = e end
+    end
     -- el objeto de la gráfica: el que pinchaste o, si ya no lo llevas, el primero
     local chosen, anyOld = nil, false
     for _, e in ipairs(list) do
@@ -2652,18 +2874,21 @@ function ns.RefreshVentas()
     chosen = chosen or list[1]
     ventas.selected = chosen and chosen.id
     -- abajo: notas y botón; encima, la gráfica; lo que queda de alto, para la lista
-    local notes = { ns.L("No pongas más de 2 o 3 montones del mismo objeto a la vez.") }
+    local notes = {}
     if anyOld then notes[#notes + 1] = ns.L("|cffcccccc*|r precio de hace más de 3 días: escanea antes de vender.") end
     if anyDE then notes[#notes + 1] = ns.L("|cffc080ffDESENCANTA|r: «Ahora» es lo que da al desencantar; «Normal», al venderlo.") end
     ventas.foot:SetText(table.concat(notes, "\n"))
-    local footH = math.max(24, ventas.foot:GetStringHeight() or 12)
+    local low = 36 + (#notes > 0 and (ventas.foot:GetStringHeight() or 12) + 4 or 0)
     ventas.chart:ClearAllPoints()
-    ventas.chart:SetPoint("BOTTOMLEFT", 12, 14 + footH + 8)
-    ventas.bottomH = 14 + footH + 8 + CHART_H
+    ventas.chart:SetPoint("BOTTOMLEFT", 12, low)
+    ventas.bottomH = low + CHART_H
+    ventas.box:ClearAllPoints()
+    ventas.box:SetPoint("TOPLEFT", 12, -BOX_TOP)
+    ventas.box:SetPoint("BOTTOMRIGHT", -12, ventas.bottomH + 6)
     PaintRows()
     PaintChart(ventas.chart, chosen)
     -- arriba, solo el último escaneo completo: así sabes lo al día que está la lista
-    local last, who = ns.LastCompleteScan()
+    local last, who = ns.LastCompleteScan(market)
     who = who == "yo" and ns.L("tuyo") or who
     ventas.sub:SetText(last and ((ns.L("último escaneo completo %s")):format(ns.Ago(last)) .. (who and (" (" .. tostring(who) .. ")") or ""))
         or ns.L("aún sin escaneo completo"))
@@ -2671,7 +2896,7 @@ function ns.RefreshVentas()
     local pct, approx = ns.ScanProgress and ns.ScanProgress()
     local open = ns.AHOpen() and not ventas.ahClosed
     if pct then
-        ventas.sub:SetText((ns.L("|cffffd100escaneando %s%d%%|r · no cierres la subasta")):format(approx and "~" or "", pct))
+        if neutral == ns.AtNeutralAH() then ventas.sub:SetText((ns.L("|cffffd100escaneando %s%d%%|r · no cierres la subasta")):format(approx and "~" or "", pct)) end
         ventas.scan:SetText((ns.L("Escaneando %s%d%%")):format(approx and "~" or "", pct))
         ventas.scan:Disable()
     else
@@ -2682,6 +2907,8 @@ end
 
 function ns.ToggleVentas()
     if not ventas then BuildVentas() end
+    -- al abrirla, la pestaña de la subasta que tienes delante (lejos de una, la de tu bando)
+    if not ventas:IsShown() then ventas.view, ventas.offset, ventas.optsOpen = ns.AtNeutralAH() and "neutral" or "bando", 0, false end
     ventas:SetShown(not ventas:IsShown())
     ns.RefreshVentas()
 end
@@ -2700,7 +2927,7 @@ function ns.OnAuctionShow()
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddDoubleLine("|T" .. COIN .. ":16:16:0:0:64:64:5:59:5:59|t " .. ns.L("¿Vendo o espero?"), ns.L("Plan de Oficios"), 1, 0.82, 0, 0.6, 0.6, 0.6)
             GameTooltip:AddLine(ns.L("Qué vender ya y qué guardar de tus bolsas, con la gráfica de precios."), 1, 1, 1, true)
-            GameTooltip:AddLine((ns.L("Precios de %s")):format(ns.Ago(ns.LastScan())), 0.6, 0.6, 0.6)
+            GameTooltip:AddLine((ns.L("Precios de %s")):format(ns.Ago((ns.LastScan(ns.HereMarket())))), 0.6, 0.6, 0.6)
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine("|cffffd100" .. ns.L("Clic") .. "|r: " .. ns.L("abre o cierra la ventana"), 1, 1, 1)
             GameTooltip:AddLine("|cffffd100" .. ns.L("Mayús+clic") .. "|r: " .. ns.L("escanea la subasta"), 1, 1, 1)
@@ -2713,6 +2940,7 @@ function ns.OnAuctionShow()
     end
     if not ventas then BuildVentas() end
     ventas.ahClosed = nil
+    ventas.view, ventas.offset, ventas.optsOpen = ns.AtNeutralAH() and "neutral" or "bando", 0, false
     if ah and not ns.char.pos.ventas then
         ventas:ClearAllPoints()
         ventas:SetPoint("TOPLEFT", ah, "TOPRIGHT", 8, 0)

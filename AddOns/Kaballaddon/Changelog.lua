@@ -4,6 +4,17 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.18.0", d = "2027-01-02",
+        items = {
+            { "N", "Viene con Plan de Oficios 4.14.0: las subastas neutrales (Gadgetzan, Bahía del Botín y Vista Eterna) van aparte de la de tu bando, y «¿Vendo o espero?» es nueva, con una pestaña por subasta, sus opciones y, si quieres, un botón en el minimapa. Al pasar el ratón por un objeto ves su precio de subasta, de cuál es y de cuándo. Si tienes Auctionator, su línea de precio se apaga una vez; se enciende en las Opciones de la ventana.",
+                "Comes with Profession Plan 4.14.0: neutral auction houses (Gadgetzan, Booty Bay and Everlook) are kept apart from your faction's, and «Sell or wait?» is new, with one tab per auction house, its own options and, if you like, a minimap button. Hovering an item shows its auction price, which auction house it is from and how old it is. If you have Auctionator, its price line is turned off once; turn it on in the window's Options." },
+            { "N", "Viene con Plan de Equipo 1.9.0: ya puedes mirar qué abalorios puedes conseguir a tu nivel, y una campana te avisa cuando un élite o raro que buscas está cerca.",
+                "Comes with Gear Plan 1.9.0: you can now look up the trinkets you can get at your level, and a bell warns you when an elite or rare you are after is nearby." },
+            { "N", "Viene con Plan de Misiones 1.15.0 y Plan de Mazmorra 1.10.2: las misiones que empiezan con un objeto te dicen de dónde sale y la flecha te lleva, y las misiones opcionales que llevan a otra ya salen en su cadena.",
+                "Comes with Quest Plan 1.15.0 and Dungeon Plan 1.10.2: quests that start with an item tell you where it comes from and the arrow leads you there, and optional quests that lead to another one now show in its chain." },
+        },
+    },
+    {
         v = "1.17.0", d = "2026-12-26",
         items = {
             { "N", "Viene con Plan de Misiones 1.14.0: pestaña «Libranzas» con las 150 libranzas del artesano. Cada una se hace una sola vez, así que ves cuáles te quedan, qué piden, cuánta reputación y dinero dan y a quién se entregan. Y al pasar el ratón por una en las bolsas o en la subasta, te dice si aún te sirve o ya la hiciste.",

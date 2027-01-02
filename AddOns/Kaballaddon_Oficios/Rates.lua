@@ -176,7 +176,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Compartir con la hermandad: «R», id, entradas «mapa:línea:minutos:nodo=décimas,nodo=décimas»
--- (base 36). Las versiones viejas no conocen «R» y lo ignoran.
+-- (base 36). Lo recibe el «R» de GuildCraft.lua, que también es el de las recetas de la hermandad.
 ---------------------------------------------------------------------------
 local SEP = "\t"
 local MAX_PAYLOAD = 220
@@ -251,9 +251,6 @@ local function Start()
     started = true
     DB()
     Prune()
-    if ns.Net and ns.Net.handlers then
-        ns.Net.handlers.R = function(sender, id, body) ns.RateReceive(sender, id, body) end
-    end
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(TICK, function() ns.Safe("ritmo", ns.RateTick) end) end
     local function Every()
         ns.Safe("ritmo compartir", ns.RateShare)

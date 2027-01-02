@@ -114,6 +114,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.14.1", d = "2027-01-02",
+            items = {
+                { "A", "Vuelve a verse quién de la hermandad te puede fabricar una pieza (en Plan de Equipo): desde la 4.8.0 se perdía lo que contaban los compañeros. También se pierde menos del ritmo de recolección que comparten.",
+                    "You can again see who in the guild can craft a piece for you (in Gear Plan): since 4.8.0, what guildmates shared was being lost. Less of the gathering pace they share is lost too." },
+            },
+        },
+        {
             v = "4.14.0", d = "2027-01-02",
             items = {
                 { "N", "«¿Vendo o espero?» nueva, con el aspecto de los demás planes y una pestaña por subasta: la de tu bando y la neutral. En Opciones puedes separar la lista en grupos que se pliegan con un clic en su título. Si abres una subasta neutral, sale directamente la suya.",

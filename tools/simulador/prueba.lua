@@ -39,7 +39,10 @@ ok(#W.errors == 0, "carga sin errores (" .. #W.errors .. ")")
 
 -- 1. Roles
 ok(ns.TalentRole() == "CASTER", "sacerdote con talentos de Sombras = DPS (hechizos)")
-ok(ns.RoleFor("PRIEST") == "CASTER", "rol en uso con Auto = CASTER")
+ok(ns.RoleFor("PRIEST") == "GENERAL", "rol en uso con Auto = General (la media de los roles)")
+local selG = ns.char.statsByClass.PRIEST
+ok(selG and selG.SP and selG.INT and selG.HEAL, "General: marca lo de todos los roles (hechizos y sanación)")
+ns.SetRole("PRIEST", "CASTER")
 local sel = ns.char.statsByClass.PRIEST
 ok(sel and sel.SP and sel.INT and not sel.SPI and not sel.HEAL, "Sombras: marca poder con hechizos e intelecto, no espíritu ni sanación")
 local spiHeal = { SPI = 10, HEAL = 20, INT = 3 }
@@ -53,9 +56,9 @@ ok(ns.PlayerGroupRole() == "s", "rol de grupo del sanador = s")
 ns.SetRole("PRIEST", "AUTO")
 ok(ns.ChosenRole("PRIEST") == "AUTO" and ns.PlayerGroupRole() == "d", "volver a Auto: Sombras = daño")
 W.talents = { 0, 0, 2 }; ns.ResetTalentRole()
-ok(ns.RoleFor("PRIEST") == nil, "sin talentos: genérico (subir de nivel)")
+ok(ns.RoleFor("PRIEST") == "GENERAL" and ns.PlayerGroupRole() == nil, "sin talentos: General y sin rol de grupo")
 W.talents = { 0, 5, 21 }; ns.ResetTalentRole()
-ok(ns.RoleFor("WARRIOR") == nil, "otra clase en Auto: genérico")
+ok(ns.RoleFor("WARRIOR") == "GENERAL", "otra clase en Auto: General")
 ns.SetRole("WARRIOR", "TANK")
 ok(ns.char.statsByClass.WARRIOR.DEF and ns.char.statsByClass.WARRIOR.ARMOR, "guerrero tanque marca defensa y armadura")
 ok(ns.Weight("WARRIOR", "STA") == 2 and ns.Weight("WARRIOR", "STA", false) == 1, "pesos por rol y genéricos")
@@ -66,7 +69,11 @@ end
 PlanDeMisionesCharDB.roleV = nil
 PlanDeMisionesCharDB.statsByClass = { PRIEST = { SPI = true, HEAL = true } }
 ns.EnsureClassSettings()
-ok(not ns.char.statsByClass.PRIEST.HEAL, "migración: los stats se rehacen según el rol una vez")
+ok(ns.char.statsByClass.PRIEST.SP and ns.char.statsByClass.PRIEST.INT, "migración: los stats se rehacen según el rol (General)")
+ns.char.statsByClass.PRIEST = { SPI = true }
+ns.EnsureClassSettings()
+ok(not ns.char.statsByClass.PRIEST.SP, "migración: solo una vez, luego se respeta lo que marques")
+ns.ApplyStatPreset("PRIEST")
 
 -- 2. Lore
 local lc = ns.LoreContext()
@@ -123,14 +130,14 @@ do
     ok(sz and sz[1] == 1200 and sz[2] == 700, "Plan de Equipo: guarda el tamaño")
     F.resizeGrip:GetScript("OnDoubleClick")(F.resizeGrip)
     ok(PlanDeMisionesDB.equipoSize == nil and F:GetWidth() == 920, "Plan de Equipo: doble clic vuelve al tamaño normal")
-    -- barra: lo normal a nivel 30 es 32; una lista con piezas de valor 32 da 100 % (Bien)
-    local pct, tier = Eq.Rating({ { value = 32 }, { value = 32 }, { empty = true, skip = true } })
+    -- barra: el valor de cada pieza ya es su % (100 = lo normal para tu nivel); la barra es la media
+    local pct, tier = Eq.Rating({ { value = 100 }, { value = 100 }, { empty = true, skip = true } })
     ok(pct == 100 and tier.key == "SUPER", "barra: equipo normal para tu nivel = 100 % Muy bien (" .. tostring(pct) .. ")")
-    local _, tOk = Eq.Rating({ { value = 26 } })
+    local _, tOk = Eq.Rating({ { value = 81 } })
     ok(tOk.key == "OK", "barra: 81 % = Bien")
-    local p2, t2 = Eq.Rating({ { value = 32 }, { empty = true } })
-    ok(t2.key == "UNDER", "barra: una casilla vacía cuenta como 0 (" .. tostring(p2) .. "%)")
-    local _, t3 = Eq.Rating({ { value = 45 } })
+    local p2, t2 = Eq.Rating({ { value = 100 }, { empty = true } })
+    ok(p2 == 50 and t2.key == "UNDER", "barra: una casilla vacía cuenta como 0 (" .. tostring(p2) .. "%)")
+    local _, t3 = Eq.Rating({ { value = 140 } })
     ok(t3.key == "GOD", "barra: muy por encima = Dios")
     -- seguir
     Eq.Track(1234, { inv = 1, kind = "quest", qid = 7 })
@@ -153,7 +160,9 @@ do
         quest:GetScript("OnClick")(quest, "LeftButton")
         ok(not Eq.Settings().collapsed.QUEST, "otro clic: se despliega")
     end
-    ok(not Eq.BY_INV[13] and not Eq.BY_INV[14] and Eq.BY_INV[1], "abalorios fuera del Plan de Equipo (no van por stats)")
+    local scored = false
+    for _, s in ipairs(Eq.SLOTS) do if s.inv == 13 or s.inv == 14 then scored = true end end
+    ok(not scored and Eq.BY_INV[13].noScore and Eq.BY_INV[14].noScore, "abalorios: se pueden mirar, pero sin % ni contar en la barra")
     ok(Eq.Tier(80).key == "OK" and Eq.Tier(100).key == "SUPER" and Eq.Tier(120).key == "GOD", "% de cada pieza con los tramos de la barra")
     local okDiag = pcall(Eq.Diag, 1)
     ok(okDiag, "/equipo diag sin errores")
@@ -218,6 +227,12 @@ do
     Ofi.Net.handlers.R("Marta-Forever", Ofi.B36(time()), Ofi.B36(197), Ofi.B36(150), Ofi.B36(90001))
     ok(Eq.GuildCraftFor(90001, { kind = "craft" }) and not Eq.GuildCraftFor(90001, { kind = "craft", known = true }),
         "Siguiendo: la hermandad sabe hacerla (y no se marca si la sabes hacer tú)")
+    -- el ritmo por hora viaja con la misma letra «R»: ninguno de los dos puede pisar al otro
+    local hours = Ofi.RateHours(1443, 182)
+    Ofi.Net.handlers.R("Marta-Forever", "abc", ("%s:%s:%s:"):format(Ofi.B36(1443), Ofi.B36(182), Ofi.B36(60)))
+    ok(Ofi.RateHours(1443, 182) > hours + 0.9, "el ritmo de Marta también llega")
+    Ofi.Net.handlers.R("Marta-Forever", Ofi.B36(time()), Ofi.B36(197), Ofi.B36(150), Ofi.B36(90001))
+    ok(Ofi.RateHours(1443, 182) > hours + 0.9 and Eq.GuildCraftFor(90001, { kind = "craft" }), "recetas y ritmo de Marta conviven")
     Eq.Track(90001, { inv = 5, kind = "craft", prof = "Sastrería", line = 197 })
     F:RenderDetail()
     local trow
@@ -471,19 +486,16 @@ ok(J:GetWidth() == 980 and J.opts.twoCols, "Opciones: mismo tamaño y en dos col
 Ofi.ShowWindow("zonas")
 ok(J.tab == "zonas" and J:GetWidth() == 980, "Oficio en Zona: mismo tamaño")
 local Zt = J.zones
-ok(Zt:IsShown() and Zt.left:IsShown(), "ajustes a la izquierda")
-Zt.toggleLeft:GetScript("OnClick")(Zt.toggleLeft)
-ok(not Zt.left:IsShown() and Ofi.char.zones.left == false, "esconder los ajustes (y se recuerda)")
-local wideMap = Zt.mapW
-Zt.toggleLeft:GetScript("OnClick")(Zt.toggleLeft)
-ok(Zt.left:IsShown() and Zt.mapW <= wideMap, "al mostrarlos, las columnas se estrechan")
+ok(Zt:IsShown() and Zt.profChecks[186]:IsShown() and Zt.profChecks[186]:GetChecked(), "arriba, tus profesiones marcadas")
+ok(not Zt.profChecks[393]:IsShown(), "sin Desuello, no sale su casilla")
+local normalMap = Zt.mapW
 local ent = Ofi.ZoneEntries()
 ok(ent[1] and ent[1].kind == "zone" and ent[1].open, "la primera zona sale desplegada")
 local secondHeader
 for i, e in ipairs(ent) do
     if e.kind == "zone" and e.index == 2 then secondHeader = i end
 end
-ok(ent[2] and (ent[2].kind == "prof"), "debajo, sus profesiones")
+ok(ent[2] and ent[2].kind == "section" and ent[2].text == "Oficios" and ent[3].kind == "prof", "debajo, la sección Oficios con sus profesiones")
 ok(secondHeader and ent[secondHeader].open == false, "las demás, plegadas")
 local row1 = Zt.rows[1]
 row1:GetScript("OnClick")(row1, "LeftButton")
@@ -491,6 +503,10 @@ ent = Ofi.ZoneEntries()
 ok(ent[1].open == false and ent[2].kind == "zone", "clic en la zona: se pliega")
 row1:GetScript("OnClick")(row1, "LeftButton")
 ok(Ofi.ZoneEntries()[1].open == true, "otro clic: se despliega")
+Zt.rows[2]:GetScript("OnClick")(Zt.rows[2], "LeftButton")
+ok(Ofi.ZoneEntries()[2].open == false and Ofi.ZoneEntries()[3].kind ~= "prof", "clic en la sección Oficios: se pliega")
+Zt.rows[2]:GetScript("OnClick")(Zt.rows[2], "LeftButton")
+ok(Ofi.ZoneEntries()[3].kind == "prof", "otro clic: se despliega")
 -- clic en una misión: se marca en el mapa
 local lochRow
 for _, r in ipairs(Zt.rows) do
@@ -532,19 +548,25 @@ local zrow
 for _, r in ipairs(Zt.rows) do if r:IsShown() and r.entry and r.entry.kind == "zone" and r.entry.it.zone.map ~= 1432 then zrow = zrow or r end end
 zrow:GetScript("OnClick")(zrow, "LeftButton")
 ok(Ofi.char.zones.sel == zrow.entry.it.zone.map and Ofi.zonesData.focus == nil and not Zt.map.focus:IsShown(), "clic en otra zona: sale en el mapa y se quita la marca")
--- quitar una profesión
-Ofi.char.zones.off[182] = true
-Ofi.RefreshZones(true)
+-- quitar una profesión con su casilla
+local herbCheck = Zt.profChecks[182]
+herbCheck:SetChecked(false)
+herbCheck:GetScript("OnClick")(herbCheck)
 PumpJobs()
 local herb = false
 for _, it in ipairs(Ofi.zonesData.list) do if it.zone.profs[182] then herb = true end end
 ok(not herb, "sin Herboristería marcada no cuenta")
-Ofi.char.zones.off[182] = nil
+herbCheck:SetChecked(true)
+herbCheck:GetScript("OnClick")(herbCheck)
+PumpJobs()
+herb = false
+for _, it in ipairs(Ofi.zonesData.list) do if it.zone.profs[182] then herb = true end end
+ok(herb, "al volver a marcarla, cuenta otra vez")
 -- estirar y volver
 J:SetSize(1300, 800)
 J:GetScript("OnSizeChanged")(J)
 W.Advance(1)
-ok(Zt.mapW > wideMap - 1, "al estirar, el mapa crece (" .. tostring(Zt.mapW) .. ")")
+ok(Zt.mapW > normalMap, "al estirar, el mapa crece (" .. tostring(Zt.mapW) .. ")")
 J.grip:GetScript("OnMouseUp")(J.grip)
 ok(Ofi.char.journalSize and Ofi.char.journalSize[1] == 1300, "guarda el tamaño")
 Ofi.ShowWindow("plan")
@@ -553,7 +575,7 @@ J.grip:GetScript("OnDoubleClick")(J.grip)
 ok(J:GetWidth() == 980 and Ofi.char.journalSize == nil, "doble clic: tamaño normal")
 J:Hide()
 Ofi.lang = "en"
-ok(Ofi.L("Oficio en Zona") ~= "Oficio en Zona" and Ofi.L("« Ocultar ajustes") ~= "« Ocultar ajustes", "textos de Oficio en Zona en inglés")
+ok(Ofi.L("Oficio en Zona") ~= "Oficio en Zona" and Ofi.L("Ocultar grises") ~= "Ocultar grises", "textos de Oficio en Zona en inglés")
 Ofi.lang = "es"
 -- textos en los dos idiomas
 for _, key in ipairs({ "TAB_MINE", "MQ_HELP", "MQ_G_DO", "MQ_ABANDON_ASK" }) do

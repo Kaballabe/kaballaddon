@@ -902,6 +902,8 @@ for es, en in pairs({
     ["|cffc080ffDESENCANTA|r: «Ahora» es lo que da al desencantar; «Normal», al venderlo."] = "|cffc080ffDISENCHANT|r: «Now» is what disenchanting gives; «Normal», what selling gives.",
     ["precios de %s"] = "prices from %s",
     ["Precios de %s"] = "Prices from %s",
+    ["|cffffd100escaneando: %d leídos|r · no cierres la subasta"] = "|cffffd100scanning: %d read|r · keep the auction house open",
+    ["Escaneando..."] = "Scanning...",
     ["|cffffd100escaneando %s%d%%|r · no cierres la subasta"] = "|cffffd100scanning %s%d%%|r · keep the auction house open",
     ["Plan de Oficios"] = "Profession Plan",
     ["Qué vender ya y qué guardar de tus bolsas, con la gráfica de precios."] = "What to sell now and what to keep from your bags, with the price chart.",

@@ -202,7 +202,8 @@ end
 ns.AHOpen = AHOpen
 
 -- Cuánto lleva el escaneo (0-100). Se compara con las filas del último escaneo completo; la primera vez,
--- con el tiempo que suele tardar. Devuelve el % y si es aproximado.
+-- con el tiempo que suele tardar. Devuelve el % (o nil si ya ha pasado de lo esperado y no se sabe cuánto
+-- falta), si es aproximado y las filas leídas. Si no se está escaneando, no devuelve filas.
 local TYPICAL_SECONDS = 30
 local function CountRows()
     local AH = C_AuctionHouse
@@ -215,18 +216,33 @@ local function CountRows()
     return 0
 end
 
+-- Cuántas filas se esperan. Las filas guardadas son las de tu último escaneo completo; si aquel trajo muchos
+-- menos objetos que los demás (antes de 4.14.0, uno de una subasta neutral se guardaba como de tu bando),
+-- se sube en proporción: si no, el % llega al 99 cuando aún falta media subasta.
+local function ExpectedRows(m)
+    if not (m.lastRows and m.lastRows > 0) then return nil end
+    local most, last = 0, nil
+    for _, s in ipairs(m.scans) do
+        most = math.max(most, s.n or 0)
+        if s.who == "yo" and not s.partial then last = s.n end
+    end
+    if last and last > 0 and last < most * 0.8 then return m.lastRows * most / last end
+    return m.lastRows
+end
+
 function ns.ScanProgress()
     if not scan.active then return nil end
-    local m = ns.HereMarket()
     local rows = scan.rows or 0
     local pct, approx
-    if m.lastRows and m.lastRows > 0 then
-        pct = rows / m.lastRows * 100
+    local total = ExpectedRows(ns.HereMarket())
+    if total then
+        pct = rows / total * 100
     else
         pct, approx = (GetTime() - scan.started) / TYPICAL_SECONDS * 100, true
     end
-    pct = math.max(1, math.min(99, math.floor(pct)))
-    return pct, approx
+    -- más de lo esperado: mejor decir cuántas lleva que quedarse clavado en el 99%
+    if pct > 100 then return nil, nil, rows end
+    return math.max(1, math.min(99, math.floor(pct))), approx, rows
 end
 
 local function Progress()
@@ -243,7 +259,7 @@ local function FinishScan(reason)
     -- ¿Se ha quedado a medias? (has ido a Vender, has cerrado la subasta o se ha acabado el tiempo)
     -- Si se para por tiempo pero ya tiene casi todas las filas de un escaneo completo, cuenta como completo.
     local m = ns.HereMarket()
-    local lastRows = m.lastRows
+    local lastRows = ExpectedRows(m)
     local partial = reason ~= "completo" and not (lastRows and #results >= lastRows * 0.9)
     -- cuántas filas trae un escaneo completo: sirve para el % del siguiente
     if #results >= 50 and not partial then m.lastRows = #results end

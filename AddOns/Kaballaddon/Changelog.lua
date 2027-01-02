@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.19.1", d = "2027-01-02",
+        items = {
+            { "A", "Viene con Plan de Oficios 4.15.1: al escanear la subasta en «¿Vendo o espero?», el porcentaje ya no se queda clavado en el 99% cuando aún falta media subasta. Si hay más objetos de los esperados, dice cuántos lleva leídos.",
+                "Comes with Profession Plan 4.15.1: when scanning the auction house in «Sell or wait?», the percentage no longer sits at 99% with half the auction house still to go. If there is more than expected, it says how many it has read." },
+        },
+    },
+    {
         v = "1.19.0", d = "2027-01-02",
         items = {
             { "N", "Viene con Plan de Oficios 4.15.0: en la ventana de profesiones, debajo de cada receta, ves lo que cuestan los materiales y lo que ganas vendiéndola, con los precios de «¿Vendo o espero?» y de cuándo son. Las casillas de sus Opciones (tu bando, neutral y Auctionator) valen también para las recetas; el coste y beneficio de Auctionator se apaga para no salir repetido.",

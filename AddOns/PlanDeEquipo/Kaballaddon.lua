@@ -84,6 +84,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.9.0", d = "2026-12-26",
+            items = {
+                { "N", "Los abalorios ya se pueden mirar: haz clic en uno de sus dos huecos (o Ctrl+clic en la ficha de personaje) y salen los que puedes conseguir a tu nivel en misiones, mazmorras, drops y fabricado. Van sin %, porque lo que valen está en su efecto: pasa el ratón para leerlo y sigue con la estrella los que te gusten. Siguen sin contar en la barra ni marcarse para mejorar.",
+                    "You can now look up trinkets: click either of their two slots (or Ctrl+click on the character sheet) to see the ones you can get at your level from quests, dungeons, drops and crafting. They show no %, because their worth is in their effect: hover to read it and follow the ones you like with the star. They still don't count in the bar and aren't marked to improve." },
+                { "N", "Campana para élites y raros: junto a la estrella de los drops. Con un clic busca ese bicho cada 10 segundos, con otro cada 5 y con otro se apaga. Si está cerca, aunque no lo veas, suena y sale un aviso. No busca en combate ni en mazmorras. /equipo campana enseña las que tienes encendidas.",
+                    "Bell for elites and rares: next to the star on drops. One click searches for that mob every 10 seconds, another every 5 and another turns it off. If it is nearby, even out of sight, it rings and shows a warning. It doesn't search in combat or in dungeons. /equipo bell lists the ones you have on." },
+            },
+        },
+        {
             v = "1.8.1", d = "2026-12-15",
             items = {
                 { "M", "En la lista de AddOns del juego sale dentro de Kaballaddon, junto a los demás módulos, en vez de suelto.",

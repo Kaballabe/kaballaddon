@@ -73,6 +73,9 @@ PRECIOS
 - "¿Vendo o espero?" compara el precio de hoy con lo normal de la semana: VENDE, Puedes vender,
   Vende poco (lleva días bajando) o ESPERA. Lo que usas para subir una profesión sale como
   "Guárdalo".
+- En la ventana de profesiones, debajo de cada receta: lo que cuestan los materiales y lo que ganas
+  vendiéndola, con esos mismos precios y de cuándo son. Se pone y se quita en las Opciones de
+  "¿Vendo o espero?".
 
 NODOS Y RUTA
 - Cada hierba o veta que recoge cualquiera de la hermandad (o de tus amigos) con el addon queda

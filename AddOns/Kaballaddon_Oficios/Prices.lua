@@ -436,6 +436,7 @@ end)
 function ns.AfterScan()
     if not atNeutral and ns.Net and ns.Net.Announce then ns.Net.Announce(true) end
     if ns.RefreshVentas then ns.RefreshVentas() end
+    if ns.RefreshProfit then ns.RefreshProfit() end
     ns.RequestRefresh(0.2)
 end
 
@@ -643,6 +644,8 @@ local function Coins(copper)
     return ok and text or ns.Money(copper)
 end
 
+ns.Coins = Coins
+
 local function TipLine(tip, label, cur)
     if not cur then return false end
     local old = not cur.t or time() - cur.t > 3 * DAY
@@ -662,8 +665,9 @@ function ns.AddPriceTip(tip, id, show)
     if any and show then tip:Show() end
 end
 
--- La línea «Subasta» de Auctionator: es una opción suya, aquí solo se enciende y se apaga. No distingue
--- entre la subasta de tu bando y la neutral, así que viene apagada (una sola vez: luego manda lo que elijas).
+-- Los precios de Auctionator (la línea «Subasta» al pasar el ratón y el coste y beneficio de las recetas): son
+-- opciones suyas, aquí solo se encienden y se apagan, las dos cosas a la vez. No distinguen entre la subasta de tu
+-- bando y la neutral, así que vienen apagadas (una sola vez: luego manda lo que elijas).
 local function AuctionatorConfig()
     local a = rawget(_G, "Auctionator")
     local c = a and a.Config
@@ -678,17 +682,45 @@ function ns.AuctionatorTip()
 end
 function ns.SetAuctionatorTip(on)
     local c, key = AuctionatorConfig()
-    if c then c.Set(key, on and true or false) end
+    if not c then return end
+    c.Set(key, on and true or false)
+    ns.SetAuctionatorCraft(on)
+end
+-- Coste y beneficio de Auctionator en la ventana de profesiones (su botón de buscar materiales no se toca).
+-- Devuelve true si ha cambiado algo.
+function ns.SetAuctionatorCraft(on)
+    local c = AuctionatorConfig()
+    if not c then return false end
+    on = on and true or false
+    local changed = false
+    for _, name in ipairs({ "CRAFTING_INFO_SHOW_COST", "CRAFTING_INFO_SHOW_PROFIT" }) do
+        local key = c.Options[name]
+        if key and (c.Get(key) and true or false) ~= on then
+            c.Set(key, on)
+            changed = true
+        end
+    end
+    local f = rawget(_G, "AuctionatorCraftingInfoProfessionsFrame")
+    if changed and f and f.UpdateTotal and f:IsVisible() then pcall(f.UpdateTotal, f) end
+    return changed
 end
 ns.On("PLAYER_LOGIN", function()
     ns.After(3, function()
-        if not ns.db or ns.db.auctionatorTipOff then return end
+        local db = ns.db
+        if not db or (db.auctionatorTipOff and db.auctionatorCraftOff) then return end
         local on = ns.AuctionatorTip()
         if on == nil then return end
-        ns.db.auctionatorTipOff = true
-        if on then
+        -- quien ya eligió en 4.14 la encendió a propósito: se le respeta también en las recetas
+        local chosen = db.auctionatorTipOff and on
+        local tipNow = on and not chosen
+        db.auctionatorTipOff, db.auctionatorCraftOff = true, true
+        if chosen then return end
+        local craftNow = ns.SetAuctionatorCraft(false)
+        if tipNow then
             ns.SetAuctionatorTip(false)
-            ns.Print(ns.L("he apagado el precio de Auctionator al pasar el ratón: no distingue la subasta neutral. Se enciende en «¿Vendo o espero?»."))
+            ns.Print(ns.L("he apagado los precios de Auctionator al pasar el ratón y en las recetas: no distinguen la subasta neutral. Se encienden en «¿Vendo o espero?»."))
+        elseif craftNow then
+            ns.Print(ns.L("he apagado el coste y beneficio de Auctionator en las recetas: ahora salen con nuestros precios. Se enciende en «¿Vendo o espero?»."))
         end
     end)
 end)

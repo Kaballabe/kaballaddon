@@ -114,6 +114,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "4.15.0", d = "2027-01-02",
+            items = {
+                { "N", "En la ventana de profesiones, debajo de cada receta: lo que cuestan los materiales y lo que ganas vendiéndola, con los precios de «¿Vendo o espero?» y de cuándo son. Pasa el ratón por encima para ver la cuenta entera.",
+                    "In the profession window, under each recipe: what the materials cost and what you make selling it, with the prices from «Sell or wait?» and how old they are. Hover it to see the full breakdown." },
+                { "M", "Las casillas de las Opciones de «¿Vendo o espero?» (tu bando, neutral y Auctionator) valen también para las recetas. El coste y beneficio de Auctionator se apaga para no salir repetido; si marcas su casilla, vuelve.",
+                    "The checkboxes in the Options of «Sell or wait?» (your faction, neutral and Auctionator) now apply to recipes too. Auctionator's cost and profit is turned off so it doesn't show twice; tick its box to bring it back." },
+            },
+        },
+        {
             v = "4.14.1", d = "2027-01-02",
             items = {
                 { "A", "Vuelve a verse quién de la hermandad te puede fabricar una pieza (en Plan de Equipo): desde la 4.8.0 se perdía lo que contaban los compañeros. También se pierde menos del ritmo de recolección que comparten.",

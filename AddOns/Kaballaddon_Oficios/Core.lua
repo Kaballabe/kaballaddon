@@ -10,7 +10,7 @@ do
     ns.oldRunning = ok and isLoaded and not rawget(_G, "PlanDeOficios_Migracion") and rawget(_G, "SLASH_PLANDEOFICIOS1") ~= nil
 end
 
-ns.VERSION = "4.13.0"
+ns.VERSION = "4.14.0"
 ns.G = 10000 -- cobre por moneda de oro
 ns.DAY = 86400
 
@@ -164,6 +164,8 @@ function ns.InitDB()
     db.routes.guild = db.routes.guild or {}
     db.nodeSkill = db.nodeSkill or {} -- habilidad aprendida de nodos nuevos de Forever
     if db.share == nil then db.share = true end
+    if db.tipFaction == nil then db.tipFaction = true end   -- precio al pasar el ratón: subasta de tu bando
+    if db.tipNeutral == nil then db.tipNeutral = false end  -- y subasta neutral
     if db.layerHost == nil then db.layerHost = true end
 
     KbOficiosChar = KbOficiosChar or {}

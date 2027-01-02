@@ -95,6 +95,13 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.10.2", d = "2026-12-28",
+            items = {
+                { "A", "Las misiones que llevan a una de la mazmorra sin ser obligatorias ya salen encima de ella, marcadas como «opcional». En Zul'Farrak, «Tabetha's Task» y «Tiara of the Deep» ya se ven como cadena.",
+                    "Quests that lead to a dungeon quest without being required now show above it, marked «optional». In Zul'Farrak, «Tabetha's Task» and «Tiara of the Deep» now show as a chain." },
+            },
+        },
+        {
             v = "1.10.1", d = "2026-12-15",
             items = {
                 { "M", "En la lista de AddOns del juego sale dentro de Kaballaddon, junto a los demás módulos, en vez de suelto.",

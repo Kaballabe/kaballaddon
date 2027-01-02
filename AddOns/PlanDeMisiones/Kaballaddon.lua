@@ -127,6 +127,15 @@ K.RegisterModule({
     end,
     changelog = {
         {
+            v = "1.15.0", d = "2026-12-26",
+            items = {
+                { "N", "Las misiones que empiezan con un objeto ya te dicen de dónde sale: qué bicho lo suelta (con su nivel y, si se sabe, la probabilidad), quién lo vende, en qué cofre está, qué misión lo da o dentro de qué viene, con la zona y las coordenadas. Pasa el ratón por la misión para verlo, o haz clic y la flecha te lleva. Si ya llevas el objeto, te avisa.",
+                    "Quests that start with an item now tell you where it comes from: which creature drops it (with its level and, when known, the chance), who sells it, which chest holds it, which quest gives it or what it comes inside, with zone and coordinates. Hover the quest to see it, or click and the arrow leads you there. If you already have the item, it tells you." },
+                { "A", "Las misiones que llevan a otra pero no son obligatorias ya salen en su cadena, marcadas como «opcional». Por ejemplo, «Tabetha's Task» antes de «Tiara of the Deep» (Zul'Farrak).",
+                    "Quests that lead to another one but aren't required now show in its chain, marked «optional». For example, «Tabetha's Task» before «Tiara of the Deep» (Zul'Farrak)." },
+            },
+        },
+        {
             v = "1.14.0", d = "2026-12-26",
             items = {
                 { "N", "Pestaña «Libranzas»: las 150 libranzas del artesano. Como cada una se hace una sola vez, ves cuáles has hecho ya y cuáles te quedan, qué pide cada una, cuánta reputación y dinero da y a quién se entrega. Clic, y la flecha te lleva. Se filtra por profesión y rango, y también se abre con /pdm libranzas. Si está hecha o no lo dice el propio juego, así que no tienes que marcar nada.",

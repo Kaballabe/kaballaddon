@@ -413,7 +413,7 @@ local function QuestRows(quests)
                         local req = (rec.requiredLevel and rec.requiredLevel > 0) and rec.requiredLevel or 1
                         q = { qid = st.qid, rec = rec, reqLevel = req,
                             questLevel = (rec.questLevel and rec.questLevel > 0) and rec.questLevel or req,
-                            done = false, onQuest = st.onQuest, ready = true, outside = true }
+                            done = false, onQuest = st.onQuest, ready = true, outside = true, optional = st.optional }
                     end
                 end
                 if q then
@@ -1307,6 +1307,7 @@ local function CreateWindow()
                 elseif q.onQuest then tags = " |cff33ff33(" .. L.TAG_LOG .. ")|r"
                 elseif not q.ready then tags = " |cffff8800(" .. L.TAG_CHAIN .. ")|r" end
                 if q.outside then tags = tags .. " |cff808080(" .. (L.TAG_OUTSIDE or "before the dungeon") .. ")|r" end
+                if q.optional and not q.done then tags = tags .. " |cff808080(" .. (L.TAG_OPTIONAL or "optional") .. ")|r" end
                 if q.classQuest then tags = tags .. " |cffa335ee(" .. L.TAG_CLASS .. ")|r" end
                 local indent = (e.depth or 0) * 12
                 row.text:ClearAllPoints()

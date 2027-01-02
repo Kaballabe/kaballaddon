@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 _G.PlanDeMisiones = ns
-ns.VERSION = "1.14.0"
+ns.VERSION = "1.15.0"
 
 local L = ns.L
 local D = ns.Data
@@ -334,7 +334,7 @@ end
 -- Static quest record, cached for the session.
 local QKEYS = { "name", "requiredLevel", "questLevel", "requiredRaces", "requiredClasses", "requiredMaxLevel",
     "startedBy", "finishedBy", "zoneOrSort", "preQuestSingle", "preQuestGroup", "exclusiveTo",
-    "objectivesText", "reputationReward", "nextQuestInChain" }
+    "objectivesText", "reputationReward", "nextQuestInChain", "breadcrumbs" }
 local questCache = {}
 function ns.Quest(qid)
     local r = questCache[qid]
@@ -351,16 +351,45 @@ function ns.Quest(qid)
     return r or nil
 end
 
+-- The optional quest that leads to this one (Questie: "breadcrumbs"), e.g. Tabetha's Task -> Tiara of the Deep.
+-- The one done or in the log, else the first this character can pick up; nil once it can't be picked up any more
+-- (this quest is already in the log or done).
+local function LeadIn(rec)
+    if type(rec.breadcrumbs) ~= "table" then return nil end
+    for _, id in ipairs(rec.breadcrumbs) do
+        if ns.IsCompleted(id) or ns.IsOnQuest(id) then return id end
+    end
+    if ns.IsCompleted(rec.id) or ns.IsOnQuest(rec.id) then return nil end
+    local corrections = ns.Module("QuestieCorrections")
+    local hidden = corrections and corrections.hiddenQuests
+    local classId = ns.ClassId(select(2, UnitClass("player")))
+    local classFlag = classId and 2 ^ (classId - 1) or nil
+    for _, id in ipairs(rec.breadcrumbs) do
+        local r = ns.Quest(id)
+        if r and not (hidden and hidden[id]) and ns.HasFlag(r.requiredRaces, ns.PlayerRaceFlag())
+            and ns.HasFlag(r.requiredClasses, classFlag) then
+            local npc = type(r.startedBy) == "table" and type(r.startedBy[1]) == "table" and r.startedBy[1][1]
+            local side = npc and ns.NGet(npc, "friendlyToFaction")
+            if type(side) ~= "string" or side == "" or side:find(ns.FactionLetter(), 1, true) then return id end
+        end
+    end
+    return nil
+end
+
 -- Steps of a quest chain up to this quest (prerequisites first, this quest last).
+-- optional = true: a step that leads to the next one but isn't needed to pick it up.
 function ns.QuestChain(qid)
     local steps, seen = {}, {}
-    local function visit(id, depth)
-        if seen[id] or depth > 40 or #steps >= 40 then return end
+    local function visit(id, depth, optional)
+        local old = seen[id]
+        -- seen before: only go again if it was optional and now turns out to be needed
+        if old and (old == true or optional or not old.optional) then return end
+        if depth > 40 or #steps >= 40 then return end
         seen[id] = true
         local rec = ns.Quest(id)
         if not rec then return end
         if type(rec.preQuestGroup) == "table" then
-            for _, pre in ipairs(rec.preQuestGroup) do visit(pre, depth + 1) end
+            for _, pre in ipairs(rec.preQuestGroup) do visit(pre, depth + 1, optional) end
         end
         if type(rec.preQuestSingle) == "table" and #rec.preQuestSingle > 0 then
             -- Any one of them is enough: follow the one already done, else the first.
@@ -368,12 +397,22 @@ function ns.QuestChain(qid)
             for _, pre in ipairs(rec.preQuestSingle) do
                 if ns.IsCompleted(pre) then pick = pre break end
             end
-            visit(pick, depth + 1)
+            visit(pick, depth + 1, optional)
         end
-        steps[#steps + 1] = { qid = id, rec = rec, done = ns.IsCompleted(id), onQuest = ns.IsOnQuest(id) }
+        local lead = LeadIn(rec)
+        if lead then visit(lead, depth + 1, true) end
+        local step = old or { qid = id, rec = rec, done = ns.IsCompleted(id), onQuest = ns.IsOnQuest(id) }
+        step.optional = optional or nil
+        seen[id] = step
+        if not old then steps[#steps + 1] = step end
     end
     visit(qid, 0)
     return steps
+end
+
+-- Is this the step to do now? (an optional one only counts while it's in your log)
+function ns.StepPending(s)
+    return not s.done and (s.onQuest or not s.optional)
 end
 
 -- Drop chance (%) of an item from an NPC, when Questie knows it (mostly quest items).

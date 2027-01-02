@@ -69,6 +69,9 @@ K.RegisterModule({
             { text = ns.L("Mostrar u ocultar el recuadro"), keepOpen = true, func = function() ns.ToggleTracker() end },
             { text = ns.MinimapButtonShown() and ns.L("Botón en el minimapa: sí") or ns.L("Botón en el minimapa: no"), keepOpen = true,
                 func = function() ns.ToggleMinimapButton(); K.RefreshMain() end },
+            { text = ns.SellButtonShown() and ns.L("¿Vendo o espero?: minimapa: sí") or ns.L("¿Vendo o espero?: minimapa: no"), keepOpen = true,
+                tip = ns.L("Un botón con una moneda en el minimapa que abre «¿Vendo o espero?»."),
+                func = function() ns.ToggleSellButton(); K.RefreshMain() end },
         }
     end,
     tutorial = function()
@@ -110,6 +113,21 @@ K.RegisterModule({
         return out
     end,
     changelog = {
+        {
+            v = "4.14.0", d = "2027-01-02",
+            items = {
+                { "N", "«¿Vendo o espero?» nueva, con el aspecto de los demás planes y una pestaña por subasta: la de tu bando y la neutral. En Opciones puedes separar la lista en grupos que se pliegan con un clic en su título. Si abres una subasta neutral, sale directamente la suya.",
+                    "New «Sell or wait?», with the look of the other plans and one tab per auction house: your faction's and the neutral one. In Options you can split the list into groups you can fold by clicking their title. If you open a neutral auction house, its tab shows straight away." },
+                { "M", "Si tienes Auctionator, su precio al pasar el ratón viene apagado, porque no dice de qué subasta es. Lo enciendes en las Opciones de «¿Vendo o espero?»; comprar y vender con Auctionator sigue igual.",
+                    "If you have Auctionator, its price on hover is off by default, because it does not say which auction house it is from. Turn it on in the Options of «Sell or wait?»; buying and selling with Auctionator is unchanged." },
+                { "N", "Botón de «¿Vendo o espero?» en el minimapa, con una moneda. Viene apagado: se enciende en la página de Plan de Oficios en Kaballaddon o en sus Opciones.",
+                    "«Sell or wait?» button on the minimap, with a coin. It is off by default: turn it on in Profession Plan's Kaballaddon page or in its Options." },
+                { "N", "Precio de subasta al pasar el ratón por un objeto, diciendo de qué subasta es y de cuándo. En las Opciones de «¿Vendo o espero?» eliges cuáles salen: la de tu bando (encendida) y la neutral (apagada hasta que la marques).",
+                    "Auction price when you hover an item, saying which auction house it is from and how old it is. In the Options of «Sell or wait?» you choose which ones show: your faction's (on) and the neutral one (off until you tick it)." },
+                { "A", "Escanear en las subastas neutrales (Gadgetzan, Bahía del Botín y Vista Eterna) ya funciona. Como tienen menos objetos, el escaneo no contaba como completo y sus precios se mezclaban con los de tu bando. Ahora van aparte: en una subasta neutral, «¿Vendo o espero?» enseña los precios de allí, y no se comparten con la hermandad. Si habías escaneado en una, escanea otra vez la de tu bando para ponerla al día.",
+                    "Scanning at the neutral auction houses (Gadgetzan, Booty Bay and Everlook) now works. As they have fewer items, the scan did not count as complete and its prices got mixed with your faction's. They are now kept apart: at a neutral auction house, «Sell or wait?» shows the prices there, and they are not shared with the guild. If you had scanned at one, scan your faction's again to bring it up to date." },
+            },
+        },
         {
             v = "4.13.0", d = "2026-12-26",
             items = {

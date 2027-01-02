@@ -16,31 +16,164 @@ local function PickSpawn(spawns, preferZone)
     return { areaId = zone, x = s[1], y = s[2] }
 end
 
+local function NpcPoint(npcId, prefer)
+    local pt = PickSpawn(ns.NGet(npcId, "spawns"), prefer)
+    if pt then pt.name = ns.NGet(npcId, "name") end
+    return pt
+end
+
+local function ObjectPoint(objId, prefer)
+    local pt = PickSpawn(ns.OGet(objId, "spawns"), prefer)
+    if pt then pt.name = ns.OGet(objId, "name") end
+    return pt
+end
+
+-- First creature or object of a startedBy / finishedBy list with a known place
+local function GiverPoint(givers, prefer)
+    if type(givers) ~= "table" then return nil end
+    for _, npcId in ipairs(givers[1] or {}) do
+        local pt = NpcPoint(npcId, prefer)
+        if pt then return pt end
+    end
+    for _, objId in ipairs(givers[2] or {}) do
+        local pt = ObjectPoint(objId, prefer)
+        if pt then return pt end
+    end
+    return nil
+end
+
+---------------------------------------------------------------------------
+-- De dónde sale un objeto (para las misiones que empiezan con uno): quién lo suelta o lo vende, qué cofre
+-- o cosa del suelo lo tiene, qué misión lo da, o dentro de qué otro objeto viene.
+---------------------------------------------------------------------------
+local WORLD_DROP = 15   -- si lo sueltan más bichos que estos, no tiene un sitio propio
+local KIND_SCORE = { VENDOR = 300, OBJECT = 200, REWARD = 100, DROP = 0, CONTAINER = -500 }
+local sourceCache, sourceLevel = {}, nil
+
+local function CollectSources(itemId, prefer, level, out, via, seen)
+    if seen[itemId] then return end
+    seen[itemId] = true
+    local letter = ns.FactionLetter()
+    local function Add(kind, id, name, pt, bonus)
+        local s = { kind = kind, id = id, name = name or "?", point = pt, via = via }
+        s.score = KIND_SCORE[kind] + (bonus or 0) + (not pt and -1000 or (pt.x < 0 and -150 or 0))   -- mejor los que tienen coordenadas
+            + ((pt and prefer and pt.areaId == prefer) and 10 or 0)
+        out[#out + 1] = s
+        return s
+    end
+    -- ¿Es amigo de tu facción? nil si no lo es de ninguna
+    local function Friendly(npcId)
+        local f = ns.NGet(npcId, "friendlyToFaction")
+        if type(f) ~= "string" or f == "" then return nil end
+        return f:find(letter, 1, true) and true or false
+    end
+    for _, npcId in ipairs(ns.IGet(itemId, "vendors") or {}) do
+        Add("VENDOR", npcId, ns.NGet(npcId, "name"), NpcPoint(npcId, prefer), Friendly(npcId) == false and -2000 or 0)
+    end
+    for _, objId in ipairs(ns.IGet(itemId, "objectDrops") or {}) do
+        Add("OBJECT", objId, ns.OGet(objId, "name"), ObjectPoint(objId, prefer))
+    end
+    for _, qid in ipairs(ns.IGet(itemId, "questRewards") or {}) do
+        local rec = ns.Quest(qid)
+        if rec then Add("REWARD", qid, rec.name, GiverPoint(rec.startedBy, rec.zoneOrSort)) end
+    end
+    for _, npcId in ipairs(ns.IGet(itemId, "npcDrops") or {}) do
+        local lo = ns.NGet(npcId, "minLevel") or 0
+        local hi = ns.NGet(npcId, "maxLevel") or lo
+        local chance = ns.DropChance(itemId, npcId)
+        local bonus = math.min(chance or 0, 100) - math.max(0, lo - level) * 3
+        if Friendly(npcId) then bonus = bonus - 2000 end
+        local s = Add("DROP", npcId, ns.NGet(npcId, "name"), NpcPoint(npcId, prefer), bonus)
+        s.min, s.max, s.chance = lo, hi, chance
+    end
+    for _, box in ipairs(ns.IGet(itemId, "itemDrops") or {}) do
+        local before = #out
+        CollectSources(box, prefer, level, out, via or box, seen)
+        if #out == before and not via then Add("CONTAINER", box, ns.IGet(box, "name")) end
+    end
+end
+
+-- Lista de sitios de donde sale, el mejor primero (sin repetir nombre y zona). many = cuántos bichos lo
+-- sueltan si es un botín suelto por el mundo; nil si tiene su sitio.
+function ns.ItemSources(itemId, prefer)
+    local level = UnitLevel("player") or 1
+    if sourceLevel ~= level then sourceCache, sourceLevel = {}, level end
+    local c = sourceCache[itemId]
+    if c then return c, c.many end
+    local all = {}
+    CollectSources(itemId, prefer, level, all, nil, {})
+    table.sort(all, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return a.id < b.id
+    end)
+    c = {}
+    local seen, drops = {}, 0
+    for _, s in ipairs(all) do
+        local key = s.kind .. ":" .. s.name .. ":" .. tostring(s.point and s.point.areaId)
+        if not seen[key] then
+            seen[key] = true
+            c[#c + 1] = s
+            if s.kind == "DROP" then drops = drops + 1 end
+        end
+    end
+    if drops > WORLD_DROP and c[1].kind == "DROP" then c.many = drops end
+    sourceCache[itemId] = c
+    return c, c.many
+end
+
+-- "Lo suelta: Fulano (10-12) - Páramos de Poniente (44, 70) - 5%"
+function ns.ItemSourceText(s)
+    local text = L["SRC_" .. s.kind]:format(s.name)
+    if s.kind == "DROP" and s.max and s.max > 0 then
+        text = text .. " (" .. (s.min ~= s.max and ("%d-%d"):format(s.min, s.max) or tostring(s.max)) .. ")"
+    end
+    local pt = s.point
+    if pt then
+        local zone = ns.ZoneName(pt.areaId)
+        if zone then text = text .. " - " .. zone end
+        if pt.x and pt.x >= 0 then text = text .. (" (%.0f, %.0f)"):format(pt.x, pt.y) end
+    end
+    if s.chance then text = text .. (s.chance < 1 and " - %.1f%%" or " - %.0f%%"):format(s.chance) end
+    if s.via then text = text .. " - " .. L.SRC_INSIDE:format(ns.IGet(s.via, "name") or "?") end
+    return text
+end
+
+local function HasItem(itemId)
+    local count = (C_Item and C_Item.GetItemCount) or rawget(_G, "GetItemCount")
+    if not count then return false end
+    local ok, n = pcall(count, itemId)
+    return ok and type(n) == "number" and n > 0
+end
+
+-- Líneas de texto de dónde sale el objeto (max = cuántos sitios como mucho)
+function ns.ItemSourceLines(itemId, prefer, max)
+    if HasItem(itemId) then return { L.SRC_HAVE } end
+    local list, many = ns.ItemSources(itemId, prefer)
+    if #list == 0 then
+        return { (ns.WritItemLines and ns.WritItemLines(itemId)) and L.SRC_WRIT or L.SRC_UNKNOWN }
+    end
+    local out = {}
+    if many then out[1] = L.SRC_MANY:format(many) end
+    local n = math.min(max or 3, #list)
+    for i = 1, n do out[#out + 1] = ns.ItemSourceText(list[i]) end
+    if #list > n and not many then out[#out + 1] = L.SRC_MORE:format(#list - n) end
+    return out
+end
+
 -- Where to go for a quest. which = "start" | "end".
--- Returns point {areaId, x, y, name} or nil, startItemId.
+-- Returns point {areaId, x, y, name} or nil, startItemId. If the quest starts with an item, the point is where
+-- the item comes from (nil if nobody knows or if it drops all over the world).
 function ns.QuestPoint(qid, which)
     local rec = ns.Quest(qid)
     if not rec then return nil end
-    local givers = (which == "end") and rec.finishedBy or rec.startedBy
-    if type(givers) ~= "table" then return nil end
-    for _, npcId in ipairs(givers[1] or {}) do
-        local pt = PickSpawn(ns.NGet(npcId, "spawns"), rec.zoneOrSort)
-        if pt then
-            pt.name = ns.NGet(npcId, "name")
-            return pt
-        end
-    end
-    for _, objId in ipairs(givers[2] or {}) do
-        local pt = PickSpawn(ns.OGet(objId, "spawns"), rec.zoneOrSort)
-        if pt then
-            pt.name = ns.OGet(objId, "name")
-            return pt
-        end
-    end
-    if which ~= "end" and type(givers[3]) == "table" and givers[3][1] then
-        return nil, givers[3][1]
-    end
-    return nil
+    if which == "end" then return GiverPoint(rec.finishedBy, rec.zoneOrSort) end
+    local pt = GiverPoint(rec.startedBy, rec.zoneOrSort)
+    if pt then return pt end
+    local items = type(rec.startedBy) == "table" and rec.startedBy[3]
+    local item = type(items) == "table" and items[1]
+    if not item then return nil end
+    local list, many = ns.ItemSources(item, rec.zoneOrSort)
+    return not many and list[1] and list[1].point or nil, item
 end
 
 local function UiMapForArea(areaId)
@@ -229,18 +362,6 @@ local function ObjectiveDone(logList, name)
     return nil
 end
 
-local function NpcPoint(npcId, prefer)
-    local pt = PickSpawn(ns.NGet(npcId, "spawns"), prefer)
-    if pt then pt.name = ns.NGet(npcId, "name") end
-    return pt
-end
-
-local function ObjectPoint(objId, prefer)
-    local pt = PickSpawn(ns.OGet(objId, "spawns"), prefer)
-    if pt then pt.name = ns.OGet(objId, "name") end
-    return pt
-end
-
 -- Where to do the first objective still pending (from Questie: creatures, objects, items, kill credit).
 -- Returns point {areaId, x, y, name} or nil.
 function ns.ObjectivePoint(qid)
@@ -307,7 +428,7 @@ function ns.NextStep(qid)
         chain = { { qid = qid, rec = rec, done = ns.IsCompleted(qid), onQuest = ns.IsOnQuest(qid) } }
     end
     for i, s in ipairs(chain) do
-        if not s.done then
+        if ns.StepPending(s) then
             local action = "PICKUP"
             if s.onQuest then action = ns.QuestReadyToTurnIn(s.qid) and "TURNIN" or "OBJECTIVE" end
             return { qid = s.qid, rec = s.rec, index = i, total = #chain, action = action }
@@ -341,6 +462,16 @@ local function GoToPoint(rec, pt, label)
     return ns.SetWaypoint(map, x, y, title)
 end
 
+-- Misión que empieza con un objeto: dice en el chat de dónde sale y pone la flecha al mejor sitio.
+local function GoToStartItem(rec, itemId, label)
+    ns.Print(rec.name .. ": " .. L.STARTED_BY_ITEM:format(ns.ItemLinkOrName(ns.GetItem(itemId))))
+    for _, line in ipairs(ns.ItemSourceLines(itemId, rec.zoneOrSort, 3)) do ns.Print(line) end
+    if HasItem(itemId) then return false end
+    local best = ns.ItemSources(itemId, rec.zoneOrSort)[1]
+    if best and best.point then return GoToPoint(rec, best.point, label) end
+    return false
+end
+
 -- Click on a quest: arrow to whatever comes next (pick up the step, do it, or turn it in).
 function ns.GoToNext(qid)
     local step = ns.NextStep(qid)
@@ -349,12 +480,9 @@ function ns.GoToNext(qid)
     ns.Print(ns.NextStepText(step))
     if step.action == "PICKUP" then
         local pt, startItem = ns.QuestPoint(step.qid, "start")
+        if startItem then return GoToStartItem(step.rec, startItem, label) end
         if pt then return GoToPoint(step.rec, pt, label) end
-        if startItem then
-            ns.Print(step.rec.name .. ": " .. L.STARTED_BY_ITEM:format(ns.ItemLinkOrName(ns.GetItem(startItem))))
-        else
-            ns.Print(L.NO_LOCATION:format(step.rec.name))
-        end
+        ns.Print(L.NO_LOCATION:format(step.rec.name))
         return false
     end
     if step.action == "OBJECTIVE" then
@@ -374,13 +502,9 @@ function ns.GoTo(qid, which, direct)
     local rec = ns.Quest(qid)
     if not rec then return end
     local pt, startItem = ns.QuestPoint(qid, which)
+    if startItem then GoToStartItem(rec, startItem) return end
     if not pt then
-        if startItem then
-            local info = ns.GetItem(startItem)
-            ns.Print(rec.name .. ": " .. L.STARTED_BY_ITEM:format(ns.ItemLinkOrName(info)))
-        else
-            ns.Print(L.NO_LOCATION:format(rec.name))
-        end
+        ns.Print(L.NO_LOCATION:format(rec.name))
         return
     end
     local title = rec.name .. (pt.name and (" - " .. pt.name) or "")

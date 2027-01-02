@@ -34,14 +34,17 @@ m.days[WAIT][today] = 300
 
 ns.ToggleVentas()
 local v = _G.KbOficiosVentas
+ok(#v.lines == 3 and v.rows[1].entry and v.rows[1].entry.id == SELL, "de serie, la lista sale seguida, sin grupos")
+ns.char.ventasGroups = true; ns.RefreshVentas()
 ok(v and v:IsShown(), "la ventana se abre")
 ok(#W.errors == 0, "sin errores al pintarla" .. (W.errors[1] and (": " .. tostring(W.errors[1])) or ""))
 local function RowOf(id) for _, r in ipairs(v.rows) do if r.entry and r.entry.id == id then return r end end end
-local first = v.rows[1].entry
+ok(v.rows[1].entry == nil and v.rows[1].header:GetText():find("Vender ya"), "la lista va en grupos con su título")
+local first = v.rows[2].entry
 ok(first and first.id == SELL and first.info.code == "sell", "primero lo que hay que vender ya")
-ok(v.rows[2].entry and v.rows[2].entry.id == WAIT and v.rows[3].entry.id == NEW, "después lo de esperar y al final lo que no tiene historial")
+ok(v.rows[4].entry and v.rows[4].entry.id == WAIT and v.rows[6].entry.id == NEW, "después lo de esperar y al final lo que no tiene historial")
 ok(v.sum == nil, "sin la franja de resumen arriba")
-ok(v.selected == SELL and v.rows[1].sel:IsShown(), "la gráfica sale del primer objeto, marcado en la lista")
+ok(v.selected == SELL and v.rows[2].sel:IsShown(), "la gráfica sale del primer objeto, marcado en la lista")
 
 local c = v.chart
 local days = c.days
@@ -59,10 +62,18 @@ for i = 1, 13 do wds[days[i].wd:GetText()] = true end
 local nwd = 0; for _ in pairs(wds) do nwd = nwd + 1 end
 ok(nwd == 7, "debajo de cada punto, el día de la semana (los 7)")
 
+-- plegar y desplegar un grupo
+v.rows[1]:GetScript("OnClick")(v.rows[1])
+ok(RowOf(SELL) == nil and RowOf(WAIT) and v.rows[1].header:GetText():find("Plus") and v.rows[1].header:GetText():find("%(1%)"), "clic en el título: el grupo se pliega y dice cuántos tiene")
+ok(v.selected == SELL and days[14].price == 150, "la gráfica no cambia al plegar")
+ok(ns.char.ventasFold["Vender ya"], "se recuerda")
+v.rows[1]:GetScript("OnClick")(v.rows[1])
+ok(RowOf(SELL) and v.rows[1].header:GetText():find("Minus"), "otro clic: se despliega")
+
 -- clic en otra fila: cambia la gráfica
 RowOf(WAIT):GetScript("OnClick")(RowOf(WAIT))
 ok(v.selected == WAIT and days[14].price == 300, "al pinchar otra fila, la gráfica es la suya")
-ok(not v.rows[1].sel:IsShown() and RowOf(WAIT).sel:IsShown(), "la fila elegida queda marcada")
+ok(not v.rows[2].sel:IsShown() and RowOf(WAIT).sel:IsShown(), "la fila elegida queda marcada")
 
 -- objeto sin días anteriores: la gráfica lo dice
 RowOf(NEW):GetScript("OnClick")(RowOf(NEW))
@@ -92,9 +103,9 @@ ns.RefreshVentas()
 local vis = 0
 for _, r in ipairs(v.rows) do if r:IsShown() then vis = vis + 1 end end
 ok(#v.list == 34 and vis < 34 and v.scroll:IsShown(), ("34 objetos, %d a la vista y barra de desplazamiento"):format(vis))
-local firstId = v.rows[1].entry.id
+local firstId = v.rows[2].entry.id
 v:GetScript("OnMouseWheel")(v, -1)
-ok(v.offset == 3 and v.rows[1].entry.id ~= firstId, "la rueda del ratón baja la lista")
+ok(v.offset == 3 and not (v.rows[2].entry and v.rows[2].entry.id == firstId), "la rueda del ratón baja la lista")
 for _ = 1, 20 do v:GetScript("OnMouseWheel")(v, -1) end
 ok(v.rows[vis].entry == v.list[#v.list], "se puede bajar hasta el último")
 v:GetScript("OnMouseWheel")(v, 50)

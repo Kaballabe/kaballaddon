@@ -171,14 +171,14 @@ end
 
 local function DescribePoint(qid, which)
     local pt, startItem = ns.QuestPoint(qid, which)
-    if pt then
+    if startItem then
+        return L.STARTED_BY_ITEM:format(ns.ItemLinkOrName(ns.GetItem(startItem))), startItem
+    elseif pt then
         local zone = ns.ZoneName(pt.areaId) or ""
         if pt.x and pt.x >= 0 then
             return ("%s - %s (%.0f, %.0f)"):format(pt.name or "?", zone, pt.x, pt.y)
         end
         return ("%s - %s"):format(pt.name or "?", zone)
-    elseif startItem then
-        return L.STARTED_BY_ITEM:format(ns.ItemLinkOrName(ns.GetItem(startItem)))
     end
 end
 
@@ -200,8 +200,11 @@ local function ShowQuestTooltip(row)
     GameTooltip:AddLine(L.QUEST_LEVEL:format(r.questLevel, r.reqLevel), 1, 1, 1)
     local zone = r.zoneText or zoneCache[r.qid]
     if zone and zone ~= "" then GameTooltip:AddDoubleLine(L.ZONE, zone, 0.8, 0.8, 0.8, 1, 1, 1) end
-    local starts = DescribePoint(r.qid, "start")
+    local starts, startItem = DescribePoint(r.qid, "start")
     if starts then GameTooltip:AddDoubleLine(L.STARTS, starts, 0.8, 0.8, 0.8, 1, 1, 1) end
+    if startItem and not r.onQuest then   -- de dónde sale ese objeto
+        for _, line in ipairs(ns.ItemSourceLines(startItem, rec.zoneOrSort, 3)) do GameTooltip:AddLine("   " .. line, 1, 0.82, 0.4, true) end
+    end
     local ends = DescribePoint(r.qid, "end")
     if ends then GameTooltip:AddDoubleLine(L.ENDS, ends, 0.8, 0.8, 0.8, 1, 1, 1) end
     if r.onQuest and not r.verdict then GameTooltip:AddLine(L.IN_LOG, 0.2, 1, 0.2) end
@@ -272,7 +275,7 @@ function ns.AddChainLines(tooltip, qid)
     local first = math.max(1, #chain - MAX + 1)
     if first > 1 then tooltip:AddLine(L.CHAIN_MORE:format(first - 1), 0.6, 0.6, 0.6) end
     local nextIndex
-    for i, s in ipairs(chain) do if not s.done then nextIndex = i break end end
+    for i, s in ipairs(chain) do if ns.StepPending(s) then nextIndex = i break end end
     for i = first, #chain do
         local s = chain[i]
         local lvl = (s.rec.questLevel and s.rec.questLevel > 0) and s.rec.questLevel or (s.rec.requiredLevel or 0)
@@ -283,6 +286,7 @@ function ns.AddChainLines(tooltip, qid)
         else mark, r, g, b = "|cffff8800-|r", 1, 1, 1 end
         local tag = ""
         if s.onQuest and not s.done then tag = " |cff33ff33(" .. L.TAG_LOG .. ")|r" end
+        if s.optional and not s.done then tag = tag .. " |cff808080(" .. L.TAG_OPTIONAL .. ")|r" end
         if i == nextIndex then tag = tag .. " |cff33ccff<< " .. L.NEXT_TAG .. "|r" end
         tooltip:AddLine(("%s %d. [%d] %s%s"):format(mark, i, lvl, s.rec.name or "?", tag), r, g, b)
     end

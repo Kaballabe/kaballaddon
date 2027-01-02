@@ -3,7 +3,7 @@ local ADDON = ...
 local ns = PlanDeMisiones
 local D = ns.Data
 
-ns.EQUIPO_VERSION = "1.8.1"
+ns.EQUIPO_VERSION = "1.9.0"
 ns.EQUIPO_ICON = "Interface\\Icons\\INV_Chest_Plate06"
 
 local E = {}
@@ -41,7 +41,8 @@ local T = E.T
 ---------------------------------------------------------------------------
 local DEFAULTS = { mode = "WORST", dots = true, weapon = "ALL", tooltip = true } -- tooltip: % de mejora al pasar el ratón por una pieza -- weapon: ALL | 1H | 2H (mano derecha)
 -- tablas: collapsed = apartados plegados { QUEST = true, ... }; tracked = mejoras que sigues { [objeto] = {...} }
-local TABLES = { "collapsed", "tracked" }
+-- bells = campanas encendidas { [bicho] = { sec = 10|5, name } } (ver Campana.lua)
+local TABLES = { "collapsed", "tracked", "bells" }
 
 function E.Settings()
     local c = ns.char
@@ -92,8 +93,15 @@ E.SLOTS = {
     { inv = 17, key = "OFFHAND",  button = "CharacterSecondaryHandSlot", g = "SECONDARYHANDSLOT", es = "Mano izquierda", en = "Off hand" },
     { inv = 18, key = "RANGED",   button = "CharacterRangedSlot",        g = "RANGEDSLOT",        es = "A distancia",    en = "Ranged" },
 }
+-- Abalorios: lo que valen está en su efecto de «Uso:» o «Equipar:», no en las stats. Se listan los que puedes
+-- conseguir, pero sin % (noScore). Van aparte de E.SLOTS para que ni se marquen ni cuenten en la barra.
+E.TRINKETS = {
+    { inv = 13, key = "TRINKET", noScore = true, button = "CharacterTrinket0Slot", g = "TRINKET0SLOT", es = "Abalorio 1", en = "Trinket 1" },
+    { inv = 14, key = "TRINKET", noScore = true, button = "CharacterTrinket1Slot", g = "TRINKET1SLOT", es = "Abalorio 2", en = "Trinket 2" },
+}
 E.BY_INV = {}
 for _, s in ipairs(E.SLOTS) do E.BY_INV[s.inv] = s end
+for _, s in ipairs(E.TRINKETS) do E.BY_INV[s.inv] = s end
 
 local function ClientIsSpanish()
     local loc = GetLocale and GetLocale() or "enUS"
@@ -444,9 +452,27 @@ local function Over(s)
     local level = UnitLevel("player") or 1
     return {
         class = classFile, isPlayerClass = true, classFlag = ns.ClassId(classFile) and 2 ^ (ns.ClassId(classFile) - 1) or nil,
-        armorMode = "AUTO", slot = SlotKey(s), onlyUpgrades = true, stats = E.Stats(classFile),
-        maxLevel = level + 3, onlyReady = false,
+        armorMode = "AUTO", slot = SlotKey(s), maxLevel = level + 3, onlyReady = false,
+        -- abalorios: sin puntos no hay «mejor» ni «peor», así que no se descarta ninguno por sus stats
+        onlyUpgrades = not s.noScore, stats = s.noScore and {} or E.Stats(classFile),
     }
+end
+
+-- Si ya llevas puesto ese abalorio (en cualquiera de los dos huecos)
+local function WearingTrinket(id)
+    for _, s in ipairs(E.TRINKETS) do
+        local link = GetInventoryItemLink("player", s.inv)
+        if link and tonumber(link:match("item:(%d+)")) == id then return true end
+    end
+    return false
+end
+
+-- Sin puntos: primero los de mejor calidad y, a igual calidad, los de más nivel
+local function TrinketSort(a, b)
+    local x, y = a.info, b.info
+    if (x.quality or 0) ~= (y.quality or 0) then return (x.quality or 0) > (y.quality or 0) end
+    if (x.reqLevel or 0) ~= (y.reqLevel or 0) then return (x.reqLevel or 0) > (y.reqLevel or 0) end
+    return (x.id or 0) < (y.id or 0)
 end
 
 -- Dungeons worth doing for gear around your level (not announced ones)
@@ -548,8 +574,10 @@ function E.CraftedUpgrades(s)
         elseif (info.reqLevel or 1) <= level + 3 and ns.CanUse(ctx.class, info, level, ctx.armorMode) and E.RoleAllows(info) then
             local score = ns.Score(info.stats, ctx.class, ctx.stats)
             if score and not (ctx.hasStats and score == 0) then
-                local equipped = D.INV_SLOTS[info.equipLoc] and ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats) or nil
-                if score > (equipped or 0) then
+                local equipped = not s.noScore and D.INV_SLOTS[info.equipLoc] and ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats) or nil
+                local good = score > (equipped or 0)
+                if s.noScore then good = not WearingTrinket(info.id) end
+                if good then
                     out[#out + 1] = { info = info, score = score, equipped = equipped, craft = c }
                 end
             end
@@ -559,8 +587,10 @@ function E.CraftedUpgrades(s)
         local ga = a.craft.known and 0 or (a.craft.nobody and 2 or 1)
         local gb = b.craft.known and 0 or (b.craft.nobody and 2 or 1)
         if ga ~= gb then return ga < gb end
+        if s.noScore then return TrinketSort(a, b) end
         return a.score > b.score
     end)
+    if s.noScore then return out, pending, false end -- hay pocos y no se sabe cuáles son mejores: salen todos
     local nobody = 0
     for i = #out, 1, -1 do
         if out[i].craft.nobody then
@@ -822,7 +852,8 @@ function E.WorldDrops(s, done)
         ns.RunJob("equipoDropsSlot", function()
             for i, id in ipairs(cands) do
                 local req = ns.IGet(id, "requiredLevel") or 0
-                if req <= level + 3 and req >= level - 15 then
+                -- muchos abalorios no piden nivel (0)
+                if req <= level + 3 and (req >= level - 15 or (s.noScore and req == 0)) then
                     local info = ns.GetItem(id)
                     if not info.stats and not info.link then
                         pending = true
@@ -831,7 +862,9 @@ function E.WorldDrops(s, done)
                         and ns.CanUse(ctx.class, info, level, ctx.armorMode) and E.RoleAllows(info) then
                         local score, equipped, isUp
                         score = ns.Score(info.stats, ctx.class, ctx.stats)
-                        if score and not (ctx.hasStats and score == 0) then
+                        if s.noScore then
+                            isUp = (info.quality or 2) >= 2 and not WearingTrinket(id)
+                        elseif score and not (ctx.hasStats and score == 0) then
                             equipped = D.INV_SLOTS[info.equipLoc] and ns.EquippedScore(info.equipLoc, ctx.class, ctx.stats) or nil
                             isUp = score > (equipped or 0)
                         end
@@ -850,7 +883,7 @@ function E.WorldDrops(s, done)
                 if i % 25 == 0 then coroutine.yield() end
             end
         end, function()
-            table.sort(out, function(a, b) return a.score > b.score end)
+            table.sort(out, s.noScore and TrinketSort or function(a, b) return a.score > b.score end)
             local total = #out
             for i = #out, DROP_MAX + 1, -1 do out[i] = nil end
             done(out, pending, false, total)
@@ -951,7 +984,10 @@ function E.FindUpgrades(s, done)
     local pendingParts = 3
     local function finish()
         pendingParts = pendingParts - 1
-        if pendingParts == 0 then done(result) end
+        if pendingParts > 0 then return end
+        -- los abalorios se han mirado sin stats: que esos ceros no se queden guardados
+        if s.noScore then ns.ResetEquippedCache() end
+        done(result)
     end
     if ns.FindQuestRewards then
         ns.FindQuestRewards(over, function(list)
@@ -960,9 +996,10 @@ function E.FindUpgrades(s, done)
                 -- sin orbes ni libros si tu rol no es de sanador o lanzador (E.RoleAllows)
                 local items = {}
                 for _, it in ipairs(r.items or {}) do
-                    if E.RoleAllows(it.info) then items[#items + 1] = it end
+                    if E.RoleAllows(it.info) and not (s.noScore and WearingTrinket(it.info.id)) then items[#items + 1] = it end
                 end
                 if #items > 0 then
+                    if s.noScore then table.sort(items, TrinketSort) end
                     r.items = items
                     result.quests[#result.quests + 1] = r
                 end
@@ -987,15 +1024,18 @@ function E.FindUpgrades(s, done)
             for _, d in ipairs(E.DungeonsNear(level)) do
                 local ok, loot = pcall(ns.DungeonLootFor, d, math.max(level, d.min), over)
                 if ok and type(loot) == "table" then
+                    if s.noScore then table.sort(loot, TrinketSort) end
                     local items = {}
                     for _, it in ipairs(loot) do
                         -- como en misiones: nada que pida más de tu nivel +3 para equiparlo
                         local id = it.info and it.info.id
-                        if it.upgrade and (it.info.reqLevel or 1) <= level + 3 and not (id and seen[id]) and E.RoleAllows(it.info) then
+                        local good = it.upgrade
+                        if s.noScore then good = not WearingTrinket(id) end
+                        if good and (it.info.reqLevel or 1) <= level + 3 and not (id and seen[id]) and E.RoleAllows(it.info) then
                             items[#items + 1] = it
                             if id then seen[id] = true end
                         end
-                        if #items >= 4 then break end
+                        if #items >= 4 and not s.noScore then break end
                     end
                     if #items > 0 then result.dungeons[#result.dungeons + 1] = { d = d, items = items } end
                 end

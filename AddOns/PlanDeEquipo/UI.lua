@@ -98,13 +98,15 @@ end
 -- they are added again after every redraw, never twice.
 local MARK_ES = "Ctrl+clic: dónde conseguir una mejora (Plan de Equipo)"
 local MARK_EN = "Ctrl+click: where to get an upgrade (Gear Plan)"
+local TRINKET_ES = "Ctrl+clic: abalorios que puedes conseguir (Plan de Equipo)"
+local TRINKET_EN = "Ctrl+click: trinkets you can get (Gear Plan)"
 local SLOT_BY_BUTTON = {}
 local function HasOurLines()
     local n = GameTooltip.NumLines and GameTooltip:NumLines() or 0
     for i = n, 1, -1 do
         local fs = _G["GameTooltipTextLeft" .. i]
         local t = fs and fs.GetText and fs:GetText()
-        if t == MARK_ES or t == MARK_EN then return true end
+        if t == MARK_ES or t == MARK_EN or t == TRINKET_ES or t == TRINKET_EN then return true end
     end
     return false
 end
@@ -120,7 +122,8 @@ local function AddSlotLines(b)
         GameTooltip:AddLine("|cffb84dff" .. T("Plan de Equipo", "Gear Plan") .. ":|r "
             .. T("llevas un arma a dos manos", "you wield a two-handed weapon"), 0.8, 0.8, 0.8, true)
     end
-    GameTooltip:AddLine(T(MARK_ES, MARK_EN), 0.7, 0.5, 1)
+    if s.noScore then GameTooltip:AddLine(T(TRINKET_ES, TRINKET_EN), 0.7, 0.5, 1)
+    else GameTooltip:AddLine(T(MARK_ES, MARK_EN), 0.7, 0.5, 1) end
     GameTooltip:Show()
 end
 E.AddSlotLines = AddSlotLines
@@ -131,7 +134,7 @@ local function HookSlots()
     if type(rawget(_G, "PaperDollItemSlotButton_OnEnter")) == "function" then
         hooksecurefunc("PaperDollItemSlotButton_OnEnter", function(self) AddSlotLines(self) end)
     end
-    for _, s in ipairs(E.SLOTS) do
+    for _, s in pairs(E.BY_INV) do
         local b = _G[s.button]
         if b then SLOT_BY_BUTTON[b] = s end
         if b and b.HookScript then
@@ -272,9 +275,6 @@ local BOTTOM_ROW = { 16, 17, 18 }
 local SHOW_ONLY = {
     [4] = { g = "SHIRTSLOT", es = "Camisa", en = "Shirt" },
     [19] = { g = "TABARDSLOT", es = "Tabardo", en = "Tabard" },
-    -- abalorios: su valor está en el efecto de «Uso:» o «Equipar:», no en las stats; no se miden
-    [13] = { g = "TRINKET0SLOT", es = "Abalorio 1", en = "Trinket 1" },
-    [14] = { g = "TRINKET1SLOT", es = "Abalorio 2", en = "Trinket 2" },
 }
 
 local function EmptyTexture(g)
@@ -327,6 +327,17 @@ local function CreateSlotButton(parent, inv, side)
         if only then
             if link then ShowEquipped(self.inv, link) else GameTooltip:AddLine(T(only.es, only.en), 1, 0.82, 0) end
             GameTooltip:Show()
+            return
+        end
+        -- abalorios: no se miden, pero el clic enseña los que puedes conseguir
+        local s = E.BY_INV[self.inv]
+        if s and s.noScore then
+            if link then ShowEquipped(self.inv, link) else GameTooltip:AddLine(E.SlotName(s), 1, 0.82, 0) end
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(T("Sin %: lo que vale un abalorio está en su efecto, no en las stats.", "No %: a trinket's worth is in its effect, not in stats."), 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine(T("Clic: abalorios que puedes conseguir.", "Click: trinkets you can get."), 0.7, 0.7, 0.7)
+            GameTooltip:Show()
+            HideCompare()
             return
         end
         local e = E.byInv and E.byInv[self.inv]
@@ -623,6 +634,9 @@ local function CreateListRow(parent)
     end)
     dp:SetScript("OnLeave", GameTooltip_Hide)
     row.dp = dp
+    -- bell (elite and rare mobs): same place, a row never has both
+    row.bell = E.Bell.CreateButton(row, function() F:RenderDetail() end)
+    row.bell:SetPoint("RIGHT", star, "LEFT", -4, 0)
 
     row:SetScript("OnClick", function(self, button)
         local en = self.entry
@@ -645,9 +659,14 @@ local function CreateListRow(parent)
             return
         end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        -- abalorios: primero el objeto, con su efecto, que es lo que hay que mirar
+        if en.trinket and en.id then
+            if GameTooltip.SetItemByID then GameTooltip:SetItemByID(en.id) else GameTooltip:SetHyperlink("item:" .. en.id) end
+            GameTooltip:AddLine(" ")
+        end
         if en.craft then
             CraftTooltip(en.craft)
-        elseif en.quest and Kit().ShowQuestTooltip then
+        elseif en.quest and not en.trinket and Kit().ShowQuestTooltip then
             self.result = en.quest
             Kit().ShowQuestTooltip(self)
             GameTooltip:AddLine(T("Clic: flecha al siguiente paso (coger, hacer o entregar). Clic derecho: dónde se entrega.", "Click: waypoint to the next step (pick up, do or turn in). Right-click: where it's turned in."), 0.7, 0.7, 0.7, true)
@@ -1066,7 +1085,7 @@ local function CreateWindow()
             local e = E.byInv and E.byInv[inv]
             local link = GetInventoryItemLink("player", inv)
             local tex = link and GetInventoryItemTexture("player", inv)
-            b.icon:SetTexture(tex or EmptyTexture(only and only.g or (e and e.slot.g)))
+            b.icon:SetTexture(tex or EmptyTexture((only or E.BY_INV[inv] or {}).g))
             b.icon:SetDesaturated(not link)
             local q = link and GetInventoryItemQuality and GetInventoryItemQuality("player", inv)
             local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
@@ -1113,6 +1132,7 @@ local function CreateWindow()
     local function ItemEntry(src, inv, info, extra)
         local en = { item = true, inv = inv, info = info, id = info and info.id }
         for k, v in pairs(extra or {}) do en[k] = v end
+        en.trinket = E.BY_INV[inv] and E.BY_INV[inv].noScore or nil
         return en
     end
 
@@ -1170,7 +1190,9 @@ local function CreateWindow()
             self.weaponBar:Hide()
             self.dInfo:SetText("")
         else
-            self.dTitle:SetText((T("Mejoras para: %s", "Upgrades for: %s")):format(E.SlotName(s)))
+            local trinket = s.noScore
+            self.dTitle:SetText(trinket and T("Abalorios que puedes conseguir", "Trinkets you can get")
+                or (T("Mejoras para: %s", "Upgrades for: %s")):format(E.SlotName(s)))
             -- filtro de armas, solo en la mano derecha: el resto baja para dejarle sitio
             local weapon = s.key == "MAINHAND"
             self.weaponBar:SetShown(weapon)
@@ -1191,7 +1213,10 @@ local function CreateWindow()
                 end
             end
             local now
-            if e and e.empty then now = T("ahora: vacía", "now: empty")
+            if trinket then
+                local link = GetInventoryItemLink("player", inv)
+                now = E.SlotName(s) .. " · " .. (link and (T("ahora: %s", "now: %s")):format(link) or T("ahora: vacía", "now: empty"))
+            elseif e and e.empty then now = T("ahora: vacía", "now: empty")
             elseif e and e.name and e.score then now = (T("ahora: %s (%d%% de lo normal a tu nivel)", "now: %s (%d%% of normal for your level)")):format("|cff" .. QualityHex(e.quality) .. e.name .. "|r", E.Percent(e) or 0)
             elseif e and e.name then now = (T("ahora: %s (nivel de objeto %d)", "now: %s (item level %d)")):format("|cff" .. QualityHex(e.quality) .. e.name .. "|r", e.ilvl or 0) end
             local why = ReasonText(e)
@@ -1200,12 +1225,14 @@ local function CreateWindow()
                 Note(T("Buscando mejoras...", "Looking for upgrades..."))
             elseif self.upgrades then
                 local u = self.upgrades
+                if trinket then Note(T("Sin %: pasa el ratón para ver su efecto y decide tú.", "No %: hover to see its effect and decide yourself.")) end
                 -- Quests
                 if Section("QUEST", (T("Misiones (%d)", "Quests (%d)")):format(#u.quests)) then
-                    if #u.quests == 0 then Note(T("Ninguna misión de tu nivel da algo mejor para aquí.", "No quest at your level gives something better for this slot.")) end
+                    if #u.quests == 0 then Note(trinket and T("Ninguna misión de tu nivel da un abalorio.", "No quest at your level gives a trinket.") or T("Ninguna misión de tu nivel da algo mejor para aquí.", "No quest at your level gives something better for this slot.")) end
                     for _, q in ipairs(u.quests) do
-                        local it = q.items and q.items[1]
-                        if it then
+                        -- la mejor recompensa de cada misión; de abalorios, todas (no se sabe cuál es mejor)
+                        for i, it in ipairs(q.items or {}) do
+                            if i > 1 and not trinket then break end
                             local hex = Kit().DifficultyHex and Kit().DifficultyHex(q.questLevel) or "ffd100"
                             local chain = (not q.ready) and (" |cffff8800(" .. T("cadena", "chain") .. ")|r") or ""
                             local zone = ns.QuestZoneName and ns.QuestZoneName(q.rec) or ""
@@ -1221,7 +1248,7 @@ local function CreateWindow()
                 for _, x in ipairs(u.dungeons) do n = n + #x.items end
                 if Section("DUNGEON", (T("Mazmorras (%d)", "Dungeons (%d)")):format(n)) then
                     if u.noDungeons then Note(T("Plan de Mazmorra no está cargado.", "Dungeon Plan is not loaded."))
-                    elseif n == 0 then Note(T("Ninguna mazmorra de tu nivel suelta algo mejor para aquí.", "No dungeon at your level drops something better for this slot.")) end
+                    elseif n == 0 then Note(trinket and T("Ninguna mazmorra de tu nivel suelta un abalorio.", "No dungeon at your level drops a trinket.") or T("Ninguna mazmorra de tu nivel suelta algo mejor para aquí.", "No dungeon at your level drops something better for this slot.")) end
                     for _, x in ipairs(u.dungeons) do
                         for _, it in ipairs(x.items) do
                             local src = it.sources and it.sources[1]
@@ -1243,6 +1270,7 @@ local function CreateWindow()
                 if Section("DROP", (T("Drops (%d)", "Drops (%d)")):format(#drops)) then
                     if u.noDrops then Note(T("Sin datos de botín (hace falta Questie).", "No loot data (Questie is needed)."))
                     elseif #drops == 0 then Note(u.dropPending and T("Cargando objetos...", "Loading items...")
+                        or trinket and T("Ningún bicho de tu nivel suelta un abalorio.", "No mob at your level drops a trinket.")
                         or T("Ningún bicho de tu nivel suelta algo mejor para aquí.", "No mob at your level drops something better for this slot.")) end
                     for _, it in ipairs(drops) do
                         local npc = it.npc
@@ -1256,7 +1284,8 @@ local function CreateWindow()
                             trackRec = { inv = inv, kind = "drop", npc = { id = npc.id, name = npc.name, min = npc.min, max = npc.max, rank = npc.rank, chance = npc.chance, zone = npc.zone } } })
                     end
                     if (u.dropTotal or 0) > #drops then
-                        Note((T("Y %d más (solo salen las %d mejores).", "And %d more (only the best %d are shown).")):format(u.dropTotal - #drops, #drops))
+                        Note((trinket and T("Y %d más (solo salen %d).", "And %d more (only %d are shown).")
+                            or T("Y %d más (solo salen las %d mejores).", "And %d more (only the best %d are shown).")):format(u.dropTotal - #drops, #drops))
                     end
                 end
                 -- Crafted
@@ -1269,6 +1298,7 @@ local function CreateWindow()
                 if Section("CRAFT", craftTitle) then
                     if u.noOficios then Note(T("Plan de Oficios no está cargado.", "Profession Plan is not loaded."))
                     elseif #crafts == 0 then Note(u.craftPending and T("Cargando objetos...", "Loading items...")
+                        or trinket and T("No hay abalorios fabricados para tu nivel.", "No crafted trinkets for your level.")
                         or T("Nada que sepas hacer, puedas aprender o te haga la hermandad mejora esto.", "Nothing you can make, learn or get from your guild improves this.")) end
                     for _, it in ipairs(crafts) do
                         local c = it.craft
@@ -1320,6 +1350,7 @@ local function CreateWindow()
             row.icon.data = nil
             row.star:Hide()
             row.dp:Hide()
+            row.bell:Hide()
             row.bg:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.03 or 0)
             if en.section then
                 row.fold:SetTexture(collapsed[en.section] and PLUS or MINUS)
@@ -1351,6 +1382,7 @@ local function CreateWindow()
                     row.star.tex:SetAlpha(on and 1 or 0.35)
                 end
                 if en.dungeon then row.dp:Show() end
+                row.bell:Update(en.npc)
                 if en.tracked then row.bg:SetColorTexture(1, 0.82, 0, (i % 2 == 0) and 0.07 or 0.04) end
             end
             row:Show()
@@ -1505,6 +1537,10 @@ end)
 SLASH_PLANDEEQUIPO1 = "/equipo"
 SLASH_PLANDEEQUIPO2 = "/gearplan"
 SlashCmdList.PLANDEEQUIPO = function(msg)
+    -- el nombre del bicho va tal cual, sin pasar a minúsculas
+    local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)$")
+    cmd = cmd:lower()
+    if cmd == "campana" or cmd == "bell" then E.Bell.Command(arg) return end
     msg = (msg or ""):lower()
     if msg == "peor" or msg == "worst" then
         E.Settings().mode = "WORST"; E.RefreshDots()

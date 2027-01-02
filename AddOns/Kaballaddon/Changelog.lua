@@ -4,6 +4,13 @@ local ADDON, K = ...
 
 K.modules.kaballaddon.changelog = {
     {
+        v = "1.19.0", d = "2027-01-02",
+        items = {
+            { "N", "Viene con Plan de Oficios 4.15.0: en la ventana de profesiones, debajo de cada receta, ves lo que cuestan los materiales y lo que ganas vendiéndola, con los precios de «¿Vendo o espero?» y de cuándo son. Las casillas de sus Opciones (tu bando, neutral y Auctionator) valen también para las recetas; el coste y beneficio de Auctionator se apaga para no salir repetido.",
+                "Comes with Profession Plan 4.15.0: in the profession window, under each recipe, you see what the materials cost and what you make selling it, with the prices from «Sell or wait?» and how old they are. The checkboxes in its Options (your faction, neutral and Auctionator) apply to recipes too; Auctionator's cost and profit is turned off so it doesn't show twice." },
+        },
+    },
+    {
         v = "1.18.1", d = "2027-01-02",
         items = {
             { "A", "Viene con Plan de Oficios 4.14.1: vuelve a verse en Plan de Equipo quién de la hermandad te puede fabricar una pieza. Actualiza para volver a verlo; los nombres irán saliendo según se conecten los compañeros.",
